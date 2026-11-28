@@ -2,6 +2,11 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.152 (Nov 28, 2026): What the passed coins would have made
+
+- [new] The "passed" count on Home now ends with a dollar figure, for example "136 passed (118-16, -$384.36 if taken)": what those coins would have made if bought, each at its own price at the trade check and at the account's trade size, after fees.
+- [improved] It works per account and on All accounts, and only counts passed coins whose market has settled, the same ones in the won-lost pair.
+
 ## 1.3.151 (Nov 28, 2026): See a friend's settings, read only
 
 - [new] When you open a friend's dashboard, Paper settings and Live settings are now in the menu. Every field, switch and button on them is dead: you can open the groups and read, and nothing can be changed.
