@@ -2,6 +2,11 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.155 (Nov 29, 2026): All-time high and low on Analytics
+
+- [new] Analytics has two more tiles: All-time high and All-time low, the highest and lowest your running total has stood, each with the day it got there and how far the total is from it now.
+- [improved] On the 7D or 30D range they show the high and low inside that range, and follow the accounts and paper or live view you have picked.
+
 ## 1.3.154 (Nov 29, 2026): Chasing the page jump on phones
 
 - [fixed] A phone's toolbar sliding away mid-scroll no longer rebuilds the whole page under your finger. Only a change of width does.
