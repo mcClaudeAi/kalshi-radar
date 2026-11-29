@@ -2204,7 +2204,7 @@ function beat(){const d=$('#dot'),a=$('#ago');if(!ST.last){a.textContent=ST.err?
 // ---------- views ----------
 function tabsHtml(){paintChrome()}
 function render(){const D=ST.D;if(!D)return;if(ST.tab!=='kchat')document.documentElement.classList.remove('fr-full');else if(!ST.fv&&$('#frw')){paintChrome();return}if(ST.fv&&(fvHide(ST.tab)||!KXTABS.includes(ST.tab)))ST.tab='kalshi';paintChrome();
-  const y=window.scrollY,anc=kxAncKey();KXHOLD=1;const m=$('#main');const kv=v=>D=>kalshiV(D,v);m.innerHTML=frBar()+({overview,feed:feedV,wallet:walletV,live:liveV,open:openV,trades,whist,wallets,golive,tests,search,log:logV,controls:controlsV,kalshi:kalshiV,kchat:kxChatV,kcock:kxCockpitV,kan:kxAnalyticsV,kanr:D=>kxAnalyticsV(D,'rule'),ktrades:kv('ktrades'),klabs:kv('klabs'),klearn:kxLearnV,kbt:kxBtV,klive:kv('klive'),kset:kv('kset'),kslive:kv('kslive'),kreq:kxReqV,krel:kxRelV,kconn:kxConnV,knews:kxNewsV,paper:paperV,checks:checksV}[ST.tab]||kalshiV)(D);after[ST.tab]?.(D);if(!KXTABS.includes(ST.tab))kxStop();else{KX.lvSig='';kxLivePaint()}drawLiveCharts(D);drawMini();KXHOLD=0;window.scrollTo(0,y);const e2=anc&&kxAncFind(anc.k),d=e2?Math.round(e2.getBoundingClientRect().top-anc.t):0;if(d&&Math.abs(d)<20000)window.scrollBy(0,d)}
+  const y=window.scrollY,anc=kxAncKey();KXHOLD=1;try{jlAct('render',ST.tab+' y'+Math.round(y))}catch{}const m=$('#main');const kv=v=>D=>kalshiV(D,v);m.innerHTML=frBar()+({overview,feed:feedV,wallet:walletV,live:liveV,open:openV,trades,whist,wallets,golive,tests,search,log:logV,controls:controlsV,kalshi:kalshiV,kchat:kxChatV,kcock:kxCockpitV,kan:kxAnalyticsV,kanr:D=>kxAnalyticsV(D,'rule'),ktrades:kv('ktrades'),klabs:kv('klabs'),klearn:kxLearnV,kbt:kxBtV,klive:kv('klive'),kset:kv('kset'),kslive:kv('kslive'),kreq:kxReqV,krel:kxRelV,kconn:kxConnV,knews:kxNewsV,paper:paperV,checks:checksV}[ST.tab]||kalshiV)(D);after[ST.tab]?.(D);if(!KXTABS.includes(ST.tab))kxStop();else{KX.lvSig='';kxLivePaint()}drawLiveCharts(D);drawMini();KXHOLD=0;window.scrollTo(0,y);const e2=anc&&kxAncFind(anc.k),d=e2?Math.round(e2.getBoundingClientRect().top-anc.t):0;if(d&&Math.abs(d)<20000)window.scrollBy(0,d)}
 // MC 2026-11-28 "my home dashboard on mobile keeps snapping to live board and i hate it when im trying to see other things".
 // The Live board grows by a tall card each time a trade is bought and shrinks when the window settles, and the account strip
 // gains and loses its payout lines. Everything under them moves by that much. Desktop Chrome quietly holds the reading spot
@@ -2314,7 +2314,7 @@ function kxNewsV(){const N=kxNewsAll(),now=Date.now(),end=kxLv()?.newsEnd||ST.D?
   return kxSecHead('Market news','The big US releases that move crypto, and when Full Signal picks sit them out.')+`<div class="kxn">${hero}${acc}
     ${N.length&&!G.some(g=>g.lab==='This week')?'<div class="kxn-none">Nothing big this week. Full Signal picks trade as normal.</div>':''}${list}
     <div class="kxn-how"><h3>How it works</h3><ul><li><b>What sits out:</b> no Full Signal pick from 15 minutes before to 15 minutes after CPI, the jobs report and PPI (8:15 to 8:45 AM ET), and 1:45 to 2:45 PM on Fed days, which covers the press conference.</li><li><b>Why:</b> crypto can jump either way the second the numbers land. In 96 days of history the picks bought in those windows won 87.5%, against about 95% the rest of the time.</li><li><b>What keeps trading:</b> Claude's pick at the trade check, and any account with Sit out big US releases turned off.</li><li><b>Where the dates come from:</b> the published BLS and Federal Reserve schedules${end?`, through ${dl(end)}`:''}. A date moved at short notice needs an app update.</li></ul>${low}</div></div>`}
-function kxRelV(){after.krel=krlLoad;const L=KRL.list||[],head=kxSecHead('Release notes','Every update to the dashboard, newest first.');
+function kxRelV(){after.krel=krlLoad;const L=KRL.list||[],head=kxSecHead('Release notes','Every update to the dashboard, newest first.')+`<p class="hint" style="margin:-6px 0 12px"><a href="#" onclick="kxJumpShow();return false">Scroll log</a></p>`;
   if(!L.length)return head+`<div class="card"><div class="empty">${KRL.err?'Could not load the release notes. Check your connection and open this page again.':'Loading the release notes…'}</div></div>`;
   const all=L.flatMap(r=>r.items),n=k=>all.filter(i=>i.k===k).length,N=all.length||1,pc=k=>Math.round(100*n(k)/N),days=Math.max(1,Math.round((new Date(L[0].date)-new Date(L[L.length-1].date))/86400000)+1),x=krlList();
   const tile=(v,l)=>`<div class="rl-t"><b>${v}</b><span>${l}</span></div>`,leg=k=>`<span><i class="c-${k}"></i><b>${pc(k)}%</b> ${k==='new'?'new features':k==='improved'?'improvements':'fixes'}</span>`;
@@ -6568,7 +6568,27 @@ function themePick(){const T=window.CR_THEMES||[],cur=document.documentElement.d
    ${[['dark','Dark'],['light','Light']].map(([b,l])=>`<div class="th-gh">${l}</div><div class="th-grid">${T.filter(t=>t.base===b).map(t=>themeCard(t,cur===t.id)).join('')}</div>`).join('')}
    <div class="th-ft"><button class="btn pri" onclick="closeModal()">Done</button></div></div>`);$('#modal .bk').onclick=closeModal;ST.modalEsc=closeModal}
 function themeSet(id){try{localStorage.setItem('cr-skin',id);localStorage.removeItem('cr-theme')}catch{}crThemeApply(id);render();const y=$('#mbox')?.scrollTop||0;themePick();const b=$('#mbox');if(b)b.scrollTop=y}
-let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{if(!$('#drawer').classList.contains('on')&&!$('#modal').classList.contains('on'))render()},150)});
+// MC 2026-11-29 a phone fires resize when its toolbar slides away mid-scroll (height only). That rebuilt the whole page under a
+// moving finger, outside the wait-until-still rule the 10-second redraw follows. Only a change of width needs a rebuild.
+let rz,rzW=innerWidth;addEventListener('resize',()=>{if(innerWidth===rzW)return;rzW=innerWidth;clearTimeout(rz);rz=setTimeout(()=>{if(!$('#drawer').classList.contains('on')&&!$('#modal').classList.contains('on'))render()},150)});
+// MC 2026-11-29 "my dashboard is still jumping to live board when i scroll", after the 1.3.150 hold. I cannot reproduce it off
+// his phone (a scrolled phone-size page here sits still for minutes), so this records it where it happens. A jump is the page
+// moving more than 300px between two scroll events under 150ms apart, which a finger cannot do. Each one keeps: from, to, page
+// and window heights, the on-screen keyboard gap the heal code watches, whether a finger was down, and what of ours ran in
+// the 2.5s before (a redraw, or a scroll we made and from where in the code). The last 12 stay on this device only.
+// Release notes has a "Scroll log" link that shows them, to screenshot.
+const JL={y:0,t:0,act:[]};
+function jlAct(k,x){JL.act.push([Date.now(),k,x||'']);if(JL.act.length>12)JL.act.shift()}
+(()=>{const tag=()=>{try{return (new Error().stack||'').split('\n').slice(2,6).map(l=>(l.match(/(?:at )?([\w$.]+)[@ (]/)||[])[1]||'?').join('<')}catch{return ''}};
+  const st=window.scrollTo.bind(window),sb=window.scrollBy.bind(window),si=Element.prototype.scrollIntoView;
+  window.scrollTo=(...a)=>{const y=typeof a[0]==='object'?a[0]?.top:a[1];if(y!=null&&Math.abs(y-scrollY)>40)jlAct('scrollTo',Math.round(scrollY)+'>'+Math.round(y)+' '+tag());return st(...a)};
+  window.scrollBy=(...a)=>{const d=typeof a[0]==='object'?a[0]?.top:a[1];if(d&&Math.abs(d)>40)jlAct('scrollBy',Math.round(d)+' '+tag());return sb(...a)};
+  Element.prototype.scrollIntoView=function(...a){jlAct('intoView',(this.id||String(this.className||'').slice(0,24))+' '+tag());return si.apply(this,a)};
+  JL.y=scrollY;JL.t=Date.now();addEventListener('touchstart',()=>{JL.fd=1},{passive:true});for(const v of ['touchend','touchcancel'])addEventListener(v,()=>{JL.fd=0;JL.te=Date.now()},{passive:true});
+  addEventListener('scroll',()=>{const y=scrollY,t=Date.now(),d=y-JL.y,dt=t-JL.t;if(Math.abs(d)>300&&dt<150){const vv=window.visualViewport,R=document.documentElement,e={at:t,tab:ST.tab,from:Math.round(JL.y),to:Math.round(y),dt,H:R.scrollHeight,ih:innerHeight,gap:vv?Math.round(vv.offsetTop+vv.height-innerHeight):null,off:R.classList.contains('vv-off')?1:0,touch:JL.fd?1:0,sinceTouch:JL.te?t-JL.te:-1,anc:KXANC?1:0,act:JL.act.filter(a=>t-a[0]<2500).map(a=>(t-a[0])+'ms '+a[1]+' '+a[2])};
+      try{const L=JSON.parse(localStorage.getItem('kxjump')||'[]');L.push(e);localStorage.setItem('kxjump',JSON.stringify(L.slice(-12)))}catch{}}JL.y=y;JL.t=t},{passive:true})})();
+function kxJumpShow(){let L=[];try{L=JSON.parse(localStorage.getItem('kxjump')||'[]')}catch{}const tm=x=>new Date(x).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',second:'2-digit'});
+  modal(`<h3>Scroll log</h3><p class="hint">Jumps the page made by itself on this device, newest first. Nothing here leaves your phone; send a screenshot if it helps.</p><div style="font:12px/1.5 var(--mono);white-space:pre-wrap;word-break:break-word;max-height:60vh;overflow:auto">${L.length?L.slice().reverse().map(e=>esc(`${tm(e.at)} ${e.tab} ${e.from} > ${e.to} in ${e.dt}ms\npage ${e.H} win ${e.ih} gap ${e.gap} off ${e.off} finger ${e.touch} lifted ${e.sinceTouch}ms ago hold ${e.anc}\n${(e.act||[]).join('\n')||'nothing of ours ran in the 2.5s before'}`)).join('\n\n'):'No jumps recorded yet.'}</div><div class="acts"><button class="btn ghost" onclick="try{localStorage.removeItem('kxjump')}catch{};closeModal()">Clear</button><button class="btn" onclick="closeModal()">Close</button></div>`)}
 // MC 2026-11-13 charts were sometimes squashed or stretched on arriving: they were drawn while the page was still settling (the
 // scrollbar appearing on desktop, iOS restoring the page from the background, the sidebar sliding), and nothing redrew them
 // because the window itself never resized. Now any change in the content width redraws, and so does coming back to the page.
@@ -6759,7 +6779,7 @@ function kxAutoUpd(){let repo='';try{repo=localStorage.getItem('kr-repo')||''}ca
     try{localStorage.setItem('kr-repo',r)}catch{}window.open(`https://github.com/${r}/new/main?filename=${encodeURIComponent('.github/workflows/update.yml')}&value=${encodeURIComponent(KR_WF)}`,'_blank','noopener');closeModal()}}
 // MC 2026-11-08 version and update check. Each copy updates itself once a day from the stable branch (GitHub Action in the repo);
 // this only tells the owner whether a newer release is out and when it will arrive.
-const KR_VERSION='1.3.153',KR_DATE='Nov 29, 2026';
+const KR_VERSION='1.3.154',KR_DATE='Nov 29, 2026';
 async function kxVerCheck(){const e=$('#kxver');if(!e)return;try{const r=await fetch('https://raw.githubusercontent.com/mcClaudeAi/kalshi-radar/stable/VERSION',{cache:'no-store'});if(!r.ok)return;const v=(await r.text()).trim();
   const cmp=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)-(y[i]||0)}return 0};
   e.innerHTML=cmp(v,KR_VERSION)>0?`<span class="warn">Version ${esc(v)} is out.</span> It installs on its own within the hour. <a href="#" onclick="kxUpdNow();return false">Update now</a>`:`released ${KR_DATE} · up to date`}catch{}}

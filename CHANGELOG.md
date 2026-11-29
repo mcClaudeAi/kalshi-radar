@@ -2,6 +2,11 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.154 (Nov 29, 2026): Chasing the page jump on phones
+
+- [fixed] A phone's toolbar sliding away mid-scroll no longer rebuilds the whole page under your finger. Only a change of width does.
+- [new] Release notes has a "Scroll log" link. If the page jumps by itself, the log on that device shows when, from where to where, and what the page was doing just before. It stays on your device.
+
 ## 1.3.153 (Nov 29, 2026): Tidier money row on Home
 
 - [improved] The "Trades logged" figure is gone from Home. It covered Main alone beside figures for every account, and the Win rate and Average trade tiles under it already say the same thing.
