@@ -2,6 +2,12 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.153 (Nov 29, 2026): Tidier money row on Home
+
+- [improved] The "Trades logged" figure is gone from Home. It covered Main alone beside figures for every account, and the Win rate and Average trade tiles under it already say the same thing.
+- [improved] "Money in" is now a button on the Accounts card, with Move money, Make even and Sweep to Main.
+- [improved] With no deposits entered, the Put in, Worth now and All time row hides instead of showing an empty box.
+
 ## 1.3.152 (Nov 28, 2026): What the passed coins would have made
 
 - [new] The "passed" count on Home now ends with a dollar figure, for example "136 passed (118-16, -$384.36 if taken)": what those coins would have made if bought, each at its own price at the trade check and at the account's trade size, after fees.
