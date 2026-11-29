@@ -2,6 +2,11 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.156 (Nov 29, 2026): Weekly P&L on Analytics
+
+- [new] The Daily P&L card on Analytics has a Day / Week switch. Week shows a bar for each week, Monday to Sunday Eastern, and under it a list of the weeks, newest first, with the result, days traded, trades and win rate.
+- [improved] Weeks cover every trade on record whatever range the page is on, the week in progress is marked "so far", and the list follows the accounts and paper or live view you have picked.
+
 ## 1.3.155 (Nov 29, 2026): All-time high and low on Analytics
 
 - [new] Analytics has two more tiles: All-time high and All-time low, the highest and lowest your running total has stood, each with the day it got there and how far the total is from it now.
