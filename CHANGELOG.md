@@ -2,6 +2,11 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.159 (Nov 29, 2026): Make even without Main
+
+- [new] In Make even you can now untick Main. The ticked sub accounts are then evened out between themselves, from their own total, and Main ends with what it started with.
+- [improved] The money still passes through Main on the way, since Kalshi has no direct road between sub accounts, and the form says so. It needs at least two sub accounts ticked.
+
 ## 1.3.158 (Nov 29, 2026): The phone page jump, found
 
 - [fixed] Home on an iPhone jumped about one Accounts card down, onto the Live board, moments after you lifted your finger. The Scroll log showed it was Safari's own place-keeping going wrong when the block you were reading refreshed. That is now switched off and the page keeps your place itself, which does not follow a refreshed block to its neighbour.

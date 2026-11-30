@@ -585,11 +585,16 @@ export function createBooks(D) {
     if (op === 'even') {
       if (!D.mainKeys()) return { ok: false, msg: 'Money moves with the main Kalshi key, and it is not connected.' };
       const ids = Array.isArray(a.ids) ? a.ids.map(String) : list.map(x => x.id), G = list.filter(x => ids.includes(x.id)); if (!G.length) return { ok: false, msg: 'Pick at least one sub account to share with.' };
-      const openIn = G.filter(k => [...L[k.id].values()].some(x => x.fill > 0 && !x.result)).map(k => k.name); if (a.mainOpen) openIn.unshift('Main');
+      // MC 2026-11-29 Mitchell: "why can't i make even by not selecting main... i want to make all sub accounts even". noMain evens the
+      // picked sub accounts among themselves: the figure is their own total over their own count, Main's cash is not in it and
+      // Main ends where it began (bar the cents and under-$1 leftovers). The money still passes through Main, Kalshi has no other
+      // road between sub accounts, and the takings-out run first so Main never has to front it. Needs two sub accounts.
+      const noMain = !!a.noMain; if (noMain && G.length < 2) return { ok: false, msg: 'Pick at least two sub accounts to even out between themselves.' };
+      const openIn = G.filter(k => [...L[k.id].values()].some(x => x.fill > 0 && !x.result)).map(k => k.name); if (a.mainOpen && !noMain) openIn.unshift('Main');
       if (openIn.length) return { ok: false, msg: `${openIn.join(', ')} ${openIn.length === 1 ? 'has' : 'have'} a trade open. Even the accounts out when nothing is open, so the cash is not still moving.` };
       for (const k of G) { S[k.id].balAt = 0; await balance(k, true); if (S[k.id].bal == null) return { ok: false, msg: `Could not read ${k.name}'s cash, so nothing was moved.` }; }
-      const mb = +a.mainBal; if (!isFinite(mb)) return { ok: false, msg: 'Could not read the main account\'s cash, so nothing was moved.' };
-      const total = Math.round(mb * 100) + G.reduce((x, k) => x + Math.round(S[k.id].bal * 100), 0), each = Math.floor(total / (G.length + 1));
+      const mb = noMain ? 0 : +a.mainBal; if (!isFinite(mb)) return { ok: false, msg: 'Could not read the main account\'s cash, so nothing was moved.' };
+      const total = Math.round(mb * 100) + G.reduce((x, k) => x + Math.round(S[k.id].bal * 100), 0), each = Math.floor(total / (G.length + (noMain ? 0 : 1)));
       const plan = G.map(k => ({ id: k.id, name: k.name, bal: Math.round(S[k.id].bal * 100), d: each - Math.round(S[k.id].bal * 100) })).filter(p => Math.abs(p.d) >= 100);
       if (a.dry) return { ok: true, dry: 1, each: each / 100, total: total / 100, plan };
       if (!plan.length) return { ok: false, msg: `The accounts are already even, within $1 of $${(each / 100).toFixed(2)} each.` };
