@@ -2,6 +2,11 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.160 (Nov 29, 2026): Move money fits a phone screen
+
+- [improved] On a phone, Move money no longer needs scrolling. Each account is one slim row with its name and cash, two to a line, and the Swap button sits on the To line.
+- [improved] The stock "transfers stay inside Kalshi" line is dropped on phones to save room. Warnings, such as a trade being open, still show.
+
 ## 1.3.159 (Nov 29, 2026): Make even without Main
 
 - [new] In Make even you can now untick Main. The ticked sub accounts are then evened out between themselves, from their own total, and Main ends with what it started with.
