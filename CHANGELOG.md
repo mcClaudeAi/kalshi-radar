@@ -2,6 +2,12 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.158 (Nov 29, 2026): The phone page jump, found
+
+- [fixed] Home on an iPhone jumped about one Accounts card down, onto the Live board, moments after you lifted your finger. The Scroll log showed it was Safari's own place-keeping going wrong when the block you were reading refreshed. That is now switched off and the page keeps your place itself, which does not follow a refreshed block to its neighbour.
+- [improved] The page's own place-keeping from 1.3.150 now runs in every browser. It had been off on phones whose Safari reported having its own.
+- [improved] The Scroll log also notes when a refresh changes the page's height by a lot, in case anything is left.
+
 ## 1.3.157 (Nov 29, 2026): Wins and losses on every Today tile
 
 - [improved] The Today tiles on Home (Claude's pick, Claude's pick late, Full Signal early and late) now show won and lost, for example "74 won · 4 lost", with the lost count in red once there is one. They used to show wins only.

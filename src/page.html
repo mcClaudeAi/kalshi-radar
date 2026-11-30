@@ -564,7 +564,7 @@ main.wrap{max-width:1320px;padding:20px 22px 40px}
 /* MC 2026-11-11 the bottom bar was left floating mid-screen on the iPhone home-screen app (a keyboard's height up) after typing,
    and the page's rubber-band bounce could drag it. The bounce is off (pull to refresh is our own and doesn't need it) and the bar
    hides while the keyboard is up; see kbFix below for the reset when it closes. */
-html{overscroll-behavior-y:none}html.kbd-up .bnav{display:none}html.vv-off .bnav,html.vv-off .toasts,html.vv-off #toast{transform:translateY(var(--vvgap,0px))}html.vv-off .modal,html.vv-off .pal{bottom:calc(-1 * var(--vvgap,0px))}
+html{overscroll-behavior-y:none;overflow-anchor:none}html.kbd-up .bnav{display:none}html.vv-off .bnav,html.vv-off .toasts,html.vv-off #toast{transform:translateY(var(--vvgap,0px))}html.vv-off .modal,html.vv-off .pal{bottom:calc(-1 * var(--vvgap,0px))}
 
 /* MC 2026-11-11 subaccount books */
 .sc{display:inline-flex;align-items:center;margin-left:8px;padding:2px 8px;border-radius:999px;font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;vertical-align:2px;white-space:nowrap;line-height:1.5}.sc.both{background:color-mix(in srgb,var(--kx) 15%,transparent);color:var(--kx)}.sc.paper{background:color-mix(in srgb,var(--mute) 16%,transparent);color:var(--mute)}.sc.live{background:color-mix(in srgb,var(--bad) 14%,transparent);color:var(--bad)}.sc.device{background:color-mix(in srgb,var(--mute) 10%,transparent);color:var(--faint)}.kx-fh .sc{margin:0 8px 0 0}
@@ -2216,11 +2216,19 @@ function render(){const D=ST.D;if(!D)return;if(ST.tab!=='kchat')document.documen
 // anchoring, so Chrome is not corrected twice. render() replaces the whole page, so the element is found again by a key
 // (its id, or its card's title) and the same correction applied, on every browser. At the very top nothing is held, so a new
 // trade still shows at once for anyone watching the board.
-let KXHOLD=0,KXANC=!(window.CSS&&CSS.supports&&CSS.supports('overflow-anchor','auto'));
+// MC 2026-11-29 his Scroll log, seven jumps: each one about 1,150px (1139 to 1182 forward, two back), 15 to 90ms long, right after
+// a finger lifted, "nothing of ours ran" and "hold 0". Hold 0 means his Safari now says it does scroll anchoring, so the 1.3.150
+// hold never switched on for him: I had tied it to the browser NOT having anchoring. And the jumps are that anchoring getting it
+// wrong: about one Accounts card tall, from inside the Accounts card, landing on the Live board under it. When a timed repaint
+// swaps the block being read, Safari loses the element it was holding, takes the next one down and scrolls to keep THAT in place.
+// So the browser's anchoring is switched off for the whole page (html{overflow-anchor:none}) and ours does the job everywhere,
+// Chrome included. Ours never follows a swapped element to a neighbour: it falls back to the block that held it, which has not
+// moved, and leaves the page alone. Tested with anchoring off in the test browser since 1.3.150.
+let KXHOLD=0,KXANC=true;
 function kxAncEl(){if(window.scrollY<=0)return null;const m=$('#main');if(!m)return null;const t0=Math.max(0,document.querySelector('.top')?.getBoundingClientRect().bottom||0);for(const dy of [28,96,180]){const e=document.elementFromPoint(innerWidth/2,t0+dy);if(e&&e!==m&&m.contains(e))return e}return null}
 function kxAncKey(){const e=kxAncEl();if(!e)return null;const m=$('#main');for(let n=e;n&&n!==m;n=n.parentElement){if(n.id)return {k:'#'+n.id,t:n.getBoundingClientRect().top};if(n.classList.contains('card')){const h=n.querySelector('h3')?.firstChild?.textContent?.trim();if(h){const same=[...m.querySelectorAll('.card')].filter(c=>c.querySelector('h3')?.firstChild?.textContent?.trim()===h);return {k:'c:'+same.indexOf(n)+':'+h,t:n.getBoundingClientRect().top}}}}return null}
 function kxAncFind(k){const m=$('#main');if(!m)return null;if(k[0]==='#')return document.getElementById(k.slice(1));const i=k.indexOf(':',2),n=+k.slice(2,i),h=k.slice(i+1);return [...m.querySelectorAll('.card')].filter(c=>c.querySelector('h3')?.firstChild?.textContent?.trim()===h)[n]||null}
-function kxHold(fn){if(!KXANC||KXHOLD)return fn();const e=kxAncEl();if(!e)return fn();const chain=[];for(let n=e,m=$('#main');n&&n!==m;n=n.parentElement)chain.push([n,n.getBoundingClientRect().top]);KXHOLD=1;let r;try{r=fn()}finally{KXHOLD=0}
+function kxHold(fn){if(!KXANC||KXHOLD)return fn();const e=kxAncEl();if(!e)return fn();const H0=document.documentElement.scrollHeight;const chain=[];for(let n=e,m=$('#main');n&&n!==m;n=n.parentElement)chain.push([n,n.getBoundingClientRect().top]);KXHOLD=1;let r;try{r=fn()}finally{KXHOLD=0}try{const dH=document.documentElement.scrollHeight-H0;if(Math.abs(dH)>200)jlAct('paint',(fn.name||'frame')+' page '+(dH>0?'+':'')+dH)}catch{}
   const c=chain.find(x=>x[0].isConnected);if(c){const d=Math.round(c[0].getBoundingClientRect().top-c[1]);if(d&&Math.abs(d)<20000)window.scrollBy(0,d)}return r}
 const after={};
 // MC 2026-11-09 Requests: "I want the dashboard to do X" from any copy. Posts to the shared inbox worker, keeps the
@@ -6797,7 +6805,7 @@ function kxAutoUpd(){let repo='';try{repo=localStorage.getItem('kr-repo')||''}ca
     try{localStorage.setItem('kr-repo',r)}catch{}window.open(`https://github.com/${r}/new/main?filename=${encodeURIComponent('.github/workflows/update.yml')}&value=${encodeURIComponent(KR_WF)}`,'_blank','noopener');closeModal()}}
 // MC 2026-11-08 version and update check. Each copy updates itself once a day from the stable branch (GitHub Action in the repo);
 // this only tells the owner whether a newer release is out and when it will arrive.
-const KR_VERSION='1.3.157',KR_DATE='Nov 29, 2026';
+const KR_VERSION='1.3.158',KR_DATE='Nov 29, 2026';
 async function kxVerCheck(){const e=$('#kxver');if(!e)return;try{const r=await fetch('https://raw.githubusercontent.com/mcClaudeAi/kalshi-radar/stable/VERSION',{cache:'no-store'});if(!r.ok)return;const v=(await r.text()).trim();
   const cmp=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)-(y[i]||0)}return 0};
   e.innerHTML=cmp(v,KR_VERSION)>0?`<span class="warn">Version ${esc(v)} is out.</span> It installs on its own within the hour. <a href="#" onclick="kxUpdNow();return false">Update now</a>`:`released ${KR_DATE} · up to date`}catch{}}
