@@ -2,6 +2,13 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.161 (Nov 30, 2026): Full Signal picks skip a coin that swung too far
+
+- [new] Full Signal picks have a swing limit. Swing is how far the coin got onto the wrong side of its target in the last 30 minutes, in usual moves. A pick whose coin swung 2.5 moves or more the wrong way is now passed, however good it looks at the buy.
+- [new] The setting is "Skip if it swung past" under Buy Full Signal picks on Live settings, each account's own. It starts at 2.5 for every account; 0 turns it off.
+- [improved] When a pick is passed for its swing, the scanner says so, and Full Signal on paper follows the same limit.
+- [improved] In 97 days of history the picks past 2.5 were about 1 in 16 and lost money in both halves of the period.
+
 ## 1.3.160 (Nov 29, 2026): Move money fits a phone screen
 
 - [improved] On a phone, Move money no longer needs scrolling. Each account is one slim row with its name and cash, two to a line, and the Swap button sits on the To line.
