@@ -2,6 +2,11 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.162 (Nov 30, 2026): Swing on every coin's readings
+
+- [improved] The Swing reading now always shows in a coin's row of readings, right after Cushion. It used to appear only at -2 or worse. It reads "none" when the coin has stayed on its side, turns amber from -1.5 and red from -2.
+- [improved] Hover or tap it for what it means and where Claude's pick and your Full Signal picks cut off.
+
 ## 1.3.161 (Nov 30, 2026): Full Signal picks skip a coin that swung too far
 
 - [new] Full Signal picks have a swing limit. Swing is how far the coin got onto the wrong side of its target in the last 30 minutes, in usual moves. A pick whose coin swung 2.5 moves or more the wrong way is now passed, however good it looks at the buy.
