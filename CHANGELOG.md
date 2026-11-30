@@ -2,6 +2,11 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.157 (Nov 29, 2026): Wins and losses on every Today tile
+
+- [improved] The Today tiles on Home (Claude's pick, Claude's pick late, Full Signal early and late) now show won and lost, for example "74 won · 4 lost", with the lost count in red once there is one. They used to show wins only.
+- [improved] The paper tiles show the same.
+
 ## 1.3.156 (Nov 29, 2026): Weekly P&L on Analytics
 
 - [new] The Daily P&L card on Analytics has a Day / Week switch. Week shows a bar for each week, Monday to Sunday Eastern, and under it a list of the weeks, newest first, with the result, days traded, trades and win rate.

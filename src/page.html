@@ -1578,7 +1578,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}.kx-bkr td,.kx-bkr td *
 .lh-sp.tc{--c:var(--proven)}.lh-sp.lt{--c:#B79CFF}.lh-sp.cl{--c:#7CF5C8}.lh-sp.me{--c:#B79CFF}.lh-sp.ml{--c:#E29CFF}
 .lh-spbar i.bc{background:#F7931A!important}.lh-spbar i.tc{background:var(--proven)!important}.lh-spbar i.cl{background:#7CF5C8!important}.lh-spbar i.me{background:#B79CFF!important}.lh-spbar i.ml{background:#E29CFF!important}
 .lh-sp>span{grid-column:1/-1;display:flex;align-items:center;gap:6px;white-space:nowrap;overflow:hidden;font-size:10px;font-weight:650;letter-spacing:.08em;text-transform:uppercase;color:color-mix(in srgb,var(--c) 70%,var(--ink2))}.lh-sp>span i{width:6px;height:6px;border-radius:50%;background:var(--c);box-shadow:0 0 8px var(--c)}
-.lh-sp>b{font-size:17px;font-weight:700;letter-spacing:-.01em;line-height:1.1;font-variant-numeric:tabular-nums;white-space:nowrap}.lh-sp>b small{font-size:11px;font-weight:500;color:var(--mute);margin-left:2px}
+.lh-sp>b{font-size:17px;font-weight:700;letter-spacing:-.01em;line-height:1.1;font-variant-numeric:tabular-nums;white-space:nowrap}.lh-sp>b small{font-size:11px;font-weight:500;color:var(--mute);margin-left:2px}.lh-sp>b{white-space:normal}.lh-sp>b small{white-space:nowrap}.lh-sp>b small{display:block;margin:3px 0 1px}.lh-sp>b small i{font-style:normal}.lh-sp>b small u{text-decoration:none}.lh-sp>b small u{display:none}.lh-sp>b small i.neg{color:var(--bad);font-weight:700}
 .lh-sp>em{font-style:normal;font-size:12.5px;font-weight:650;font-variant-numeric:tabular-nums;white-space:nowrap}.lh-sp>em.pos{color:var(--good)}.lh-sp>em.neg{color:var(--bad)}
 .lh-spbar{grid-column:1/-1;display:flex;gap:3px;height:3px;margin-top:1px}
 /* MC 2026-11-20 the tiles ran out of room on a mid-width card (the amount spilled out of Trade check). The amount now drops under
@@ -5719,9 +5719,13 @@ function kxAcctOpen(){const c=ST.D?.kalshi?.cfg||{},A=kxPapA(c),sz=c.sizeUsd??50
    <p class="kx-bcn">It applies from the next trade. Trades already booked stay as they were. To change the $${n0(sz)}, use Trade size in Paper settings.</p>
    <div class="acts"><button class="btn ghost" onclick="closeModal()">Close</button></div>`)}
 async function kxAcctSet(n){closeModal();await cmd('kalshiSet',{paperAccts:n},`Paper accounts: ${n}`)}
+// MC 2026-11-29 "my home page doesn't show losses... claude's pick lost 4 times but it only shows wins in the box. it would be
+// nice to see W-L in each section". Each Today tile said "78 · 74 won" and left the losses to subtraction. Now won and lost,
+// the lost count in red once there is one. Used by the live tiles and the paper ones.
+function kxWonLost(n,w){return n?`<u> · </u>${w} won · <i class="${n-w>0?'neg':''}">${n-w} lost</i>`:' yet'}
 function kxPaperRec(K){const t=K.today||{},n=t.n||0,w=t.won||0,l=n-w,top=`<div class="lh-tl"><span><b>${n}</b> trades</span><span><b>${w}</b> won</span>${l>0?`<span><b class="neg">${l}</b> lost</span>`:''}${t.passed?`<span><b>${t.passed}</b> passed${t.pWon+t.pLost?` (${t.pWon}-${t.pLost})`:''}</span>`:''}</div>`;
   if(!t.late)return top;const Z={n:0,won:0,net:0},lt=t.late,h=t.hand||Z,fs=t.fs||Z,bc=t.bc||Z,cn=n-lt.n-h.n-fs.n-bc.n,cw=w-lt.won-h.won-fs.won-bc.won,cv=(t.net||0)-lt.net-(h.net||0)-fs.net-bc.net,cp=/^cp/.test(K.playbook?.id||''),b=K.bcu,f=K.fsp;
-  const tile=(k,lab,n,w,v)=>`<div class="lh-sp ${k}"><span><i></i>${lab}</span><b>${n}<small>${n?` · ${w} won`:' yet'}</small></b><em class="${n?cls(v):''}">${n?usd(v):'–'}</em></div>`;
+  const tile=(k,lab,n,w,v)=>`<div class="lh-sp ${k}"><span><i></i>${lab}</span><b>${n}<small>${kxWonLost(n,w)}</small></b><em class="${n?cls(v):''}">${n?usd(v):'–'}</em></div>`;
   // the two add-ons: in the bank (their own trades today) or out of it (off, or logging as a test)
   const add=(k,lab,fn,on,d,foot)=>`<button type="button" class="lh-sp ${k} lh-add${on?'':' out'}" onclick="${fn}()" title="What it is, its picks and its switch"><span><i></i>${lab}</span><b>${d.n}<small>${d.n?` · ${d.won} won`:on?' yet':' today'}${d.open?` · ${d.open} open`:''}</small></b><em class="${d.n?cls(d.net):''}">${d.n?usd(d.net):'–'}</em>${foot?`<small class="lh-bca">${foot}</small>`:''}</button>`;
   const fT=f?add('me','Full Signal','kxFspOpen',f.on,f.on?fs:{n:0,won:0,net:0},f.on?'':'Off. Tap to run it on paper'):'';
@@ -5757,7 +5761,7 @@ function kxTodayRec(t,fx){const n=t.n||0,w=t.won||0,pNet=t.pNet!=null&&(t.pNetOk
   if(!t.hand)return `<div class="lh-tl">${ln(n,w)}${pass}</div>`;const h=t.hand,an=n-h.n,aw=w-h.won,net=v=>`<span><b class="${cls(v)}">${usd(v)}</b></span>`;
   // MC 2026-11-20 asked: the automatic line split into Claude's pick at the trade check and its later buys, between automatic and
   // by hand. Two small tiles with a share bar under them; shown once the tracker sends the split.
-  let sp='';if(t.late&&an>0){const lt=t.late,cn=an-lt.n,cw=aw-lt.won,cv=(t.net||0)-(h.net||0)-lt.net,tile=(k,lab,n,w,v,off)=>off&&!n?`<div class="lh-sp ${k} isoff" title="${off}"><span><i></i>${lab}</span><b>Off</b><em>\u2013</em></div>`:`<div class="lh-sp ${k}${off?' wasoff':''}"${off?` title="${off}"`:''}><span><i></i>${lab}</span><b>${n}<small>${n?` · ${w} won`:' yet'}</small></b><em class="${n?cls(v):''}">${n?usd(v):'\u2013'}</em>${off?'<small class="lh-bca">Off now, bought earlier</small>':''}</div>`;
+  let sp='';if(t.late&&an>0){const lt=t.late,cn=an-lt.n,cw=aw-lt.won,cv=(t.net||0)-(h.net||0)-lt.net,tile=(k,lab,n,w,v,off)=>off&&!n?`<div class="lh-sp ${k} isoff" title="${off}"><span><i></i>${lab}</span><b>Off</b><em>\u2013</em></div>`:`<div class="lh-sp ${k}${off?' wasoff':''}"${off?` title="${off}"`:''}><span><i></i>${lab}</span><b>${n}<small>${kxWonLost(n,w)}</small></b><em class="${n?cls(v):''}">${n?usd(v):'\u2013'}</em>${off?'<small class="lh-bca">Off now, bought earlier</small>':''}</div>`;
     // MC 2026-11-24 two tiles became four once Full Signal picks were buying early and late: Claude's pick at the trade check and its
     // later buys, Full Signal picks before the check and after. A copy that does not send the Full Signal pick split keeps the two tiles.
     if(t.mpe&&t.mpl){const e=t.mpe,l=t.mpl,cl={n:lt.n-e.n-l.n,won:lt.won-e.won-l.won,net:lt.net-e.net-l.net},T=[['tc','Claude\'s pick',cn,cw,cv],['cl','Claude\'s pick, late',cl.n,cl.won,cl.net],['me','Full Signal, early',e.n,e.won,e.net,fx&&!fx.on?'Buy Full Signal picks is off':fx&&!fx.early?'Early buys are off in Live settings':''],['ml','Full Signal, late',l.n,l.won,l.net,fx&&!fx.on?'Buy Full Signal picks is off':'']];
@@ -6793,7 +6797,7 @@ function kxAutoUpd(){let repo='';try{repo=localStorage.getItem('kr-repo')||''}ca
     try{localStorage.setItem('kr-repo',r)}catch{}window.open(`https://github.com/${r}/new/main?filename=${encodeURIComponent('.github/workflows/update.yml')}&value=${encodeURIComponent(KR_WF)}`,'_blank','noopener');closeModal()}}
 // MC 2026-11-08 version and update check. Each copy updates itself once a day from the stable branch (GitHub Action in the repo);
 // this only tells the owner whether a newer release is out and when it will arrive.
-const KR_VERSION='1.3.156',KR_DATE='Nov 29, 2026';
+const KR_VERSION='1.3.157',KR_DATE='Nov 29, 2026';
 async function kxVerCheck(){const e=$('#kxver');if(!e)return;try{const r=await fetch('https://raw.githubusercontent.com/mcClaudeAi/kalshi-radar/stable/VERSION',{cache:'no-store'});if(!r.ok)return;const v=(await r.text()).trim();
   const cmp=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)-(y[i]||0)}return 0};
   e.innerHTML=cmp(v,KR_VERSION)>0?`<span class="warn">Version ${esc(v)} is out.</span> It installs on its own within the hour. <a href="#" onclick="kxUpdNow();return false">Update now</a>`:`released ${KR_DATE} · up to date`}catch{}}
