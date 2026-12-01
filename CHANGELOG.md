@@ -2,6 +2,11 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.163 (Nov 30, 2026): Final minute chart agrees with its clock
+
+- [fixed] The final minute chart could say "58s to come" while its clock read 0:36. Kalshi's own count of seconds had been read once early in the minute and not refreshed, and that stale count replaced the tracker's. The label now reads the clock, and Kalshi's count is only used while it is within 3 seconds of it.
+- [fixed] The same stale count fed the "to lose, the last Ns would have to average" line, which is now worked from the right number of seconds.
+
 ## 1.3.162 (Nov 30, 2026): Swing on every coin's readings
 
 - [improved] The Swing reading now always shows in a coin's row of readings, right after Cushion. It used to appear only at -2 or worse. It reads "none" when the coin has stayed on its side, turns amber from -1.5 and red from -2.
