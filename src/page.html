@@ -4777,7 +4777,7 @@ function kxTDay(k){const s=KXT[k];return s.day||kxToday()}
 // (shown once the day or range has a hand buy), each with its count, wins, losses and result, so the two can be compared
 // before picking one. Skipped and unfilled orders are the tracker's, so they sit under Automatic.
 function kxTKind(v){KXT.live.kind=v;KXT.live.page=0;kxTPaint('live')}
-function kxKindTabs(R,cur){if(!R.some(x=>x.hand))return '';const g=(nm,key,A)=>{const d=A.filter(x=>x.fill>0&&x.result),w=d.filter(x=>x.won).length,net=d.reduce((a,x)=>a+(x.pnl||0),0);
+function kxKindTabs(R,cur){if(!R.some(x=>x.hand))return '';const g=(nm,key,A)=>{const d=A.filter(x=>x.fill>0&&x.result),w=d.filter(x=>x.result==='sold'?x.pnl>0:x.won).length,net=d.reduce((a,x)=>a+(x.pnl||0),0);
     return `<button role="tab" aria-selected="${cur===key}" class="${cur===key?'on':''}" onclick="kxTKind('${key}')"><b>${nm}</b><span>${A.length} ${A.length===1?'row':'rows'}${d.length?` · ${w} won, ${d.length-w} lost · <i class="${cls(net)}">${usd(net)}</i>`:''}</span></button>`};
   return `<div class="kx-kind" role="tablist" aria-label="How the trade was bought">${g('All','all',R)}${g('Automatic','auto',R.filter(x=>!x.hand))}${g('By hand','hand',R.filter(x=>x.hand))}</div>`}
 function kxTSet(k,day){const s=KXT[k];s.day=day&&day!==kxToday()?day:null;if(day==='all')s.day='all';s.page=0;kxTPaint(k)}
@@ -6823,7 +6823,7 @@ function kxAutoUpd(){let repo='';try{repo=localStorage.getItem('kr-repo')||''}ca
     try{localStorage.setItem('kr-repo',r)}catch{}window.open(`https://github.com/${r}/new/main?filename=${encodeURIComponent('.github/workflows/update.yml')}&value=${encodeURIComponent(KR_WF)}`,'_blank','noopener');closeModal()}}
 // MC 2026-11-08 version and update check. Each copy updates itself once a day from the stable branch (GitHub Action in the repo);
 // this only tells the owner whether a newer release is out and when it will arrive.
-const KR_VERSION='1.3.163',KR_DATE='Nov 30, 2026';
+const KR_VERSION='1.3.164',KR_DATE='Nov 30, 2026';
 async function kxVerCheck(){const e=$('#kxver');if(!e)return;try{const r=await fetch('https://raw.githubusercontent.com/mcClaudeAi/kalshi-radar/stable/VERSION',{cache:'no-store'});if(!r.ok)return;const v=(await r.text()).trim();
   const cmp=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)-(y[i]||0)}return 0};
   e.innerHTML=cmp(v,KR_VERSION)>0?`<span class="warn">Version ${esc(v)} is out.</span> It installs on its own within the hour. <a href="#" onclick="kxUpdNow();return false">Update now</a>`:`released ${KR_DATE} · up to date`}catch{}}

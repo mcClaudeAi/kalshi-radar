@@ -2,6 +2,11 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.164 (Nov 30, 2026): A trade sold early for a profit counts as a win
+
+- [fixed] A trade you sold before the close was counted as a loss everywhere wins are counted, even when it sold for a profit. It now goes by the money: sold for more than it cost is a win, sold for less is a loss.
+- [fixed] This corrects Won today on each account, the Today tiles, all-time totals, the Trades summary and Analytics, for past trades as well as new ones.
+
 ## 1.3.163 (Nov 30, 2026): Final minute chart agrees with its clock
 
 - [fixed] The final minute chart could say "58s to come" while its clock read 0:36. Kalshi's own count of seconds had been read once early in the minute and not refreshed, and that stale count replaced the tracker's. The label now reads the clock, and Kalshi's count is only used while it is within 3 seconds of it.
