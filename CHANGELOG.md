@@ -2,6 +2,12 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.165 (Nov 30, 2026): Likely line as a trade-check rule, and tidier account chips
+
+- [new] "Trade check: likely line clear by (%)" on Paper and Live settings, each account's own. Above 0, a trade-check buy by any Claude's pick playbook also needs the likely line to land that far clear of the target. 0.6 matches the Labs line "Claude's pick, likely line clear". Off (0) until you set it.
+- [improved] When a coin is passed for it, the reason shows with both figures. Later buys keep their own rules.
+- [improved] On the web, the account chips under Kalshi cash sit on an even grid, every chip the same width with cash on the left and today's result on the right. The phone keeps its single scrolling row.
+
 ## 1.3.164 (Nov 30, 2026): A trade sold early for a profit counts as a win
 
 - [fixed] A trade you sold before the close was counted as a loss everywhere wins are counted, even when it sold for a profit. It now goes by the money: sold for more than it cost is a win, sold for less is a loss.
