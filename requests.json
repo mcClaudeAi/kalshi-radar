@@ -1,6 +1,13 @@
 {
- "updated": "Nov 22, 2026",
+ "updated": "Dec 1, 2026",
  "items": [
+  {
+   "id": 15,
+   "text": "When I try to change the size per trade on Main or a sub account, the page says nothing changed. It will not let me change it from $50 to something else.",
+   "status": "read",
+   "note": "Looked into it: live size is capped at $5 to $50 a trade on every account, and a number past $50 is saved as $50, so when the size is already $50 the page answers that nothing changed. The cap itself does not change from a request. The owner decides whether the page should say so plainly instead.",
+   "version": ""
+  },
   {
    "id": 14,
    "text": "On the Trades tab I used to be able to open a trade, see its chart and play the trade back. That is gone now. Find what removed it and bring it back.",
