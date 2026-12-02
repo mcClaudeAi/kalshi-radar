@@ -253,6 +253,7 @@ export function createBooks(D) {
       if (bench.has(cn)) return `${cn} is benched (down over its last ${cfgP.coldDays} days)`;
       if (realized(t) <= -b.loss) return `daily loss cap hit (${realized(t).toFixed(2)})`;
       if (cfgP.dailyWinUsd > 0 && realized(t) >= cfgP.dailyWinUsd) return `daily profit target hit (+$${realized(t).toFixed(2)})`;
+      { const g = D.allWhy?.(); if (g) return g; }   // one target for every account added up (kalshi-cloud.js allWhy)
       if (cfgP.giveBackPct > 0) { let run = 0, pk = 0; for (const x of t.filter(x => x.pnl != null).sort((a, z) => a.at - z.at)) { run += x.pnl; pk = Math.max(pk, run); } if (pk >= (cfgP.giveBackMin ?? 25) && run <= pk * cfgP.giveBackPct / 100) return `give-back stop: today peaked at +$${pk.toFixed(2)}`; }
       if (ordersOf(t, busy) >= LIMITS.maxPerDay) return 'daily order limit';
       { const cap = Math.min(LIMITS.maxPerWindow, cfgP.winCap ?? 9); if ([...Lb.values()].filter(x => x.close === r.close && busy(x)).length >= cap) return cap < LIMITS.maxPerWindow ? `window is full (${cap} a window, clearest first)` : 'window limit'; }
@@ -746,6 +747,8 @@ export function createBooks(D) {
   }
   // the engine checks and bounds the values (the same checks as the main account's live rules) before handing them over
   async function setCfg(id, cfg, note, lockWas = null) { await load(); const b = list.find(x => x.id === id); if (!b) return false; if (lockWas && !lockLevel(lockWas, dayRun(today(b), b).pk)?.on) b.lockFrom = Date.now(); b.cfg = cfg; await saveList(); D.say(`BOOK ${b.name} own live rules: ${note}`); return true; }
+  // today's result on every sub account added up, for the target across all accounts
+  const dayNet = () => (list || []).reduce((a, b) => a + (L[b.id] ? realized(today(b)) : 0), 0);
   // Main's steps changed: every account that follows Main's rules gets the same treatment, each judged on its own day
   async function lockMark(was) { await load(); let n = 0; for (const b of list) if (!b.cfg && !lockLevel(was, dayRun(today(b), b).pk)?.on) { b.lockFrom = Date.now(); n++; } if (n) await saveList(); }
   // MC 2026-12-02 once, for the day 1.3.166 went out: that fix only covers a change made after it, so an account already stopped
@@ -765,5 +768,5 @@ export function createBooks(D) {
   const nameOf = x => { for (const b of list || []) if (L[b.id]?.get(x.tk) === x) return b.name; return 'Book'; };
   const saveAny = x => { for (const b of list || []) if (L[b.id]?.get(x.tk) === x) { saveRow(b, x); return; } };
   const dueTks = now => { const o = []; for (const b of list || []) for (const x of L[b.id]?.values() || []) if (x.fill > 0 && !x.result && x.close <= now && x.close > now - 86400000 && !(x.sold && !x.sold.cash)) o.push(x.tk); return o; };
-  return { load, onMark, onLate, lateOpen, mpAny, mpOpen, mpMiss, mpMissAny, mpFull, preZ20, onSettle, upkeep, afterSettle, payWait, view, command, pause, anyOn, warm, cashOut, setCfg, lockMark, lockFix, lockUnder, get, ownCoins, handList, heldList, handBuy, handSell, dueTks, rowsOf, allRows, saveAny, nameOf, _t: { L: id => L[id], S: id => S[id] } };
+  return { load, onMark, onLate, lateOpen, mpAny, mpOpen, mpMiss, mpMissAny, mpFull, preZ20, onSettle, upkeep, afterSettle, payWait, view, command, pause, anyOn, warm, cashOut, setCfg, dayNet, lockMark, lockFix, lockUnder, get, ownCoins, handList, heldList, handBuy, handSell, dueTks, rowsOf, allRows, saveAny, nameOf, _t: { L: id => L[id], S: id => S[id] } };
 }

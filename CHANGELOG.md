@@ -2,6 +2,12 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.169 (Dec 2, 2026): A profit target across all accounts, and paper settings laid out like live
+
+- [new] Profit target, all accounts (Live settings, Money, on Main). One target for today's result on Main and every sub account added up. Once the total is at or past it, no account makes a new automatic buy for the rest of the day. Each account's own daily profit target still applies, so an account stops at its own target or when the total gets there, whichever comes first. It is off (0) unless you set it. Buys by hand are not blocked.
+- [new] With that target set, the profit bar on the all-accounts view on Home measures against it, and a skipped coin says the target across all accounts is hit.
+- [improved] Paper settings now use the same groups, in the same order, as Live settings: Money (paper run, starting bank, size per trade, daily stop), The rule, Later buys, then Protect the day and the rest. Orders and fills and Full Signal picks stay on Live only, since paper places no orders and takes Full Signal picks from its switch on the Paper tab. No setting changed value or meaning.
+
 ## 1.3.168 (Dec 2, 2026): Trade size can go above $50
 
 - [new] The most a live trade can be set to is now $500, up from $50, for the main account and every sub account. Nobody's size changes with this update. Raise it yourself under Settings, Live account, or on a sub account's own settings.
