@@ -1,5 +1,5 @@
 import { feats, fit, predict, logit, LEARN_F, LEARN_NAME } from './learn.js';
-import { createBooks, OWN_NEW, lockTiers, buyRoom, roomWhy, handRoom, offSlots, offAt, dayOff, holOff, holName, HOLS, slotOf, slotName, addOf, apartKey, ordersOf } from './books.js';
+import { createBooks, OWN_NEW, lockTiers, lockLevel, LOCK_KEYS, dayRunOf, buyRoom, roomWhy, handRoom, offSlots, offAt, dayOff, holOff, holName, HOLS, slotOf, slotName, addOf, apartKey, ordersOf } from './books.js';
 import { createVault } from './vault.js';
 import { SEED } from './learn-seed.js';
 import { XSEED } from './labs-seed.js';
@@ -802,7 +802,8 @@ export function createKalshi(state, env, keep) {
   let resv = 0;   // $ planned at this mark but not sent yet
   const busy = x => x.fill > 0 || !!x.pend;
   // today's running live result and its high in the order the trades were made, and what is at stake on open trades
-  const dayRunL = () => { let run = 0, pk = 0; for (const x of todayL().filter(x => x.pnl != null).sort((a, b) => a.at - b.at)) { run += x.pnl; pk = Math.max(pk, run); } return { run, pk }; };
+  // the high counts from lockFrom when the steps were changed today with none reached (books.js dayRunOf)
+  const dayRunL = () => dayRunOf(todayL(), cfgL?.lockFrom && etDay(cfgL.lockFrom) === etDay(Date.now()) ? cfgL.lockFrom : 0);
   const ridingL = () => [...L.values()].filter(x => busy(x) && !x.result && x.close > Date.now() - 3600000).reduce((a, x) => a + (x.cost || (x.pend ? x.size : 0) || 0), 0);
   async function onRule(r, lab = null, later = null, missed = null) {
     const c = ctl(); if (!c.enabled || L.has(r.ticker)) return;
@@ -2703,9 +2704,10 @@ export function createKalshi(state, env, keep) {
         const nv = v.some(x => x.length) ? v : null, norm = x => JSON.stringify(Array.isArray(x) && x.some(y => y?.length) ? Array.from({ length: 7 }, (_, d) => x[d] || []) : null);
         if (norm(nv) !== norm(cur.skipDays)) { out.skipDays = nv; const DN = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']; ch.push(`off by day ${nv ? nv.map((x, d) => x.length ? `${DN[d]} ${x.map(slotName).join(' ')}` : '').filter(Boolean).join('; ') : 'none'}`); } }
       if (!ch.length) return { ok: false, msg: 'Nothing changed.' };
-      if (bk) { await books.setCfg(bk.id, pickL({ ...cur, ...out }), ch.join(', ')); viewDirty = true; await publish(true); return { ok: true, msg: `${bk.name} now has its own live rules: ${ch.join(', ')}.` }; }
+      const lockCh = isL && LOCK_KEYS.some(k => k in out);
+      if (bk) { await books.setCfg(bk.id, pickL({ ...cur, ...out }), ch.join(', '), lockCh ? cur : null); viewDirty = true; await publish(true); return { ok: true, msg: `${bk.name} now has its own live rules: ${ch.join(', ')}.` }; }
       if (!isL) { if (out.fsPaper === 1) out.fsPaperAt = Date.now(); if (out.bcPaper === 1) out.bcPaperAt = Date.now(); if (out.paperAccts != null) out.acLog = [...(cur.acLog || []), { at: Date.now(), n: out.paperAccts }].slice(-40); }   // the paper book takes these picks from the moment they are switched on, never from before
-      if (isL) { cfgL = { ...cfgL, ...out }; await kv.put('kcfgL', cfgL); say(`LIVE settings: ${ch.join(', ')}`); } else { cfgP = { ...cfgP, ...out }; await kv.put('kcfg', cfgP); }
+      if (isL) { if (lockCh) { if (!lockLevel(cfgL, dayRunL().pk)?.on) out.lockFrom = Date.now(); await books.lockMark(cfgL); } cfgL = { ...cfgL, ...out }; await kv.put('kcfgL', cfgL); say(`LIVE settings: ${ch.join(', ')}`); } else { cfgP = { ...cfgP, ...out }; await kv.put('kcfg', cfgP); }
       viewDirty = true; await publish(true);
       return { ok: true, msg: `${isL ? 'Live' : 'Paper'} settings saved: ${ch.join(', ')}.` };
     }
@@ -2913,7 +2915,7 @@ export function createKalshi(state, env, keep) {
     if (type === 'kalshiBook') {
       if (who.locked) return { ok: false, msg: 'Live books need an unlocked device.' };
       if (a?.op === 'even') { st.balAt = 0; a.mainBal = await balance(true); a.mainOpen = [...L.values()].some(x => x.fill > 0 && !x.result && x.close > Date.now() - 86400000); }
-      if (a?.op === 'match') { const c = ctl(); a.main = { strat: stratAt(c.strat, Date.now()), size: c.sizeUsd, loss: c.dailyLossUsd, floor: c.minBank ?? HARD.minBank }; }
+      if (a?.op === 'match') { const c = ctl(); a.main = { strat: stratAt(c.strat, Date.now()), size: c.sizeUsd, loss: c.dailyLossUsd, floor: c.minBank ?? HARD.minBank, cfg: cfgL }; }
       const r = await books.command(a || {}, LAB_IDS.filter(id => { const l = labDefs(cfgP).find(l => l.id === id); return !l.m10Only && !l.ep && !l.bc && !(l.x && !l.run); })); viewDirty = true; await publish(true); return r;
     }
     if (type === 'kalshiStrat') {

@@ -2,6 +2,12 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.166 (Dec 2, 2026): Protect profit no longer fires on an old high after you change the steps
+
+- [fixed] Changing a protect profit step after a loss could stop the account for the rest of the day. The new step was checked against the day's high from before the change, so lowering a step from $50 to $40 after the account had been up $45 and then lost made it count as "protecting today's profit" on money it was never set to keep. Now, when you change the steps while none is reached, the high is measured from that moment: the result at the time of the change, then whatever it climbs to after.
+- [improved] A change made while a step is already reached leaves the high alone, so the level being kept can't be shaken off by editing the numbers. Turning protect profit off still lifts it.
+- [improved] The same applies to sub accounts that follow Main's rules when Main's steps change, and to an account set back to follow Main.
+
 ## 1.3.165 (Nov 30, 2026): Likely line as a trade-check rule, and tidier account chips
 
 - [new] "Trade check: likely line clear by (%)" on Paper and Live settings, each account's own. Above 0, a trade-check buy by any Claude's pick playbook also needs the likely line to land that far clear of the target. 0.6 matches the Labs line "Claude's pick, likely line clear". Off (0) until you set it.

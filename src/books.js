@@ -45,6 +45,18 @@ export function buyRoom(c, loss, run, pk, riding = 0) {
   const lv = lockLevel(c, pk), pr = lv?.on ? run - lv.floor - riding : Infinity, sr = stopRoom(c, loss, run, riding), room = Math.min(pr, sr);
   return { lv, pr, sr, room, by: !isFinite(room) ? null : pr <= sr ? 'profit' : 'stop' };
 }
+// MC 2026-12-02 a step changed after the fact was judged against a high from before the change. A sub account peaked at +$45
+// with the first step at $50, so nothing was being kept, then lost twice to -$53; lowering the step to $40 afterwards made the
+// morning's +$45 count as a reached step and stopped the account for the day "protecting" profit it never held. Now, when the
+// steps are changed while none is reached, the high is measured from that moment (lockFrom): the result at the change, then
+// whatever it climbs to after. A change made while a step is already reached leaves the high alone, so it can't shake off a
+// real floor. lockFrom only counts on the day it was set.
+export const LOCK_KEYS = ['lockOff', 'lockAt', 'lockKeep', 'lockAt2', 'lockKeep2', 'lockAt3', 'lockKeep3'];
+export function dayRunOf(t, from = 0) {
+  let run = 0, pk = from ? null : 0;
+  for (const x of t.filter(x => x.pnl != null).sort((a, z) => a.at - z.at)) { if (pk == null && x.at >= from) pk = run; run += x.pnl; if (pk != null) pk = Math.max(pk, run); }
+  return { run, pk: pk == null ? run : pk };
+}
 // the skip reason when a buy does not fit (the page reads these: kxPlain)
 export const roomWhy = (g, loss, riding) => g.by === 'stop' ? `near the daily stop: $${Math.max(0, g.sr).toFixed(2)} of room left before -$${(+loss).toFixed(0)}${riding > 0 ? `, $${riding.toFixed(2)} riding on this window` : ''}` : `protecting today's profit: $${Math.max(0, g.pr).toFixed(2)} of room left${riding > 0 ? `, $${riding.toFixed(2)} riding on this window` : ''}`;
 // for a hand buy's quote: null when neither guard is set
@@ -232,7 +244,8 @@ export function createBooks(D) {
   const busy = x => x.fill > 0 || !!x.pend;
   // today's running result and its high, in the order the trades were made; and what is at stake on open trades (every one not
   // settled yet, in case the last window's result has not come in)
-  const dayRun = t => { let run = 0, pk = 0; for (const x of t.filter(x => x.pnl != null).sort((a, z) => a.at - z.at)) { run += x.pnl; pk = Math.max(pk, run); } return { run, pk }; };
+  const lockFromOf = b => b.lockFrom && D.etDay(b.lockFrom) === D.etDay(Date.now()) ? b.lockFrom : 0;
+  const dayRun = (t, b) => dayRunOf(t, b ? lockFromOf(b) : 0);
   const ridingOf = Lb => [...Lb.values()].filter(x => busy(x) && !x.result && x.close > Date.now() - 3600000).reduce((a, x) => a + (x.cost || (x.pend ? x.size : 0) || 0), 0);
   async function buy(b, r, lab, cfgP, bench, later, missed) {
     const s = S[b.id], Lb = L[b.id]; if (Lb.has(r.ticker)) return; s.resv = s.resv || 0;
@@ -251,7 +264,7 @@ export function createBooks(D) {
     let rS = null; if (lab?.size) { let run = 0, pk = 0; for (const x of [...Lb.values()].filter(x => x.pnl != null).sort((a, z) => a.at - z.at)) { run += x.pnl; pk = Math.max(pk, run); } rS = { peak: bal + (pk - run), start: bal - run }; }
     let size = lab?.size ? Math.min(b.size, BOOK_MAX, Math.max(BOOK_MIN, lab.size(bal, { kf: r.kf, win: r.win }, rS))) : b.size;
     // MC 2026-11-21 protect profit in tiers and the progressive stop, the same sums as the main account (buyRoom above)
-    { const { run, pk } = dayRun(t), riding = ridingOf(Lb), g = buyRoom(cfgP, b.loss, run, pk, riding);
+    { const { run, pk } = dayRun(t, b), riding = ridingOf(Lb), g = buyRoom(cfgP, b.loss, run, pk, riding);
       if (g.room < BOOK_MIN) return skip(b, r, roomWhy(g, b.loss, riding)); if (isFinite(g.room)) size = Math.min(size, g.room); }
     if ((s.shard[D.XI] ?? 0) - s.resv < size + 1) { s.xferAt = 0; await fund(b); }
     // MC 2026-11-14 same top price as the main book: live's room, never past the maximum price or the playbook's limit
@@ -401,7 +414,7 @@ export function createBooks(D) {
   // MC 2026-11-20 room above the protected level for a hand buy, with the same sums as buy()'s protect check: today's run and
   // high, the share of the high kept, and what is already riding on that window. null when the account has no protection set.
   // MC 2026-11-21 with the tiers and the progressive stop (handRoom above); riding counts every open trade, as buy() does
-  const lockRoom = (b, cfg0) => { const c = cfgOf(b, cfg0 || {}), { run, pk } = dayRun(today(b)); return handRoom(c, b.loss, run, pk, ridingOf(L[b.id]), BOOK_MIN); };
+  const lockRoom = (b, cfg0) => { const c = cfgOf(b, cfg0 || {}), { run, pk } = dayRun(today(b), b); return handRoom(c, b.loss, run, pk, ridingOf(L[b.id]), BOOK_MIN); };
   const handList = (tk, cfg0, close, side) => (list || []).filter(b => b.on).map(b => { const why = handWhy(b, tk, side), ad = why ? null : addOf(L[b.id]?.get(tk), side, b.size);
     return { id: b.id, name: b.name, sub: b.sub, size: ad?.add ? Math.min(b.size, ad.room) : b.size, cash: S[b.id].bal, ok: !why, why, prot: lockRoom(b, cfg0), ...(ad?.add ? { add: ad.held } : ad?.sold ? { again: 1 } : {}) }; });
   const heldList = tk => (list || []).map(b => { const x = L[b.id]?.get(tk); return x && x.fill > 0 && !x.result && x.close > Date.now() && x.fill - (x.sold?.fill || 0) > 0 ? { id: b.id, name: b.name, sub: b.sub, left: x.fill - (x.sold?.fill || 0), px: x.px } : null; }).filter(Boolean);
@@ -644,7 +657,7 @@ export function createBooks(D) {
       // would sit above the cash there and stop it trading (tried, then taken out). It never switches an account on or off or moves money.
       const m = a.main || {}, out = [], todo = a.id ? list.filter(x => x.id === a.id) : list; if (a.id && !todo.length) return { ok: false, msg: 'No such account.' };
       for (const k of todo) { const ch = [];
-        if (a.all && k.cfg) { ch.push('live rules: follows Main again'); if (!a.dry) delete k.cfg; }
+        if (a.all && k.cfg) { ch.push('live rules: follows Main again'); if (!a.dry) { const was = cfgOf(k, m.cfg || {}); if (m.cfg && LOCK_KEYS.some(q => (was[q] ?? 0) !== (m.cfg[q] ?? 0)) && !lockLevel(was, dayRun(today(k), k).pk)?.on) k.lockFrom = Date.now(); delete k.cfg; } }
         if (m.strat && labIds.includes(m.strat) && D.stratAt(k.strat, Date.now()) !== m.strat) { ch.push(`playbook ${D.labName(m.strat)}`); if (!a.dry) k.strat = [...(k.strat || []), { at: Date.now(), id: m.strat, by: 'match' }].slice(-60); }
         if (isFinite(+m.size)) { const v = Math.min(BOOK_MAX, Math.max(BOOK_MIN, Math.round(+m.size))); if (v !== k.size) { ch.push(`$${k.size} -> $${v} a trade`); if (!a.dry) k.size = v; } }
         if (isFinite(+m.loss)) { const v = Math.min(1000, Math.max(10, Math.round(+m.loss))); if (v !== k.loss) { ch.push(`daily loss cap $${k.loss} -> $${v}`); if (!a.dry) k.loss = v; } }
@@ -732,7 +745,9 @@ export function createBooks(D) {
     return ch;
   }
   // the engine checks and bounds the values (the same checks as the main account's live rules) before handing them over
-  async function setCfg(id, cfg, note) { await load(); const b = list.find(x => x.id === id); if (!b) return false; b.cfg = cfg; await saveList(); D.say(`BOOK ${b.name} own live rules: ${note}`); return true; }
+  async function setCfg(id, cfg, note, lockWas = null) { await load(); const b = list.find(x => x.id === id); if (!b) return false; if (lockWas && !lockLevel(lockWas, dayRun(today(b), b).pk)?.on) b.lockFrom = Date.now(); b.cfg = cfg; await saveList(); D.say(`BOOK ${b.name} own live rules: ${note}`); return true; }
+  // Main's steps changed: every account that follows Main's rules gets the same treatment, each judged on its own day
+  async function lockMark(was) { await load(); let n = 0; for (const b of list) if (!b.cfg && !lockLevel(was, dayRun(today(b), b).pk)?.on) { b.lockFrom = Date.now(); n++; } if (n) await saveList(); }
   const get = id => (list || []).find(x => x.id === id) || null;
   // coins the books with their own rules trade (null = every coin), so the trade check reads them
   const ownCoins = () => { const o = (list || []).filter(b => b.on && b.cfg); if (!o.length) return []; if (o.some(b => !b.cfg.coins?.length)) return null; return [...new Set(o.flatMap(b => b.cfg.coins))]; };
@@ -743,5 +758,5 @@ export function createBooks(D) {
   const nameOf = x => { for (const b of list || []) if (L[b.id]?.get(x.tk) === x) return b.name; return 'Book'; };
   const saveAny = x => { for (const b of list || []) if (L[b.id]?.get(x.tk) === x) { saveRow(b, x); return; } };
   const dueTks = now => { const o = []; for (const b of list || []) for (const x of L[b.id]?.values() || []) if (x.fill > 0 && !x.result && x.close <= now && x.close > now - 86400000 && !(x.sold && !x.sold.cash)) o.push(x.tk); return o; };
-  return { load, onMark, onLate, lateOpen, mpAny, mpOpen, mpMiss, mpMissAny, mpFull, preZ20, onSettle, upkeep, afterSettle, payWait, view, command, pause, anyOn, warm, cashOut, setCfg, get, ownCoins, handList, heldList, handBuy, handSell, dueTks, rowsOf, allRows, saveAny, nameOf, _t: { L: id => L[id], S: id => S[id] } };
+  return { load, onMark, onLate, lateOpen, mpAny, mpOpen, mpMiss, mpMissAny, mpFull, preZ20, onSettle, upkeep, afterSettle, payWait, view, command, pause, anyOn, warm, cashOut, setCfg, lockMark, get, ownCoins, handList, heldList, handBuy, handSell, dueTks, rowsOf, allRows, saveAny, nameOf, _t: { L: id => L[id], S: id => S[id] } };
 }
