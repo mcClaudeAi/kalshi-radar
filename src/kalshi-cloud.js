@@ -86,7 +86,11 @@ const etHm = t => new Date(t).toLocaleTimeString('en-US', { timeZone: 'America/N
 // won 90.9% of 44 markets against 92.3% of 52 for a once-a-minute rule, and the 23 buys only the 10-second look saw won 22.
 const MPE = 2;
 const LIVE_KEYS = ['hol', 'slipC', 'capPb', 'retryFill', 'lateBuy', 'mpBuy', 'mpPreZ', 'mpNoPre', 'mpNews', 'mpCap', 'mpEdge', 'mpZ', 'mpDp', 'mpMin', 'mpMax', 'mpEnd', 'mpAfter', 'lateZ', 'chkZ', 'chkLk', 'lateCrowd', 'lateM', 'trendExit', 'trendKeep', 'minAsk', 'maxAsk', 'winCap', 'coldDays', 'coins', 'skipHours', 'skipDays', 'dailyWinUsd', 'giveBackPct', 'giveBackMin', 'bankDdPct', 'lockAt', 'lockKeep', 'lockAt2', 'lockKeep2', 'lockAt3', 'lockKeep3', 'lockOff', 'lossTaper', 'skipSlots', 'mixSame', 'mixSameMax', 'mixMaxPx', 'mixVol', 'mixSize', 'mixPct', 'ratchetAdd', 'ratchetEvery'];
-const HARD = { maxSize: 50, minBank: 300, maxPerWindow: 9, maxPerDay: 150 };
+// MC 2026-12-02 the live size stopped at $50 a trade since the first live day. Asked to lift it, for this tracker and the edition
+// (request 15 asked the same): the most a trade can be set to is now $500, the same as paper. Nobody's saved size moves, and a
+// sizing playbook still never goes above the saved size. Not checked yet: how much of a coin's book sits at the best price,
+// so a large order may fill worse than the paper numbers assume.
+const HARD = { maxSize: 500, minBank: 300, maxPerWindow: 9, maxPerDay: 150 };
 const XI = 2;   // the 15-minute crypto markets trade on exchange shard 2
 const PAPER_DEF = { slipC: 1, capPb: 1, startUsd: 1000, sizeUsd: 50, maxPerWindow: 9, minAsk: 0.9, maxAsk: 0.99, dailyLossUsd: 250, coldDays: 30, coins: null, mixSame: 3, mixSameMax: 9, mixMaxPx: 0.95, mixVol: 0, mixSize: 'fixed', mixPct: 5, skipHours: [], giveBackPct: 0, giveBackMin: 25, dailyWinUsd: 0, bankDdPct: 0, ratchetAdd: 10, ratchetEvery: 200, paperFrom: 0, lockOff: 0, lockAt: 0, lockKeep: 0, lockAt2: 0, lockKeep2: 0, lockAt3: 0, lockKeep3: 0, lossTaper: 0, trendExit: 0, trendKeep: 50, winCap: 9, lateZ: 1, chkZ: 1, labAccts: 1, lateCrowd: 1, lateM: 0.2, fsPaper: 0, bcPaper: 0, paperAccts: 1, hol: 0 };
 // MC 2026-11-08 coin list and starting bank are settable from the dashboard (plug-and-play edition); null coins = all nine
@@ -977,7 +981,7 @@ export function createKalshi(state, env, keep) {
   // best ask, the average a buy at the live size would pay walking up the book, and a ceiling of the best ask plus the live price
   // room. The live rules a buy like this would not have passed (the timing, price band, coins, window cap, profit target) are named
   // in the quote, not enforced: buying by hand is the point. The hard stops stay: live on, an unlocked device, the daily loss cap,
-  // the daily order limit, the cash floor and the $50 size cap. One position per market, so a market live already holds is refused.
+  // the daily order limit, the cash floor and the size cap. One position per market, so a market live already holds is refused.
   // MC 2026-11-20 room above today's protected level on Main for a hand buy (the same sums as onRule's protect check)
   // MC 2026-11-21 with the tiers and the progressive stop (books.js handRoom): null when neither is set
   function lockRoomL() { const { run, pk } = dayRunL(); return handRoom(cfgL, ctl().dailyLossUsd, run, pk, ridingL(), 5); }

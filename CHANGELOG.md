@@ -2,6 +2,12 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.168 (Dec 2, 2026): Trade size can go above $50
+
+- [new] The most a live trade can be set to is now $500, up from $50, for the main account and every sub account. Nobody's size changes with this update. Raise it yourself under Settings, Live account, or on a sub account's own settings.
+- [improved] Sizing playbooks and buys by hand follow your saved size as before, so they can go above $50 once you raise it.
+- [improved] Worth knowing before you go big: a win at about 92 cents pays roughly 8% of the stake and a loss takes all of it, and a large order can fill at a worse price than a small one because the best price often has only so many contracts on it. The daily stop, protect profit and cash floor still apply.
+
 ## 1.3.167 (Dec 2, 2026): Accounts stopped by the protect profit bug restart on their own
 
 - [fixed] An account that was stopped today because a protect profit step was lowered after a loss now starts trading again by itself, once, when this update arrives. You no longer need to save the step up and back down. An account that is really protecting profit, sitting at or above the level it keeps, is left as it is.

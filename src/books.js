@@ -7,7 +7,7 @@
 //     locked to it. Kalshi hands the private key over once; it goes straight into this worker's storage, encrypted, and is never
 //     sent to the page. Linking an existing subaccount with a locked key pasted on the dashboard is the fallback.
 //   - Money goes in and out with the main key (subaccount transfers stay inside the Kalshi account). The page asks for a hold.
-//   - Each book has its own playbook, $ per trade (5 to 50), daily loss cap, cash floor and live switch, and its own trades.
+//   - Each book has its own playbook, $ per trade (5 to 500), daily loss cap, cash floor and live switch, and its own trades.
 //     Orders, balances and the move to the crypto shard all go through the book's own locked key.
 //   - Paper settings that already govern the main live book (profit target, give-back, protect profit, bench, off hours) apply to
 //     every book the same way, so a book differs from the main one only in what is set here.
@@ -18,7 +18,7 @@ const enc = new TextEncoder(), dec = new TextDecoder();
 const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
 const unhex = s => new Uint8Array(String(s).match(/../g).map(h => parseInt(h, 16)));
 const B64 = buf => { let s = ''; const u = new Uint8Array(buf); for (let i = 0; i < u.length; i++) s += String.fromCharCode(u[i]); return btoa(s); };
-export const BOOK_MAX = 50, BOOK_MIN = 5;
+export const BOOK_MAX = 500, BOOK_MIN = 5;   // MC 2026-12-02 was 50, lifted with the main account's cap (kalshi-cloud.js HARD)
 
 // MC 2026-11-21 the money guards every account shares (the main account in kalshi-cloud.js, these books, the paper book and the
 // Labs replays), kept here so all of them do the same sums.
