@@ -748,6 +748,13 @@ export function createBooks(D) {
   async function setCfg(id, cfg, note, lockWas = null) { await load(); const b = list.find(x => x.id === id); if (!b) return false; if (lockWas && !lockLevel(lockWas, dayRun(today(b), b).pk)?.on) b.lockFrom = Date.now(); b.cfg = cfg; await saveList(); D.say(`BOOK ${b.name} own live rules: ${note}`); return true; }
   // Main's steps changed: every account that follows Main's rules gets the same treatment, each judged on its own day
   async function lockMark(was) { await load(); let n = 0; for (const b of list) if (!b.cfg && !lockLevel(was, dayRun(today(b), b).pk)?.on) { b.lockFrom = Date.now(); n++; } if (n) await saveList(); }
+  // MC 2026-12-02 once, for the day 1.3.166 went out: that fix only covers a change made after it, so an account already stopped
+  // by a step lowered earlier in the day stayed stopped until the step was saved up and back down again. A step that was really
+  // on never lets the day fall under the level kept (a buy is cut to the room left), so a result more than $1 under it means
+  // the step was not on when the money was lost. Those accounts have the high measured from now. An account sitting at or above
+  // its kept level is left alone.
+  const lockUnder = (c, r) => { const lv = lockLevel(c, r.pk); return !!lv?.on && r.run < lv.floor - 1; };
+  async function lockFix(main) { await load(); const out = []; for (const b of list) if (lockUnder(cfgOf(b, main || {}), dayRun(today(b), b))) { b.lockFrom = Date.now(); out.push(b.name); } if (out.length) { await saveList(); D.say(`BOOKS protect profit high restarted: ${out.join(', ')}`); } return out; }
   const get = id => (list || []).find(x => x.id === id) || null;
   // coins the books with their own rules trade (null = every coin), so the trade check reads them
   const ownCoins = () => { const o = (list || []).filter(b => b.on && b.cfg); if (!o.length) return []; if (o.some(b => !b.cfg.coins?.length)) return null; return [...new Set(o.flatMap(b => b.cfg.coins))]; };
@@ -758,5 +765,5 @@ export function createBooks(D) {
   const nameOf = x => { for (const b of list || []) if (L[b.id]?.get(x.tk) === x) return b.name; return 'Book'; };
   const saveAny = x => { for (const b of list || []) if (L[b.id]?.get(x.tk) === x) { saveRow(b, x); return; } };
   const dueTks = now => { const o = []; for (const b of list || []) for (const x of L[b.id]?.values() || []) if (x.fill > 0 && !x.result && x.close <= now && x.close > now - 86400000 && !(x.sold && !x.sold.cash)) o.push(x.tk); return o; };
-  return { load, onMark, onLate, lateOpen, mpAny, mpOpen, mpMiss, mpMissAny, mpFull, preZ20, onSettle, upkeep, afterSettle, payWait, view, command, pause, anyOn, warm, cashOut, setCfg, lockMark, get, ownCoins, handList, heldList, handBuy, handSell, dueTks, rowsOf, allRows, saveAny, nameOf, _t: { L: id => L[id], S: id => S[id] } };
+  return { load, onMark, onLate, lateOpen, mpAny, mpOpen, mpMiss, mpMissAny, mpFull, preZ20, onSettle, upkeep, afterSettle, payWait, view, command, pause, anyOn, warm, cashOut, setCfg, lockMark, lockFix, lockUnder, get, ownCoins, handList, heldList, handBuy, handSell, dueTks, rowsOf, allRows, saveAny, nameOf, _t: { L: id => L[id], S: id => S[id] } };
 }

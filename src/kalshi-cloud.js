@@ -599,6 +599,9 @@ export function createKalshi(state, env, keep) {
     // export showed early buys at a cushion of 2 or more were 28 for 28 and six of those seven markets sat between 2 and 2.5,
     // so the start is 2 again. Only a copy that ran that move (kmpz25) is moved back, once; nobody else is touched.
     if ((await kv.get('kmpz25')) && !(await kv.get('kmpz20'))) { if (cfgL && cfgL.mpPreZ === 2.5) { cfgL = { ...cfgL, mpPreZ: 2 }; await kv.put('kcfgL', cfgL); } await books.preZ20(); await kv.put('kmpz20', 1); }
+    // MC 2026-12-02 once: accounts stopped today by a protect profit step that was lowered after the loss start trading again
+    // without the step being saved twice by hand (books.js lockFix has the reasoning).
+    if (!(await kv.get('klockfix1'))) { const r = dayRunOf(todayL(), cfgL?.lockFrom && etDay(cfgL.lockFrom) === etDay(Date.now()) ? cfgL.lockFrom : 0); if (books.lockUnder(cfgL, r)) { cfgL = { ...cfgL, lockFrom: Date.now() }; await kv.put('kcfgL', cfgL); say('LIVE protect profit high restarted'); } await books.lockFix(cfgL); await kv.put('klockfix1', 1); }
   }
   // MC 2026-11-12 the dashboard went down: "Exceeded allowed rows read in Durable Objects free tier" (5 million a day). Cloudflare
   // drops this object from memory seconds after each minute's tick when nobody has the page open, so nearly every tick started

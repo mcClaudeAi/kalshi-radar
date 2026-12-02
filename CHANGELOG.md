@@ -2,6 +2,10 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.167 (Dec 2, 2026): Accounts stopped by the protect profit bug restart on their own
+
+- [fixed] An account that was stopped today because a protect profit step was lowered after a loss now starts trading again by itself, once, when this update arrives. You no longer need to save the step up and back down. An account that is really protecting profit, sitting at or above the level it keeps, is left as it is.
+
 ## 1.3.166 (Dec 2, 2026): Protect profit no longer fires on an old high after you change the steps
 
 - [fixed] Changing a protect profit step after a loss could stop the account for the rest of the day. The new step was checked against the day's high from before the change, so lowering a step from $50 to $40 after the account had been up $45 and then lost made it count as "protecting today's profit" on money it was never set to keep. Now, when you change the steps while none is reached, the high is measured from that moment: the result at the time of the change, then whatever it climbs to after.
