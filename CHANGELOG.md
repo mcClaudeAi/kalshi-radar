@@ -2,6 +2,12 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.173 (Dec 3, 2026): See which accounts are protecting profit, and how much
+
+- [new] On the Accounts panel on Home, an account that has reached a protect profit step now shows it for the rest of the day: the share being kept and the dollars that comes to, for example "keeps 50% · $22.60". On a phone it is a line across the account's card: "Protecting profit: keeps 50% of today's high, $22.60".
+- [improved] Before this the only sign was the status word changing to Protecting, which appears once the account has already stopped buying. The new tag appears as soon as the step is reached, while the account is still trading.
+- [improved] On desktop, hover the tag for the day's high, the step it passed, the level buys stop at and the next step up. An account with no tag has not reached its first step yet.
+
 ## 1.3.172 (Dec 3, 2026): Last night's final window no longer shows up as today
 
 - [fixed] After midnight ET, live trades from the 11:45 PM window, which closes at exactly 12:00 AM, were shown as today's in some places and yesterday's in others. The header tile counted them ("11 won"), the day's high showed their profit at 12:00 AM and each account's chart drew them, while Today read $0.00 and the accounts said "no trades yet". They now count toward the day they were traded in everywhere: the header tile, the day's high and low, the account charts and counts, the live Trades list by day, and the daily, weekly, best and worst day figures in live Analytics.

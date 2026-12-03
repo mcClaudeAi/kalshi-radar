@@ -1,5 +1,5 @@
 import { feats, fit, predict, logit, LEARN_F, LEARN_NAME } from './learn.js';
-import { createBooks, OWN_NEW, lockTiers, lockLevel, LOCK_KEYS, dayRunOf, buyRoom, roomWhy, handRoom, offSlots, offAt, dayOff, holOff, holName, HOLS, slotOf, slotName, addOf, apartKey, ordersOf } from './books.js';
+import { createBooks, OWN_NEW, lockTiers, lockLevel, lockView, LOCK_KEYS, dayRunOf, buyRoom, roomWhy, handRoom, offSlots, offAt, dayOff, holOff, holName, HOLS, slotOf, slotName, addOf, apartKey, ordersOf } from './books.js';
 import { createVault } from './vault.js';
 import { SEED } from './learn-seed.js';
 import { XSEED } from './labs-seed.js';
@@ -704,7 +704,7 @@ export function createKalshi(state, env, keep) {
   async function kreq(method, p, body) { for (let a = 0; a < 4; a++) { const r = await kreq1(method, p, body); if (r?.status !== 429 || a === 3) return r; await sleep(700 * (a + 1)); } }
   const errOf = r => r?.j?.error?.message || r?.j?.message || r?.j?.error || r?.t || 'no answer';
   // MC 2026-11-11 live books on subaccounts (books.js): each with its own locked key, made and funded with the main key
-  const books = createBooks({ allWhy: () => allWhy(), pendOf: (rows, pay, h, b) => pendOf(rows, pay, h, b), paidAlready: (h, b, c, k) => paidAlready(h, b, c, k), state, env, say, HOSTS, API, XI, coin, etDay, etHour, pauseOn, pauseText, fee, passNet, stratAt, stratSince, mainReq: (m, p, b) => kreq(m, p, b), mainKeys: () => hasKeys(), mainShards: async () => { st.balAt = 0; const b = await balance(true); return b == null ? null : st.shard; }, orderLimit, fillMerge, resOf: tk => { const r = rec.get(tk)?.result; return r === 'yes' || r === 'no' ? r : null; }, strikeOf: tk => rec.get(tk)?.strike ?? rec4?.get(tk)?.strike ?? null, flOf: tk => { try { return flTk(tk); } catch { return null; } }, labName: id => labDefs(cfgP).find(l => l.id === id)?.name || id });
+  const books = createBooks({ mainCfg: () => cfgL, allWhy: () => allWhy(), pendOf: (rows, pay, h, b) => pendOf(rows, pay, h, b), paidAlready: (h, b, c, k) => paidAlready(h, b, c, k), state, env, say, HOSTS, API, XI, coin, etDay, etHour, pauseOn, pauseText, fee, passNet, stratAt, stratSince, mainReq: (m, p, b) => kreq(m, p, b), mainKeys: () => hasKeys(), mainShards: async () => { st.balAt = 0; const b = await balance(true); return b == null ? null : st.shard; }, orderLimit, fillMerge, resOf: tk => { const r = rec.get(tk)?.result; return r === 'yes' || r === 'no' ? r : null; }, strikeOf: tk => rec.get(tk)?.strike ?? rec4?.get(tk)?.strike ?? null, flOf: tk => { try { return flTk(tk); } catch { return null; } }, labName: id => labDefs(cfgP).find(l => l.id === id)?.name || id });
   const fail = m => { st.lastErr = m; st.errAt = Date.now(); say('LIVE ' + m); };
   const vq = [];   // vault notices waiting for the next push
   const vault = createVault({ kv, say, XI, etDay, etHour, fail, mainReq: (m, p, b) => kreq(m, p, b), mainKeys: () => hasKeys(),
@@ -1090,6 +1090,7 @@ export function createKalshi(state, env, keep) {
         ...(() => { const ps = todayL().filter(x => x.skipped && x.strat && !(x.fill > 0)), rs = ps.map(x => [x, rec.get(x.tk)?.result]).filter(z => z[1] === 'yes' || z[1] === 'no'); return { passed: ps.length, pWon: rs.filter(z => z[1] === z[0].side).length, pLost: rs.filter(z => z[1] !== z[0].side).length, pNet: passNet(rs.map(z => [z[0].paperPx, z[1] === z[0].side]), ctl().sizeUsd) }; })() }, bench: [...coldSet(Date.now(), cfgL)], cfg: cfgL, where: 'cloud',
       total: { n: all.filter(x => x.result && x.fill > 0).length, won: all.filter(x => wonL(x) && x.fill > 0).length, net: +realized(all.filter(x => x.fill > 0)).toFixed(2) },
       open: all.filter(x => x.fill > 0 && !x.result).map(x => ({ tk: x.tk, coin: x.coin, side: x.side, fill: x.fill, px: x.px, cost: x.cost, paperPx: x.paperPx, close: x.close, at: x.at })),
+      lock: lockView(cfgL, dayRunL()),
       // MC 2026-11-08 every settled live trade in the paper history's compact shape, for the dashboard's Live analytics tab
       hist: all.filter(x => x.fill > 0 && x.result).slice(0, 2000).map(x => [x.close, x.coin, x.side, x.px, x.fill, x.pnl, wonL(x) ? 1 : 0, 1, x.hand ? 1 : 0]),   // MC 2026-11-15 last flag: bought by hand, so Analytics can split hand buys from the tracker's own
       // MC 2026-11-14 limWhy: what set the order's top price (the room, or a cap that held it lower)

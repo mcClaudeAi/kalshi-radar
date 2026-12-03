@@ -36,6 +36,11 @@ export function lockLevel(c, pk) {
   if (!hit.length) return { on: false, at: T[0][0], keep: T[0][1], floor: null, next: nx };
   const keep = Math.max(...hit.map(t => t[1])); return { on: true, at: hit[hit.length - 1][0], keep, floor: pk * keep / 100, next: nx };
 }
+// MC 2026-12-03 asked for a sign on Home that an account has reached its protect profit amount and what share it is keeping.
+// The page could not work it out itself: the high it is judged on can start partway through the day (lockFrom), and only the
+// tracker knows that. lockView is what each account's row is sent: null with no steps set, else whether a step is reached, the
+// share and dollars kept, the day's high it is measured from and the next step up.
+export const lockView = (c, r) => { const lv = lockLevel(c, r.pk); return lv ? { on: lv.on, at: lv.at, keep: lv.keep, floor: lv.on ? +lv.floor.toFixed(2) : null, pk: +r.pk.toFixed(2), next: lv.next ? { at: lv.next[0], keep: lv.next[1] } : null } : null; };
 // Progressive stop (lossTaper 1): a buy may only stake what is left before the daily stop, the stop plus today's result less
 // what is already riding on open trades, so the day cannot end under the stop even if every open trade loses. At a $150 stop and
 // -$100 a $50 trade goes in full; at -$130 it is cut to $20; wins give the room back.
@@ -541,6 +546,7 @@ export function createBooks(D) {
           mpe: (h => ({ n: h.length, won: h.filter(wonL).length, net: +realized(h).toFixed(2) }))(done.filter(x => !x.hand && x.strat === 'mp' && x.close - x.at > 600000)), mpl: (h => ({ n: h.length, won: h.filter(wonL).length, net: +realized(h).toFixed(2) }))(done.filter(x => !x.hand && x.strat === 'mp' && !(x.close - x.at > 600000))),
           late: (h => ({ n: h.length, won: h.filter(wonL).length, net: +realized(h).toFixed(2) }))(done.filter(x => !x.hand && x.late)),
           ...(() => { const ps = today(b).filter(x => x.skipped && x.strat && !(x.fill > 0)), rs = ps.map(x => [x, D.resOf ? D.resOf(x.tk) : null]).filter(z => z[1]); return { passed: ps.length, pWon: rs.filter(z => z[1] === z[0].side).length, pLost: rs.filter(z => z[1] !== z[0].side).length, pNet: D.passNet ? D.passNet(rs.map(z => [z[0].paperPx, z[1] === z[0].side]), b.size) : null }; })() },
+        lock: lockView(cfgOf(b, D.mainCfg?.() || {}), dayRun(today(b), b)),
         total: { n: all.filter(x => x.result && x.fill > 0).length, won: all.filter(x => wonL(x) && x.fill > 0).length, net: +realized(all.filter(x => x.fill > 0)).toFixed(2) },
         open: all.filter(x => x.fill > 0 && !x.result).map(x => ({ tk: x.tk, coin: x.coin, side: x.side, fill: x.fill, px: x.px, cost: x.cost, close: x.close, strat: x.strat || null, late: x.late || null, hand: x.hand ? 1 : 0 })),
         hist: all.filter(x => x.fill > 0 && x.result).slice(0, 1500).map(x => [x.close, x.coin, x.side, x.px, x.fill, x.pnl, wonL(x) ? 1 : 0, 1, x.hand ? 1 : 0]),
