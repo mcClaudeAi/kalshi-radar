@@ -2,6 +2,11 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.171 (Dec 2, 2026): "Trade check: likely line clear" now saves
+
+- [fixed] Setting "Trade check: likely line clear by (%)" for the first time on an account said "Nothing changed" and threw the number away. It now goes to the confirm step and saves like every other setting, on Main and on sub accounts.
+- [fixed] The same fault can no longer swallow a new setting: a field that has never been saved on an account always counts as a change.
+
 ## 1.3.170 (Dec 2, 2026): Paper can run as up to ten accounts
 
 - [improved] Paper accounts now goes up to ten, from four. Tap the accounts chip on the Paper home page and pick a number. Each paper trade is priced off the order book for all of them buying together, so more accounts means a slightly worse average price, more so on a thin coin.
