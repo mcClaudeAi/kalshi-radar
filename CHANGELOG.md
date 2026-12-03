@@ -2,6 +2,11 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.174 (Dec 3, 2026): The protect profit tag is no longer cut off on the web
+
+- [fixed] On a computer the tag under an account's Today figure was cut off after the dollar sign ("keeps 75% · $"). The Today column is now wide enough for the whole tag, dollars included.
+- [improved] In a narrower window, where there is no room to widen the column, the tag becomes a line across the account's row, the same as on a phone: "Protecting profit: keeps 75% of today's high, $35.75".
+
 ## 1.3.173 (Dec 3, 2026): See which accounts are protecting profit, and how much
 
 - [new] On the Accounts panel on Home, an account that has reached a protect profit step now shows it for the rest of the day: the share being kept and the dollars that comes to, for example "keeps 50% · $22.60". On a phone it is a line across the account's card: "Protecting profit: keeps 50% of today's high, $22.60".
