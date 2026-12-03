@@ -174,7 +174,7 @@ const COINS = SERIES.map(s => s.replace(/^KX|15M$/g, ''));
 // MC 2026-11-13 a price as cents for copy: whole cents as before, and a tenth when the setting has one (94.5). Request 10 let
 // the minimum and maximum price take a tenth of a cent, because about half the leaders in the history sit between two cents.
 const cts = p => { const c = Math.round(p * 1000) / 10; return Number.isInteger(c) ? String(c) : c.toFixed(1); };
-const BOUNDS = { sizeUsd: [5, 500], dailyLossUsd: [25, 2000], minAsk: [0.85, 0.98], maxAsk: [0.86, 0.99], coldDays: [0, 90], startUsd: [100, 1000000], mixSame: [1, 9], mixSameMax: [1, 9], mixMaxPx: [0.91, 1], mixVol: [0, 1], mixPct: [1, 10], giveBackPct: [0, 90], giveBackMin: [5, 1000], dailyWinUsd: [0, 5000], bankDdPct: [0, 50], ratchetAdd: [1, 100], ratchetEvery: [25, 5000], lockOff: [0, 1], lockAt: [0, 5000], lockKeep: [0, 90], lockAt2: [0, 5000], lockKeep2: [0, 90], lockAt3: [0, 5000], lockKeep3: [0, 90], lossTaper: [0, 1], trendExit: [0, 1], trendKeep: [5, 95], winCap: [1, 9], slipC: [0, 3], capPb: [0, 1], retryFill: [0, 1], lateBuy: [0, 1], mpBuy: [0, 1], mpPreZ: [1, 3], mpNoPre: [0, 1], mpNews: [0, 1], mpCap: [1, 9], mpEdge: [1, 5], mpEnd: [2, 8], mpAfter: [5, 10], lateZ: [1, 3], chkZ: [1, 3], chkLk: [0, 2], labAccts: [1, 4], lateCrowd: [0, 1], lateM: [0, 0.3], fsPaper: [0, 1], bcPaper: [0, 1], paperAccts: [1, 4], hol: [0, 1], mpZ: [1.3, 3], mpDp: [0, 6], mpMin: [0.85, 0.94], mpMax: [0.9, 0.965] };
+const BOUNDS = { sizeUsd: [5, 500], dailyLossUsd: [25, 2000], minAsk: [0.85, 0.98], maxAsk: [0.86, 0.99], coldDays: [0, 90], startUsd: [100, 1000000], mixSame: [1, 9], mixSameMax: [1, 9], mixMaxPx: [0.91, 1], mixVol: [0, 1], mixPct: [1, 10], giveBackPct: [0, 90], giveBackMin: [5, 1000], dailyWinUsd: [0, 5000], bankDdPct: [0, 50], ratchetAdd: [1, 100], ratchetEvery: [25, 5000], lockOff: [0, 1], lockAt: [0, 5000], lockKeep: [0, 90], lockAt2: [0, 5000], lockKeep2: [0, 90], lockAt3: [0, 5000], lockKeep3: [0, 90], lossTaper: [0, 1], trendExit: [0, 1], trendKeep: [5, 95], winCap: [1, 9], slipC: [0, 3], capPb: [0, 1], retryFill: [0, 1], lateBuy: [0, 1], mpBuy: [0, 1], mpPreZ: [1, 3], mpNoPre: [0, 1], mpNews: [0, 1], mpCap: [1, 9], mpEdge: [1, 5], mpEnd: [2, 8], mpAfter: [5, 10], lateZ: [1, 3], chkZ: [1, 3], chkLk: [0, 2], labAccts: [1, 4], lateCrowd: [0, 1], lateM: [0, 0.3], fsPaper: [0, 1], bcPaper: [0, 1], paperAccts: [1, 10], hol: [0, 1], mpZ: [1.3, 3], mpDp: [0, 6], mpMin: [0.85, 0.94], mpMax: [0.9, 0.965] };
 // MC 2026-11-08 the lab definitions live here so the paper book and the live gate can run any of them as the active playbook.
 // filter(t) gets {px, win, z}: true take, false skip, null can't tell (no volatility reading). size(bank) only for sizing labs.
 function mixDesc(K) { const p = [], sz = K.mixSize || 'fixed';
@@ -378,7 +378,7 @@ export const _labs = { labDefs, labWhy };   // for the rule tests
 export const wonL = x => x.result === 'sold' ? x.pnl > 0 : !!x.won;
 const passNet = (rows, size) => { let net = 0, n = 0; for (const [px, won] of rows) { if (!(px > 0 && px < 1) || !(size > 0)) continue; const c = Math.floor(size / px); if (c < 1) continue; net += (won ? c * (1 - px) : -c * px) - fee(px, c); n++; } return n ? +net.toFixed(2) : null; };
 // MC 2026-11-25 Mitchell asked for paper to buy as four accounts at once, $50 each, the way live does (Main and three
-// subaccounts send the same order in the same second, and the later ones pay more). paperAccts (1 to 4, 1 unless changed)
+// subaccounts send the same order in the same second, and the later ones pay more). paperAccts (1 to 10, 1 unless changed)
 // prices each paper trade as that many accounts buying together: the average price for all of their contracts off the order
 // book kept with the trade (the ten best offers, or the 100, 250 and 500 contract prices on older records; a trade with
 // neither keeps its own price), and books that many times the size. The dollar stops (daily loss, profit target, give-back
@@ -388,7 +388,11 @@ const multiPx = (r, need, px) => { let p = null;
   if (r.lad?.length) { let left = need, cost = 0, last = null; for (const [q0, n0] of r.lad) { const g = Math.min(left, n0); cost += g * q0 / 1000; left -= g; last = q0 / 1000; if (!left) break; } if (left) cost += left * Math.min(0.99, (last ?? 0.98) + 0.01); p = need > 0 ? cost / need : null; }
   else { const P = [[100, r.avgN], [250, r.a250], [500, r.a500], [1000, r.a1000]].filter(x => x[1] != null); if (P.length > 1 && need > P[0][0]) { let i = 0; while (i < P.length - 2 && need > P[i + 1][0]) i++; const [n0, a0] = P[i], [n1, a1] = P[i + 1]; p = a0 + (a1 - a0) * Math.min(1, (need - n0) / (n1 - n0)); } }
   return p == null ? px : Math.min(0.99, Math.max(px, +p.toFixed(4))); };
-const acctsAt = (log, ms) => { let n = 1; for (const e of log || []) { if (e.at <= ms) n = e.n; else break; } return Math.min(4, Math.max(1, Math.round(n) || 1)); };
+// MC 2026-12-02 asked for up to 10 paper accounts (was 4), with live now on six. Nothing else moves: the count only sets how
+// many contracts multiPx prices off the book and how many times the size and the dollar stops are booked. Ten $50 accounts is
+// about 540 contracts at 92c, more than the ten kept offers often hold, and past them multiPx charges 1c over the last offer
+// for the rest, so a big count on a thin coin books a worse price than a small one. That is the point of the number.
+const acctsAt = (log, ms) => { let n = 1; for (const e of log || []) { if (e.at <= ms) n = e.n; else break; } return Math.min(10, Math.max(1, Math.round(n) || 1)); };
 // a market's target and settled value are coin prices, not cents: read them as plain numbers
 const kNum = x => { if (x == null || x === '') return null; const v = Number(x); return isFinite(v) ? v : null; }, kStrike = m => m ? kNum(m.custom_strike?.floor_strike ?? m.floor_strike ?? m.cap_strike ?? m.functional_strike) : null;
 const num = x => { if (x == null) return null; const v = Number(x); if (!isFinite(v)) return null; return typeof x === 'string' && x.includes('.') ? v : Number.isInteger(v) && v > 1 ? v / 100 : v; };

@@ -2,6 +2,12 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.170 (Dec 2, 2026): Paper can run as up to ten accounts
+
+- [improved] Paper accounts now goes up to ten, from four. Tap the accounts chip on the Paper home page and pick a number. Each paper trade is priced off the order book for all of them buying together, so more accounts means a slightly worse average price, more so on a thin coin.
+- [improved] The backtest's "Accounts buying at once" goes up to ten as well.
+- [improved] Your number stays where it was until you change it, and trades already booked keep the count they were booked with.
+
 ## 1.3.169 (Dec 2, 2026): A profit target across all accounts, and paper settings laid out like live
 
 - [new] Profit target, all accounts (Live settings, Money, on Main). One target for today's result on Main and every sub account added up. Once the total is at or past it, no account makes a new automatic buy for the rest of the day. Each account's own daily profit target still applies, so an account stops at its own target or when the total gets there, whichever comes first. It is off (0) unless you set it. Buys by hand are not blocked.
