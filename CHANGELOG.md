@@ -2,6 +2,11 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.172 (Dec 3, 2026): Last night's final window no longer shows up as today
+
+- [fixed] After midnight ET, live trades from the 11:45 PM window, which closes at exactly 12:00 AM, were shown as today's in some places and yesterday's in others. The header tile counted them ("11 won"), the day's high showed their profit at 12:00 AM and each account's chart drew them, while Today read $0.00 and the accounts said "no trades yet". They now count toward the day they were traded in everywhere: the header tile, the day's high and low, the account charts and counts, the live Trades list by day, and the daily, weekly, best and worst day figures in live Analytics.
+- [improved] The money side was never affected. The tracker has always filed a live trade under the day it was bought, and its daily stop, profit targets and protect profit run on that.
+
 ## 1.3.171 (Dec 2, 2026): "Trade check: likely line clear" now saves
 
 - [fixed] Setting "Trade check: likely line clear by (%)" for the first time on an account said "Nothing changed" and threw the number away. It now goes to the confirm step and saves like every other setting, on Main and on sub accounts.

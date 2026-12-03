@@ -3214,7 +3214,7 @@ function kxAnAcc(){const O=kxAnAccOpts();if(!O)return 'main';const v=KXSEG.anAcc
 function kxLiveRecent(){const lv=kxLv(),a=kxAnAcc();if(a==='main')return lv?.recent||[];const B=kbBooks();return a==='all'?[...(lv?.recent||[]),...B.flatMap(b=>b.recent||[])]:(B.find(b=>b.id===a)?.recent||[])}
 function kxLiveCash(){const a=kxAnAcc(),A=kxAnAccts();if(a==='main')return kxLv()?.bal;const P=a==='all'?A:A.filter(x=>x.id===a);return P.some(x=>x.bal!=null)?P.reduce((t,x)=>t+(+x.bal||0),0):null}
 function kxLiveHist(){const a=kxAnAcc(),A=kxAnAccts();return a==='all'?A.flatMap(x=>x.hist):(A.find(x=>x.id===a)||A[0]||{hist:[]}).hist}
-function kxRowsOf(seg){const src=seg==='lab'?(KXLR.rows[KXLR.id]||[]):seg==='live'?kxLiveHist():(ST.D?.kalshi?.all||[]);let rows=src.map(r=>({t:r[0],coin:r[1],side:r[2],px:+r[3],n:+r[4],pnl:+r[5],won:!!r[6],run:r[7]==null?true:!!r[7],hand:!!r[8]})).filter(r=>r.t&&isFinite(r.pnl));if(seg==='paper'&&KXSEG.anRun==='run')rows=rows.filter(r=>r.run);return rows.sort((a,b)=>a.t-b.t)}
+function kxRowsOf(seg){const src=seg==='lab'?(KXLR.rows[KXLR.id]||[]):seg==='live'?kxLiveHist():(ST.D?.kalshi?.all||[]);let rows=src.map(r=>({t:r[0],dk:seg==='live'?kxDayL(r[0]):kxDay(r[0]),coin:r[1],side:r[2],px:+r[3],n:+r[4],pnl:+r[5],won:!!r[6],run:r[7]==null?true:!!r[7],hand:!!r[8]})).filter(r=>r.t&&isFinite(r.pnl));if(seg==='paper'&&KXSEG.anRun==='run')rows=rows.filter(r=>r.run);return rows.sort((a,b)=>a.t-b.t)}
 function kxPxB(p){return p<.92?'90-92':p<.95?'92-95':p<.97?'95-97':'97-99'}
 // MC 2026-11-13 asked for the day's result, what the stops cost and what the losses cost in one chart, easy to read. One bar per
 // day: solid is what happened, the amber marker is where the day would have ended with no stops (paper; the stops are the daily
@@ -3247,7 +3247,7 @@ function kxStats(rows){const add=(o,k,r)=>{const x=o[k]=o[k]||{n:0,won:0,net:0,g
   for(const r of rows){cum+=r.pnl;peak=Math.max(peak,cum);const d=cum-peak;S.dd=Math.min(S.dd,d);S.eq.push([r.t,+cum.toFixed(2),+d.toFixed(2)]);
     if(r.won){S.won++;cw++;cl=0;S.lw=Math.max(S.lw,cw)}else{cl++;cw=0;S.ll=Math.max(S.ll,cl)}
     if(r.pnl>=0){S.wins++;S.winSum+=r.pnl}else{S.losses++;S.lossSum+=r.pnl}
-    add(S.days,kxDay(r.t),r);{const x=S.days[kxDay(r.t)];x.hi=Math.max(x.hi??0,x.net);x.lo=Math.min(x.lo??0,x.net)}add(S.hours,+kxHourF.format(r.t)%24,r);add(S.coins,r.coin,r);add(S.sides,r.side,r);add(S.pxb,kxPxB(r.px),r);add(S.wd,kxWdF.format(r.t),r)}
+    add(S.days,r.dk||kxDay(r.t),r);{const x=S.days[r.dk||kxDay(r.t)];x.hi=Math.max(x.hi??0,x.net);x.lo=Math.min(x.lo??0,x.net)}add(S.hours,+kxHourF.format(r.t)%24,r);add(S.coins,r.coin,r);add(S.sides,r.side,r);add(S.pxb,kxPxB(r.px),r);add(S.wd,kxWdF.format(r.t),r)}
   S.net=+cum.toFixed(2);S.cur=cw?cw:-cl;S.wr=S.n?S.won/S.n:0;S.avgW=S.wins?S.winSum/S.wins:0;S.avgL=S.losses?S.lossSum/S.losses:0;
   S.pf=S.lossSum?S.winSum/-S.lossSum:null;S.exp=S.n?S.net/S.n:0;S.be=S.avgW-S.avgL?-S.avgL/(S.avgW-S.avgL):null;
   const dl=Object.entries(S.days).sort((a,b)=>a[0]<b[0]?-1:1);S.dayList=dl;S.best=dl.reduce((m,x)=>!m||x[1].net>m[1].net?x:m,null);S.worst=dl.reduce((m,x)=>!m||x[1].net<m[1].net?x:m,null);
@@ -3265,7 +3265,7 @@ function kxAnalyticsV(D,mode){const K=D.kalshi;if(!K)return `<div class="card"><
   // follows the page's range as before. Same hand/tracker filter as the rest of the page.
   // MC 2026-11-23 with the page on 7D the three buttons read Day, Week, 7D, the last two the same chart. Equity now has its own
   // four: Day, Week, Month (30 days) and All, whatever range the page is on. Until one is picked it opens on the page's range.
-  const eqV0=KXSEG.anEq,eqV=eqV0&&eqV0!=='r'?eqV0:rng==='7'?'w':rng==='30'?'m':'a',hwF=r=>hw==='auto'?!r.hand:hw==='hand'?!!r.hand:true,eqRows=eqV==='d'?all.filter(r=>hwF(r)&&kxDay(r.t)===kxToday()):eqV==='a'?all.filter(hwF):all.filter(r=>hwF(r)&&r.t>=Date.now()-(eqV==='w'?7:30)*86400000),eqS=kxStats(eqRows);
+  const eqV0=KXSEG.anEq,eqV=eqV0&&eqV0!=='r'?eqV0:rng==='7'?'w':rng==='30'?'m':'a',hwF=r=>hw==='auto'?!r.hand:hw==='hand'?!!r.hand:true,eqRows=eqV==='d'?all.filter(r=>hwF(r)&&(r.dk||kxDay(r.t))===kxToday()):eqV==='a'?all.filter(hwF):all.filter(r=>hwF(r)&&r.t>=Date.now()-(eqV==='w'?7:30)*86400000),eqS=kxStats(eqRows);
   if(KXSEG.anEq!==eqV)KXSEG.anEq=eqV;
   after[rule?'kanr':'kan']=()=>{kxStart();kxEqChart($('#aneq'),eqS.eq,seg);const dl=S.dayList.slice(-31),KD=Object.fromEntries((K.daily||[]).map(x=>[x.d,x]));if($('#andaily')&&wkOn)barChart($('#andaily'),wkL.slice(-26).map(w=>({label:w.label.split(' to ')[0],v:w.net,color:w.net>=0?'var(--good)':'var(--bad)',sub:`${w.label}${w.now?' (so far)':''}: ${w.n} trades, ${w.won} won`})),{h:220});else if($('#andaily'))barChart($('#andaily'),dl.map(([d,x])=>({label:new Date(d+'T12:00:00Z').toLocaleDateString('en-US',{month:'short',day:'numeric'}),v:x.net,color:x.net>=0?'var(--good)':'var(--bad)',sub:`${x.n} trades, ${x.won} won`,hi:x.hi,lo:x.lo,hatch:KXAN.nl?x.gw:null,ghost:KXAN.ns&&seg==='paper'?KD[d]?.ifNet??null:null})),{h:240,lines:(L=>[...(L.tg>0?[{v:L.tg,c:'var(--good)',l:'Profit take'}]:[]),...(L.sl>0?[{v:-L.sl,c:'var(--bad)',l:'Stop loss'}]:[])])(kxAnLv(seg))});if($('#anroll'))kxRoll($('#anroll'),K.roll,K.breakEven||.935)};
   const pick=rule?`<div class="an-rp"><label for="anrp">Playbook</label><div class="an-rps"><i style="background:${lab?.color||'var(--kx)'};color:${lab?.color||'var(--kx)'}"></i><select id="anrp" onchange="kxLrPick(this.value)">${labs.map(l=>`<option value="${esc(l.id)}" ${l.id===lab?.id?'selected':''}>${esc(l.name)}</option>`).join('')}</select></div><small>${lab?esc(lab.desc||''):''}</small></div>`:'';
@@ -4774,7 +4774,7 @@ const KXT={paper:{day:null,page:0},live:{day:null,page:0}},KX_PAGE=10;
 function kxModeSpark(kind,K,lv){const td=kxToday(),now=Date.now();
   // MC 2026-11-20 asked: the live tile counts every account (Main and the subaccounts), not Main alone
   const LR=kind==='live'?[...(lv?.recent||[]),...(lv?.books||[]).flatMap(b=>b.recent||[])]:[];
-  const rows=kind==='live'?LR.filter(x=>x.fill>0&&x.result&&x.pnl!=null&&kxDay(x.close)===td).map(x=>[x.sold?.at||x.close,x.pnl,x.result==='sold'?x.pnl>0:!!x.won]):(K?.recent||[]).filter(t=>t.done&&!t.capped&&t.pnl!=null&&kxDay(t.close)===td).map(t=>[t.close,t.pnl,!!t.won]);
+  const rows=kind==='live'?LR.filter(x=>x.fill>0&&x.result&&x.pnl!=null&&kxDayL(x.close)===td).map(x=>[x.sold?.at||x.close,x.pnl,x.result==='sold'?x.pnl>0:!!x.won]):(K?.recent||[]).filter(t=>t.done&&!t.capped&&t.pnl!=null&&kxDay(t.close)===td).map(t=>[t.close,t.pnl,!!t.won]);
   rows.sort((a,b)=>a[0]-b[0]);const open=kind==='live'?LR.filter(x=>x.fill>0&&!x.result).length:(K?.pending||[]).filter(t=>!t.capped).length;
   const nx=new Date(Math.ceil((now-5*60000+1)/(15*60000))*15*60000+5*60000).toLocaleTimeString('en-US',{...ET,hour:'numeric',minute:'2-digit'});
   // MC 2026-11-17 Steven's tile read 14 won, 1 lost on a day with 15 of 15 won: won was counted as "made money", and a small part
@@ -4786,6 +4786,13 @@ function kxModeSpark(kind,K,lv){const td=kxToday(),now=Date.now();
   const d=pts.map((p,i)=>`${i?'L':'M'}${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`).join(''),col=run>=0?'var(--good)':'var(--bad)',gid='msg'+kind;
   return `<div class="kx-msp"><svg viewBox="0 0 200 40" preserveAspectRatio="none"><defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:${col}" stop-opacity=".35"/><stop offset="1" style="stop-color:${col}" stop-opacity="0"/></linearGradient></defs><line x1="0" y1="${Y(0).toFixed(1)}" x2="200" y2="${Y(0).toFixed(1)}" class="z"/><path d="${d}L200,${Y(lo).toFixed(1)}L0,${Y(lo).toFixed(1)}Z" fill="url(#${gid})" stroke="none"/><path d="${d}" fill="none" stroke="${col}" stroke-width="1.8" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg><i style="left:100%;top:${(Y(run)/40*100).toFixed(1)}%;--c:${col}" title="${usd(run)} today"></i></div>${cap}`}
 const kxDay=ms=>new Date(ms).toLocaleDateString('en-CA',ET),kxToday=()=>kxDay(Date.now());
+// MC 2026-12-03 the day a live trade belongs to. The 11:45 PM window closes at exactly 12:00 AM, and the page was filing live
+// trades by the date of that close while the tracker files them by when they were bought (its stops and targets run on that).
+// So after midnight the header tile, the day's high and each account's chart showed last night's final window as today
+// ("11 won", "High +$34.34 12:00 AM") beside a Today of $0.00 and "no trades yet". A live trade's day here is now the day its
+// window ran in, the close less a millisecond, which is the tracker's day for every 15 minute market. Times shown are unchanged.
+// Paper is left on the close date on both sides, where it already agrees with itself.
+const kxDayL=ms=>kxDay(ms-1);
 function kxTDay(k){const s=KXT[k];return s.day||kxToday()}
 // MC 2026-11-18 asked: tell the tracker's own buys from the ones made by hand in the live trades list. Three tabs over the list
 // (shown once the day or range has a hand buy), each with its count, wins, losses and result, so the two can be compared
@@ -4893,7 +4900,7 @@ function kxWhy(t,c){const S=t.side.toUpperCase(),O=t.side==='yes'?'NO':'YES',oth
 function kxLv(){return KX.live?.live||ST.D?.kalshi?.live?.live||null}
 function kxLiveDyn(lv){if(!lv)return `<div class="empty">No live status from the tracker yet. It reports every few seconds once it has restarted with the live module.</div>`;
   const t=lv.today||{},bal=lv.bal,tm2=x=>x?new Date(x).toLocaleTimeString('en-US',{...ET,hour:'numeric',minute:'2-digit'}):'–';
-  const sL=KXT.live,dayL=kxTDay('live'),rowsL=kxAccRows(lv).filter(x=>x.at).sort((a,b)=>(b.close||b.at)-(a.close||a.at)),rowsA=sL.day==='all'?rowsL:rowsL.filter(x=>kxDay(x.close||x.at)===dayL),nSk=rowsA.filter(x=>!kxGot(x)).length,rowsD=kxHideSk()?rowsA.filter(kxGot):rowsA,kd=rowsD.some(x=>x.hand)?(sL.kind||'all'):'all',rows0=kd==='hand'?rowsD.filter(x=>x.hand):kd==='auto'?rowsD.filter(x=>!x.hand):rowsD,barL=kxTBar('live',rows0.length,nSk),rows=rows0.slice(barL.pg*KX_PAGE,(barL.pg+1)*KX_PAGE),tmL=x=>barL.all?kxDT(x):tm2(x);
+  const sL=KXT.live,dayL=kxTDay('live'),rowsL=kxAccRows(lv).filter(x=>x.at).sort((a,b)=>(b.close||b.at)-(a.close||a.at)),rowsA=sL.day==='all'?rowsL:rowsL.filter(x=>(x.close?kxDayL(x.close):kxDay(x.at))===dayL),nSk=rowsA.filter(x=>!kxGot(x)).length,rowsD=kxHideSk()?rowsA.filter(kxGot):rowsA,kd=rowsD.some(x=>x.hand)?(sL.kind||'all'):'all',rows0=kd==='hand'?rowsD.filter(x=>x.hand):kd==='auto'?rowsD.filter(x=>!x.hand):rowsD,barL=kxTBar('live',rows0.length,nSk),rows=rows0.slice(barL.pg*KX_PAGE,(barL.pg+1)*KX_PAGE),tmL=x=>barL.all?kxDT(x):tm2(x);
   return `<div class="kx-lvs">
     <div><div class="lbl">Kalshi cash</div><div class="mid">${bal==null?'–':'$'+Number(bal).toFixed(2)}</div><div class="sub">${lv.keyOk===false?'<span class="neg">key rejected</span>':lv.crypto!=null?`<span class="${lv.on&&lv.crypto<lv.size?'neg':''}">$${Number(lv.crypto).toFixed(2)} on crypto trading</span>`:lv.keys?(ST.me.edition?'key connected':'key set in Cloudflare'):(ST.me.edition?'<span class="neg">no key connected</span>':'<span class="neg">no key in Cloudflare</span>')}</div></div>
     <div><div class="lbl">Live today</div><div class="mid ${cls(t.net)}">${usd(t.net||0)}</div><div class="sub">${t.n||0} settled · ${t.won||0} won · ${t.open||0} open</div>${kxGoal(t.net,0,1)}</div>
@@ -4996,7 +5003,7 @@ async function kxLogoSend(id,d){if(ST.fv)return;if(!ST.me.control){closeModal();
   const lv=kxLv();if(lv){lv.logos=lv.logos||{};if(d)lv.logos[id]=r.at||Date.now();else delete lv.logos[id]}toast(r.msg||'Saved');closeModal();render();kxAccSheet(id)}
 const kxAccSel=()=>{const v=KXSEG.acc||'all';return v==='all'||v==='main'||kbBooks().some(b=>b.id===v)?v:'all'};
 const kxAccM=v=>v==null?'–':'$'+Number(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
-function kxAccSpark(h){const d=kxToday(),t=(h||[]).filter(x=>kxDay(x[0])===d).sort((a,b)=>a[0]-b[0]);if(t.length<2)return '<svg class="kx-accsp" viewBox="0 0 96 28" aria-hidden="true"><line x1="2" y1="14" x2="94" y2="14" stroke="currentColor" stroke-opacity=".18" stroke-dasharray="2 4"/></svg>';
+function kxAccSpark(h){const d=kxToday(),t=(h||[]).filter(x=>kxDayL(x[0])===d).sort((a,b)=>a[0]-b[0]);if(t.length<2)return '<svg class="kx-accsp" viewBox="0 0 96 28" aria-hidden="true"><line x1="2" y1="14" x2="94" y2="14" stroke="currentColor" stroke-opacity=".18" stroke-dasharray="2 4"/></svg>';
   let c=0;const ys=[0,...t.map(x=>c+=x[5]||0)],mn=Math.min(...ys),mx=Math.max(...ys),sp=mx-mn||1,X=i=>2+92*i/(ys.length-1),Y=v=>25-22*(v-mn)/sp,pts=ys.map((v,i)=>`${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join(' '),col=c>=0?'var(--good)':'var(--bad)';
   return `<svg class="kx-accsp" viewBox="0 0 96 28" aria-hidden="true"><line x1="2" y1="${Y(0).toFixed(1)}" x2="94" y2="${Y(0).toFixed(1)}" stroke="currentColor" stroke-opacity=".16" stroke-dasharray="2 4"/><polyline points="${pts}" fill="none" stroke="${col}" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${X(ys.length-1).toFixed(1)}" cy="${Y(c).toFixed(1)}" r="2.4" fill="${col}"/></svg>`}
 // MC 2026-11-15 the account badge. It was a plain square with M or 1 in it; asked to make it feel premium and do something. It
@@ -5089,7 +5096,7 @@ function kxLhSel(A=kxAccts()){const v=KXSEG.lhAcc||'main';return v==='all'||A.so
 // today for the account picked above, or every account added together
 // they closed, for the account the card is showing (all of them added together under All accounts, which is not the sum of
 // each account's own high). Starts from $0 at midnight Eastern, so a day that never went red has a low of $0.
-function kxDayHL(sel,net){const A=kxAccts().filter(a=>sel==='all'||a.id===sel),day=kxToday(),R=[];for(const a of A)for(const r of a.hist||[])if(kxDay(r[0])===day)R.push(r);if(!R.length)return null;
+function kxDayHL(sel,net){const A=kxAccts().filter(a=>sel==='all'||a.id===sel),day=kxToday(),R=[];for(const a of A)for(const r of a.hist||[])if(kxDayL(r[0])===day)R.push(r);if(!R.length)return null;
   R.sort((a,b)=>a[0]-b[0]);let run=0,hi=0,lo=0,hiAt=null,loAt=null;for(const r of R){run+=+r[5]||0;if(run>hi){hi=run;hiAt=r[0]}if(run<lo){lo=run;loAt=r[0]}}
   if(net>hi){hi=net;hiAt=R[R.length-1][0]}if(net<lo){lo=net;loAt=R[R.length-1][0]}return {hi,lo,hiAt,loAt}}
 function kxLhToday(lv,force){const A=kxAccts(),sel=A.length<2?'main':force||kxLhSel(A),base=lv?.cfg||{};
@@ -5117,7 +5124,7 @@ function kxAccGo(id){KXSEG.acc=id;KXSEG.trd='live';KXT.live.page=0;try{localStor
 function kxAccRows(lv){const B=kbBooks(),acc=kxAccSel(),mainR=lv.recent||[];if(!B.length||acc==='main')return mainR;const bk=B.find(b=>b.id===acc);if(bk)return (bk.recent||[]).map(x=>({...x,_bk:bk.id}));
   const seen=new Set(mainR.map(x=>x.tk)),out=[...mainR];for(const b of B)for(const x of b.recent||[]){if(seen.has(x.tk)||!(x.fill>0))continue;seen.add(x.tk);out.push({...x,_bk:b.id,_acct:b.name})}return out}
 function kxAccBar(day){const A=kxAccts();if(A.length<2)return '';const acc=kxAccSel(),pick=acc==='all'?A:A.filter(x=>x.id===acc),all=day==='all';let n=0,w=0,net=0;
-  for(const x of pick)for(const h of x.hist){if(all||kxDay(h[0])===day){n++;w+=h[6]?1:0;net+=h[5]||0}}
+  for(const x of pick)for(const h of x.hist){if(all||kxDayL(h[0])===day){n++;w+=h[6]?1:0;net+=h[5]||0}}
   return `<div class="kx-accbar"><div class="kx-seg sm" role="tablist">${[['all','All accounts'],...A.map(x=>[x.id,x.name])].map(([v,l])=>`<button role="tab" aria-selected="${acc===v}" onclick="kxSegSet('acc','${v}')">${esc(l)}</button>`).join('')}</div>
    <div class="accsum"><b>${acc==='all'?'All accounts':esc(pick[0]?.name||'')}</b> ${all?'all days':'on '+new Date(day+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric'})}: ${n?`${n} settled, ${w} won, <b class="${cls(net)}">${usd(net)}</b>`:'nothing settled'} <button class="btn sm ghost kx-lcsv" onclick="kxLiveCsv()">Export CSV</button></div></div>`}
 // MC 2026-11-16 asked to find a pattern in his hand buys. Every live trade with a fill, Main's and the books', with the readings at
@@ -6855,7 +6862,7 @@ function kxAutoUpd(){let repo='';try{repo=localStorage.getItem('kr-repo')||''}ca
     try{localStorage.setItem('kr-repo',r)}catch{}window.open(`https://github.com/${r}/new/main?filename=${encodeURIComponent('.github/workflows/update.yml')}&value=${encodeURIComponent(KR_WF)}`,'_blank','noopener');closeModal()}}
 // MC 2026-11-08 version and update check. Each copy updates itself once a day from the stable branch (GitHub Action in the repo);
 // this only tells the owner whether a newer release is out and when it will arrive.
-const KR_VERSION='1.3.171',KR_DATE='Dec 2, 2026';
+const KR_VERSION='1.3.172',KR_DATE='Dec 3, 2026';
 async function kxVerCheck(){const e=$('#kxver');if(!e)return;try{const r=await fetch('https://raw.githubusercontent.com/mcClaudeAi/kalshi-radar/stable/VERSION',{cache:'no-store'});if(!r.ok)return;const v=(await r.text()).trim();
   const cmp=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)-(y[i]||0)}return 0};
   e.innerHTML=cmp(v,KR_VERSION)>0?`<span class="warn">Version ${esc(v)} is out.</span> It installs on its own within the hour. <a href="#" onclick="kxUpdNow();return false">Update now</a>`:`released ${KR_DATE} · up to date`}catch{}}
