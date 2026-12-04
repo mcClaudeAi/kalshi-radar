@@ -2,6 +2,10 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.176 (Dec 4, 2026): Home's release chip matches the blackout
+
+- [fixed] The chip on Home before a big US release still read "Full Signal sits out". It now reads "No automatic buys 8:15 AM to 8:45 AM · Jobs report", since the blackout covers every automatic buy.
+
 ## 1.3.175 (Dec 4, 2026): The release blackout now stops every automatic buy
 
 - [improved] Sit out big US releases is now a blackout for the whole account. From 15 minutes before to 15 minutes after CPI, the jobs report and PPI (8:15 to 8:45 AM ET), and 1:45 to 2:45 PM on Fed days, no automatic buy goes out: not Claude's pick at the trade check, not its later buys, not Full Signal picks. Before this it only stopped Full Signal picks.
