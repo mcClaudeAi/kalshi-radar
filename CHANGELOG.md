@@ -2,6 +2,10 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.179 (Dec 4, 2026): The likely line Labs line compares again
+
+- [fixed] With "Trade check: likely line clear" set in paper settings, Claude's pick, later watched in Labs already used it, so the "Claude's pick, likely line clear" line came out identical (+$800.78 both) and showed nothing. While the floor is on, that line now runs as "Claude's pick, later watched, no likely line check", the same playbook without the floor, so the gap between the two lines is what the floor is doing. Set it back to 0 and the line is the 0.6% test again.
+
 ## 1.3.178 (Dec 4, 2026): Claude's pick, likely line clear on the Backtest page
 
 - [new] The Backtest page has Claude's pick, likely line clear: Claude's pick at the trade check, only when the likely line lands 0.6% or more clear of the target. The same bar as the live setting and the Labs line, for the trade check buys (the Backtest rows have no later buys).
