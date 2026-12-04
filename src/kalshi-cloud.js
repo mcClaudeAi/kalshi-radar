@@ -77,6 +77,13 @@ export const newsAt = close => { if (close == null) return null; for (const e of
 const newsNext = now => NEWS.filter(e => newsSpan(e)[1] > now).map(e => [e[0], e[1], ...newsSpan(e)]);
 export const NEWS_LIST = NEWS;
 const etHm = t => new Date(t).toLocaleTimeString('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit' });
+// MC 2026-12-04 jobs report morning: "push an update if you have sits out job reports, that no trades occur account wide, like a
+// blackout, and move the setting out of full signal picks". The release blackout only stopped Full Signal picks; Claude's pick
+// at the trade check and its later buys still traded the 8:20 and 8:35 checks. Now the same switch (mpNews, still on unless
+// turned off) stops every automatic buy on the account in those windows, Main and each sub account by its own switch. Buys
+// by hand are not blocked. Not backtested for Claude's pick before going out: the Nov 25 test (note at NEWS) was Full Signal
+// only, so this is a caution on release days rather than a proven edge.
+export const newsWhy = (close, cfg) => { const e = cfg && cfg.mpNews !== 0 ? newsAt(close) : null; if (!e) return null; const [x, y] = newsSpan(e); return `release blackout: ${NEWS_NAME[e[1]]} at ${etHm(e[0])} ET, no automatic buys ${etHm(x)} to ${etHm(y)}`; };
 // MC 2026-11-24 the Check a Full Signal pick needs. It was +1c in the rule, then +1.3c for everyone this morning, and an hour later
 // Mitchell asked for it as a setting, each account its own, starting at +2c (mpEdge, 1 to 5, MPE is the start; the page's
 // KXMPE is the same number). Three days live: 236 buys, 84% won where the backtest said 94%, and the buys with the Check at
@@ -704,7 +711,7 @@ export function createKalshi(state, env, keep) {
   async function kreq(method, p, body) { for (let a = 0; a < 4; a++) { const r = await kreq1(method, p, body); if (r?.status !== 429 || a === 3) return r; await sleep(700 * (a + 1)); } }
   const errOf = r => r?.j?.error?.message || r?.j?.message || r?.j?.error || r?.t || 'no answer';
   // MC 2026-11-11 live books on subaccounts (books.js): each with its own locked key, made and funded with the main key
-  const books = createBooks({ mainCfg: () => cfgL, allWhy: () => allWhy(), pendOf: (rows, pay, h, b) => pendOf(rows, pay, h, b), paidAlready: (h, b, c, k) => paidAlready(h, b, c, k), state, env, say, HOSTS, API, XI, coin, etDay, etHour, pauseOn, pauseText, fee, passNet, stratAt, stratSince, mainReq: (m, p, b) => kreq(m, p, b), mainKeys: () => hasKeys(), mainShards: async () => { st.balAt = 0; const b = await balance(true); return b == null ? null : st.shard; }, orderLimit, fillMerge, resOf: tk => { const r = rec.get(tk)?.result; return r === 'yes' || r === 'no' ? r : null; }, strikeOf: tk => rec.get(tk)?.strike ?? rec4?.get(tk)?.strike ?? null, flOf: tk => { try { return flTk(tk); } catch { return null; } }, labName: id => labDefs(cfgP).find(l => l.id === id)?.name || id });
+  const books = createBooks({ newsWhy, mainCfg: () => cfgL, allWhy: () => allWhy(), pendOf: (rows, pay, h, b) => pendOf(rows, pay, h, b), paidAlready: (h, b, c, k) => paidAlready(h, b, c, k), state, env, say, HOSTS, API, XI, coin, etDay, etHour, pauseOn, pauseText, fee, passNet, stratAt, stratSince, mainReq: (m, p, b) => kreq(m, p, b), mainKeys: () => hasKeys(), mainShards: async () => { st.balAt = 0; const b = await balance(true); return b == null ? null : st.shard; }, orderLimit, fillMerge, resOf: tk => { const r = rec.get(tk)?.result; return r === 'yes' || r === 'no' ? r : null; }, strikeOf: tk => rec.get(tk)?.strike ?? rec4?.get(tk)?.strike ?? null, flOf: tk => { try { return flTk(tk); } catch { return null; } }, labName: id => labDefs(cfgP).find(l => l.id === id)?.name || id });
   const fail = m => { st.lastErr = m; st.errAt = Date.now(); say('LIVE ' + m); };
   const vq = [];   // vault notices waiting for the next push
   const vault = createVault({ kv, say, XI, etDay, etHour, fail, mainReq: (m, p, b) => kreq(m, p, b), mainKeys: () => hasKeys(),
@@ -831,6 +838,7 @@ export function createKalshi(state, env, keep) {
     // Trades says why nothing was bought, and the account's own "not trading" reason is left alone (the page shows the pause).
     if (c.paused) return skipLive(r, `Main is paused by hand ${pauseText(c.pauseTo)}`);
     const cn = coin(r.series), why = (() => {
+      { const g = newsWhy(r.close, cfgL); if (g) return g; }
       if (coldSet(Date.now(), cfgL).has(cn)) return `${cn} is benched (down over its last ${cfgL.coldDays} days)`;
       const t = todayL(); if (realized(t) <= -c.dailyLossUsd) return `daily loss cap hit (${realized(t).toFixed(2)})`;
       if (cfgL.dailyWinUsd > 0 && realized(t) >= cfgL.dailyWinUsd) return `daily profit target hit (+$${realized(t).toFixed(2)})`;

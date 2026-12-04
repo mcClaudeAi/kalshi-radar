@@ -2,6 +2,12 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.175 (Dec 4, 2026): The release blackout now stops every automatic buy
+
+- [improved] Sit out big US releases is now a blackout for the whole account. From 15 minutes before to 15 minutes after CPI, the jobs report and PPI (8:15 to 8:45 AM ET), and 1:45 to 2:45 PM on Fed days, no automatic buy goes out: not Claude's pick at the trade check, not its later buys, not Full Signal picks. Before this it only stopped Full Signal picks.
+- [improved] The switch has moved from Full Signal picks to Schedule in Live settings, and it no longer depends on Full Signal picks being on. It stays on for every account unless you turn it off, Main and each sub account by its own setting.
+- [improved] Buys by hand are not blocked. A coin skipped in the blackout says so in its reason, and the Market news page now says automatic buys sit each release out.
+
 ## 1.3.174 (Dec 3, 2026): The protect profit tag is no longer cut off on the web
 
 - [fixed] On a computer the tag under an account's Today figure was cut off after the dollar sign ("keeps 75% · $"). The Today column is now wide enough for the whole tag, dollars included.
