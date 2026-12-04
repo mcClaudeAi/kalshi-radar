@@ -2,6 +2,11 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.177 (Dec 4, 2026): Analytics by half hour
+
+- [improved] The hour of day grid in Analytics is now by half hour: 48 cells, 12:00a through 11:30p. A trade counts in the half hour its window ran in, so the 8:15 to 8:30 window (bought at 8:20) is under 8:00a, the same half hours you can switch off in Live settings, Schedule.
+- [improved] Hover or tap a cell for its trades, wins, losses and net.
+
 ## 1.3.176 (Dec 4, 2026): Home's release chip matches the blackout
 
 - [fixed] The chip on Home before a big US release still read "Full Signal sits out". It now reads "No automatic buys 8:15 AM to 8:45 AM · Jobs report", since the blackout covers every automatic buy.
