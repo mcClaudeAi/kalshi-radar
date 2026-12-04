@@ -2999,7 +2999,7 @@ export function createKalshi(state, env, keep) {
     for (const r of R) (byW[r.close] = byW[r.close] || []).push(r);
     const cs = [...new Set(R.map(r => coin(r.series)))].sort(), i = (v, k) => v == null || !isFinite(v) ? null : Math.round(v * k);
     const rows = R.sort((a, b) => a.close - b.close).map(r => { const W = byW[r.close], v = r.vol || {}, x = r.exit || null;
-      return [Math.round((r.close - 600000) / 60000), cs.indexOf(coin(r.series)), i(r.avgN || r.ask, 1000), r.result === r.side ? 1 : 0, W.filter(q => q.side === r.side).length, W.length, i(v.z, 100), i(v.z2, 100), i(v.z10, 100), i(r.lp, 1000), i(x?.pct, 1000), i(x?.px ?? x?.best, 1000), i(x?.keep, 1000), i(v.dp, 100), i(v.r2, 100)]; });
+      return [Math.round((r.close - 600000) / 60000), cs.indexOf(coin(r.series)), i(r.avgN || r.ask, 1000), r.result === r.side ? 1 : 0, W.filter(q => q.side === r.side).length, W.length, i(v.z, 100), i(v.z2, 100), i(v.z10, 100), i(r.lp, 1000), i(x?.pct, 1000), i(x?.px ?? x?.best, 1000), i(x?.keep, 1000), i(v.dp, 100), i(v.r2, 100), i(v.lk, 10000)]; });   // MC 2026-12-04 lk last: the likely line, in hundredths of a percent, for the backtest's Claude's pick, likely line clear
     return { own: 1, built: Date.now(), from: rows.length ? rows[0][0] * 60000 : null, to: rows.length ? rows[rows.length - 1][0] * 60000 : null, coins: cs, rows, m10: [] }; };
   // one stretch of settled trades (a day at most) with each one's minute prices and the coin's price at those minutes, for the
   // path export: [seconds, yes bid, yes ask, last] from the minute scan, and the Coinbase price from the saved second path

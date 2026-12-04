@@ -2,6 +2,11 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.178 (Dec 4, 2026): Claude's pick, likely line clear on the Backtest page
+
+- [new] The Backtest page has Claude's pick, likely line clear: Claude's pick at the trade check, only when the likely line lands 0.6% or more clear of the target. The same bar as the live setting and the Labs line, for the trade check buys (the Backtest rows have no later buys).
+- [new] Real readings, not estimates. For "Mine" it uses the likely line the tracker recorded at each trade check. For the history, every trade's likely line was worked out from Coinbase's minute prices the same way the tracker reads a past trade, which filled 9,740 of the 9,743 trades. A trade with no reading is left out rather than guessed.
+
 ## 1.3.177 (Dec 4, 2026): Analytics by half hour
 
 - [improved] The hour of day grid in Analytics is now by half hour: 48 cells, 12:00a through 11:30p. A trade counts in the half hour its window ran in, so the 8:15 to 8:30 window (bought at 8:20) is under 8:00a, the same half hours you can switch off in Live settings, Schedule.
