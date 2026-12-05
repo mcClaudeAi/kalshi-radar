@@ -1,5 +1,5 @@
 import { feats, fit, predict, logit, LEARN_F, LEARN_NAME } from './learn.js';
-import { createBooks, OWN_NEW, lockTiers, lockLevel, lockView, LOCK_KEYS, dayRunOf, buyRoom, roomWhy, handRoom, offSlots, offAt, dayOff, holOff, holName, HOLS, slotOf, slotName, addOf, apartKey, ordersOf } from './books.js';
+import { adoptOrder, isDup, createBooks, OWN_NEW, lockTiers, lockLevel, lockView, LOCK_KEYS, dayRunOf, buyRoom, roomWhy, handRoom, offSlots, offAt, dayOff, holOff, holName, HOLS, slotOf, slotName, addOf, apartKey, ordersOf } from './books.js';
 import { createVault } from './vault.js';
 import { SEED } from './learn-seed.js';
 import { XSEED } from './labs-seed.js';
@@ -892,6 +892,8 @@ export function createKalshi(state, env, keep) {
       const t0 = Date.now(); row.sent = t0 - (r.at || t0);
       let res; try { res = await kreq('POST', '/portfolio/events/orders', body); } finally { delete row.pend; resv = Math.max(0, resv - sizeUsd); }
       row.rtt = Date.now() - t0;
+      // MC 2026-12-04 a 409 "already exists" after a resend to the second host: use the order Kalshi already took (books.js adoptOrder)
+      if (isDup(res)) { const o = await adoptOrder(p => kreq('GET', p), r.ticker, body.client_order_id, r.side, '&subaccount=0').catch(() => null); if (o) { res = { ok: true, j: { order: o } }; row.adopted = 1; say(`LIVE ${r.ticker}: Kalshi already had this order (409), took its fill from the order list`); } }
       if (!res?.ok) { row.err = `${res?.status} ${errOf(res)}`.slice(0, 200); saveL(row); fail(`order ${r.ticker} refused: ${row.err}`); return; }
       const j = res.j?.order || res.j || {}, fill = +(j.fill_count ?? 0), avgYes = j.average_fill_price != null ? +j.average_fill_price : null, avgFee = j.average_fee_paid != null ? +j.average_fee_paid : 0;
       Object.assign(row, { id: j.order_id || null, fill, avgYes, px: avgYes == null ? null : +(r.side === 'yes' ? avgYes : 1 - avgYes).toFixed(4), fees: +(fill * avgFee).toFixed(4) });
@@ -1656,6 +1658,12 @@ export function createKalshi(state, env, keep) {
     // a timed pause on the main account that has run out is cleared and said (request 13); buying already resumed when the time passed
     if (ctlL.pauseTo > 0 && ctlL.pauseTo <= now) { ctlL = { ...ctlL, pauseTo: 0 }; await kv.put('kctl', ctlL); say('LIVE Main: the pause ended, buying again by itself'); viewDirty = true; }
     try { await books.upkeep(now); } catch (e) { say('books upkeep error: ' + e.message); }
+    // MC 2026-12-04 the main account's rows refused with a 409 "already exists": look each one up once (books.js adoptOrder)
+    try { for (const x of L.values()) { if (!x.err || x.dupTried || !/409/.test(x.err) || !/already exists/i.test(x.err) || x.fill > 0 || now - (x.at || 0) > 3 * 86400000) continue; x.dupTried = 1;
+        let o = null; for (const sfx of ['', '-m1', '-m2']) { o = await adoptOrder(p => kreq('GET', p), x.tk, `cr-${x.tk}${sfx}`, x.side, '&subaccount=0').catch(() => null); if (o) break; }
+        if (o && o.fill_count > 0) { const fill = o.fill_count, avgYes = o.average_fill_price, px = avgYes == null ? (x.limit ?? null) : +(x.side === 'yes' ? avgYes : 1 - avgYes).toFixed(4), fees = +(fill * o.average_fee_paid).toFixed(4);
+          Object.assign(x, { id: o.order_id, fill, avgYes, px, fees, cost: px == null ? null : +(fill * px + fees).toFixed(2), adopted: 1, errWas: x.err }); delete x.err; viewDirty = true; say(`LIVE ${x.tk}: the 409 order was Kalshi's after all, ${fill} filled`); }
+        saveL(x); } } catch (e) { say('409 lookup error: ' + e.message); }
     try { await vault.upkeep(now); } catch (e) { say('vault upkeep error: ' + e.message); }
     const a = await state.storage.getAlarm(), want = nextAlarm(now); if (!a || a < now || a > want) await state.storage.setAlarm(want);
     await publish(true);

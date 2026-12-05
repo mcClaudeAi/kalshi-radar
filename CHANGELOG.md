@@ -2,6 +2,12 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.180 (Dec 4, 2026): "409 order already exists" no longer hides a real trade
+
+- [fixed] An account could show Error with "order ... refused: 409 order already exists" while Kalshi had in fact taken the order. When the first Kalshi server drops the answer, the tracker sends the same order to the second one, and that one refuses it as a copy. The row was then kept as an error with nothing filled, so the trade was missing from the account's day, its counts and its protect profit room. Now, on that answer, the tracker looks the order up on Kalshi and records what actually filled, at what price, with its fees.
+- [fixed] Rows already marked this way in the last three days are looked up once when this update arrives and corrected if Kalshi shows a fill, and the account's Error clears.
+- [improved] The order keeps the same id when it is resent, which is what stopped it being bought twice.
+
 ## 1.3.179 (Dec 4, 2026): The likely line Labs line compares again
 
 - [fixed] With "Trade check: likely line clear" set in paper settings, Claude's pick, later watched in Labs already used it, so the "Claude's pick, likely line clear" line came out identical (+$800.78 both) and showed nothing. While the floor is on, that line now runs as "Claude's pick, later watched, no likely line check", the same playbook without the floor, so the gap between the two lines is what the floor is doing. Set it back to 0 and the line is the 0.6% test again.

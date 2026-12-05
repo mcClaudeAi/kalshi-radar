@@ -62,6 +62,23 @@ export function dayRunOf(t, from = 0) {
   for (const x of t.filter(x => x.pnl != null).sort((a, z) => a.at - z.at)) { if (pk == null && x.at >= from) pk = run; run += x.pnl; if (pk != null) pk = Math.max(pk, run); }
   return { run, pk: pk == null ? run : pk };
 }
+// MC 2026-12-04 Steven's College Fund 2 showed Error: "order KXHYPE15M-26DEC042045-45 refused: 409 order already exists". The
+// request helpers send to a second Kalshi host when the first one throws, and a POST can throw after Kalshi has already taken the
+// order (the answer is lost on the way back). The second host then refuses the same client_order_id with a 409, and the row was
+// marked as an error with nothing filled while the account may in fact hold the position. On a 409 "already exists" the order
+// is now looked up by its client_order_id (GET /portfolio/orders for that ticker) and, when found, used as the answer: its fill,
+// what it cost and its fees. Not found, the row keeps the error as before. The id staying the same on the resend is what stopped
+// a double order here, so it is kept.
+export async function adoptOrder(get, tk, cid, side, sub = '') {
+  const r = await get(`/portfolio/orders?ticker=${encodeURIComponent(tk)}&limit=200${sub}`); if (!r?.ok) return null;
+  const o = (r.j?.orders || []).find(x => x.client_order_id === cid); if (!o) return null;
+  const fill = +(o.fill_count_fp ?? o.fill_count ?? 0), cost = +(o.taker_fill_cost_dollars || 0) + +(o.maker_fill_cost_dollars || 0), fees = +(o.taker_fees_dollars || 0) + +(o.maker_fees_dollars || 0);
+  let px = fill > 0 && cost > 0 ? cost / fill : null; if (px != null && (px >= 1 || px <= 0)) px = null;
+  return { order_id: o.order_id || null, fill_count: fill, average_fill_price: px == null ? null : (side === 'yes' ? px : 1 - px), average_fee_paid: fill > 0 ? fees / fill : 0, adopted: 1 };
+}
+const isDup = res => res?.status === 409 && /already exists/i.test(String(res?.j?.error?.message || res?.j?.message || res?.j?.error?.code || res?.t || ''));
+export { isDup };
+
 // the skip reason when a buy does not fit (the page reads these: kxPlain)
 export const roomWhy = (g, loss, riding) => g.by === 'stop' ? `near the daily stop: $${Math.max(0, g.sr).toFixed(2)} of room left before -$${(+loss).toFixed(0)}${riding > 0 ? `, $${riding.toFixed(2)} riding on this window` : ''}` : `protecting today's profit: $${Math.max(0, g.pr).toFixed(2)} of room left${riding > 0 ? `, $${riding.toFixed(2)} riding on this window` : ''}`;
 // for a hand buy's quote: null when neither guard is set
@@ -292,6 +309,7 @@ export function createBooks(D) {
       const t0 = Date.now(); row.sent = t0 - (r.at || t0);
       let res; try { res = await breq(b, 'POST', '/portfolio/events/orders', body); } finally { delete row.pend; s.resv = Math.max(0, s.resv - size); }
       row.rtt = Date.now() - t0;
+      if (isDup(res)) { const o = await adoptOrder(p => breq(b, 'GET', p), r.ticker, cid, r.side).catch(() => null); if (o) { res = { ok: true, j: { order: o } }; row.adopted = 1; D.say(`BOOK ${b.name} ${r.ticker}: Kalshi already had this order (409), took its fill from the order list`); } }
       if (!res?.ok) { row.err = `${res?.status} ${errOf(res)}`.slice(0, 200); saveRow(b, row); fail(b, `order ${r.ticker} refused: ${row.err}`); return; }
       const j = res.j?.order || res.j || {}, fill = +(j.fill_count ?? 0), avgYes = j.average_fill_price != null ? +j.average_fill_price : null, avgFee = j.average_fee_paid != null ? +j.average_fee_paid : 0;
       Object.assign(row, { id: j.order_id || null, fill, avgYes, px: avgYes == null ? null : +(r.side === 'yes' ? avgYes : 1 - avgYes).toFixed(4), fees: +(fill * avgFee).toFixed(4) });
@@ -524,10 +542,22 @@ export function createBooks(D) {
     return n;
   }
   const payWait = () => (list || []).some(b => S[b.id]?.payExp > 0 && S[b.id].payAt && Date.now() - S[b.id].payAt <= 120000);
+  // MC 2026-12-04 rows refused with a 409 "already exists" before the fix above: look each one up once, as the send now does
+  async function dupFix(b, now) {
+    for (const x of L[b.id]?.values() || []) {
+      if (!x.err || x.dupTried || !/409/.test(x.err) || !/already exists/i.test(x.err) || x.fill > 0 || now - (x.at || 0) > 3 * 86400000) continue; x.dupTried = 1;
+      let o = null; for (const sfx of ['', '-m1', '-m2']) { o = await adoptOrder(p => breq(b, 'GET', p), x.tk, `cr${b.sub}-${x.tk}${sfx}`, x.side).catch(() => null); if (o) break; }
+      if (o && o.fill_count > 0) { const fill = o.fill_count, avgYes = o.average_fill_price, px = avgYes == null ? (x.limit ?? null) : +(x.side === 'yes' ? avgYes : 1 - avgYes).toFixed(4), fees = +(fill * o.average_fee_paid).toFixed(4);
+        Object.assign(x, { id: o.order_id, fill, avgYes, px, fees, cost: px == null ? null : +(fill * px + fees).toFixed(2), adopted: 1, errWas: x.err }); delete x.err; saveRow(b, x); if (/already exists/i.test(S[b.id].err || '') && S[b.id].err.includes(x.tk)) S[b.id].err = null;
+        D.say(`BOOK ${b.name} ${x.tk}: the 409 order was Kalshi's after all, ${fill} filled${px != null ? ` at ${(px * 100).toFixed(1)}c` : ''}`); }
+      else saveRow(b, x);
+    }
+  }
   async function upkeep(now) {
     await load();
     for (const b of list) {
       try {
+        if (b.on || L[b.id]) await dupFix(b, now).catch(e => D.say(`BOOK ${b.name}: 409 lookup ${e.message}`));
         if (b.sellAt && b.sellAt > (b.sellDone || 0)) { b.sellDone = b.sellAt; await saveList(); await sellAll(b); }
         if (b.pauseTo > 0 && b.pauseTo <= now) { delete b.pauseTo; await saveList(); D.say(`BOOK ${b.name}: the pause ended, buying again by itself`); }   // request 13: a timed pause that ran out
         if (b.on || now - S[b.id].balAt > 5 * 60000) await balance(b);
