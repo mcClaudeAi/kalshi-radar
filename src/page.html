@@ -765,7 +765,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
 .kx-rtip{position:absolute;z-index:3;min-width:170px;padding:9px 11px;border-radius:10px;background:color-mix(in srgb,var(--s1) 94%,transparent);border:1px solid var(--line2);box-shadow:0 10px 30px rgba(0,0,0,.45);font-size:12px;pointer-events:none;display:none;backdrop-filter:blur(8px)}
 .kx-rtip .kx-rtt{color:var(--mute);font-size:11px;margin-bottom:6px;white-space:nowrap}
 .kx-rtip div.kx-rtr{display:flex;align-items:center;gap:7px;line-height:1.7;white-space:nowrap}.kx-rtip .kx-rtr i{width:8px;height:8px;border-radius:50%;flex:none}
-.kx-rtip .kx-rtr span{color:var(--mute);flex:1}.kx-rtip .kx-rtr b{font-family:'JetBrains Mono',monospace;font-weight:600}
+.kx-rtip .kx-rtr span{color:var(--mute);flex:1;min-width:0;white-space:normal;overflow-wrap:anywhere}.kx-rtip .kx-rtr b{font-family:'JetBrains Mono',monospace;font-weight:600}
 
 /* MC 2026-11-07 paper and live trade tables: day filter (today by default) and 10 rows a page */
 .kx-tf{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:2px 0 10px}.kx-kind{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 12px}.kx-kind button{all:unset;box-sizing:border-box;cursor:pointer;padding:9px 12px;border:1px solid var(--line);border-radius:12px;background:var(--s1);min-width:0}.kx-kind button:hover{border-color:var(--line2)}.kx-kind button.on{border-color:color-mix(in srgb,var(--kx) 60%,transparent);background:color-mix(in srgb,var(--kx) 9%,var(--s1))}.kx-kind button:focus-visible{outline:2px solid var(--kx);outline-offset:1px}.kx-kind b{display:block;font-size:13.5px}.kx-kind span{display:block;margin-top:2px;font-size:11.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.kx-kind i{font-style:normal;font-weight:650}@media(max-width:560px){.kx-kind button{padding:8px 9px}.kx-kind span{white-space:normal}}.kx-tf input[type=date]{background:rgba(255,255,255,.04);border:1px solid var(--line2);color:var(--ink);border-radius:8px;padding:6px 9px;font:inherit;font-size:13px;color-scheme:dark}
@@ -2151,7 +2151,7 @@ function lineChart(el,series,{h=240,fmtY=usd,fmtX=dt}={}){
     const vals=series.map(s=>({s,p:at(s.pts,t)})).filter(v=>v.p);
     hd.innerHTML=vals.map(v=>`<circle cx="${X(v.p[0])}" cy="${Y(v.p[1])}" r="4.5" fill="${v.s.color}" stroke="var(--s1)" stroke-width="2"/>`).join('');
     tip.innerHTML=`<div style="color:var(--mute);margin-bottom:4px">${esc(fmtX(t))}</div>`+vals.map(v=>`<div style="display:flex;gap:10px;justify-content:space-between"><span><span class="sw" style="background:${v.s.color}"></span> ${esc(v.s.name)}</span><b>${fmtY(v.p[1])}</b></div>`).join('');
-    tip.style.display='block';const tw=tip.offsetWidth,left=sx+14+tw>r.width?sx-tw-14:sx+14;tip.style.left=left+'px';tip.style.top='8px'};
+    tip.style.display='block';tip.style.maxWidth=(r.width-8)+'px';const tw=tip.offsetWidth;tip.style.left=kxTipX(sx,tw,r.width)+'px';tip.style.top='8px'};
   const out=()=>{xh.setAttribute('visibility','hidden');hd.innerHTML='';tip.style.display='none'};
   svg.addEventListener('mousemove',move);svg.addEventListener('touchmove',move,{passive:true});svg.addEventListener('mouseleave',out);svg.addEventListener('touchend',out);
 }
@@ -3361,7 +3361,7 @@ function kxEqChart(el,eq,seg){if(!el)return;if(!eq||eq.length<2){el.innerHTML='<
     let best=S.pts[0];for(const p of S.pts){if(Math.abs(S.X(p[0])-px)<=Math.abs(S.X(best[0])-px))best=p}
     const ln=el.querySelector('.an-x'),dt=el.querySelector('.an-xd'),tip=el.querySelector('.an-tip');ln.style.display='';ln.setAttribute('x1',S.X(best[0]));ln.setAttribute('x2',S.X(best[0]));dt.style.display='';dt.setAttribute('cx',S.X(best[0]));dt.setAttribute('cy',S.Y(best[1]));
     tip.innerHTML=`<div class="kx-rtt">${new Date(best[0]).toLocaleString('en-US',{timeZone:'America/New_York',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})} ET</div><div class="kx-rtr"><span>Total</span><b class="${cls(best[1])}">${usd(best[1])}</b></div><div class="kx-rtr"><span>Below peak</span><b class="${best[2]<0?'neg':''}">${usd(best[2])}</b></div>`;
-    tip.style.display='block';const left=S.X(best[0])/S.W*r.width,tw=tip.offsetWidth;tip.style.left=(left+14+tw>r.width?left-tw-14:left+14)+'px';tip.style.top='10px'};
+    tip.style.display='block';tip.style.maxWidth=(r.width-8)+'px';const left=S.X(best[0])/S.W*r.width,tw=tip.offsetWidth;tip.style.left=kxTipX(left,tw,r.width)+'px';tip.style.top='10px'};
   const lv=()=>{el.querySelectorAll('.an-x,.an-xd').forEach(x=>x.style.display='none');const t=el.querySelector('.an-tip');if(t)t.style.display='none'};
   el.addEventListener('pointermove',mv);el.addEventListener('pointerdown',mv);el.addEventListener('pointerleave',lv)}
 
@@ -4800,6 +4800,10 @@ function kxModeSpark(kind,K,lv){const td=kxToday(),now=Date.now();
   const vs=pts.map(p=>p[1]),lo=Math.min(0,...vs),hi=Math.max(0,...vs),sp=hi-lo||1,X=t=>(t-t0)/(t1-t0)*200,Y=v=>36-(v-lo)/sp*32;
   const d=pts.map((p,i)=>`${i?'L':'M'}${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`).join(''),col=run>=0?'var(--good)':'var(--bad)',gid='msg'+kind;
   return `<div class="kx-msp"><svg viewBox="0 0 200 40" preserveAspectRatio="none"><defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:${col}" stop-opacity=".35"/><stop offset="1" style="stop-color:${col}" stop-opacity="0"/></linearGradient></defs><line x1="0" y1="${Y(0).toFixed(1)}" x2="200" y2="${Y(0).toFixed(1)}" class="z"/><path d="${d}L200,${Y(lo).toFixed(1)}L0,${Y(lo).toFixed(1)}Z" fill="url(#${gid})" stroke="none"/><path d="${d}" fill="none" stroke="${col}" stroke-width="1.8" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg><i style="left:100%;top:${(Y(run)/40*100).toFixed(1)}%;--c:${col}" title="${usd(run)} today"></i></div>${cap}`}
+// MC 2026-12-05 a chart's hover box beside a point near the right edge was placed to its left, and when it was wider than the
+// room there it ran off the chart and the names were cut ("aude's pick, later watched"). Right of the point if it fits, else
+// left of it, and never past either edge; the box is also held to the chart's width so long names wrap instead.
+const kxTipX=(x,tw,W)=>{const l=x+14+tw<=W?x+14:x-tw-14;return Math.max(4,Math.min(l,W-tw-4))};
 const kxDay=ms=>new Date(ms).toLocaleDateString('en-CA',ET),kxToday=()=>kxDay(Date.now());
 // MC 2026-12-03 the day a live trade belongs to. The 11:45 PM window closes at exactly 12:00 AM, and the page was filing live
 // trades by the date of that close while the tracker files them by when they were bought (its stops and targets run on that).
@@ -5470,7 +5474,7 @@ function kxRace(el,labs,start){if(!el)return;// MC 2026-11-10 a playbook that ha
       const xl=el.querySelector('.kx-rx'),tip=el.querySelector('.kx-rtip');xl.style.display='block';xl.style.left=(px/S.W*100)+'%';
       const when=new Date(t).toLocaleString('en-US',{...ET,month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
       tip.innerHTML=`<div class="kx-rtt">${when} ET</div>${rows.map(({l,p})=>`<div class="kx-rtr"><i style="background:${l.color}"></i><span>${esc(l.name)}</span><b class="${p[1]>=0?'pos':'neg'}">${(p[1]<0?'-$':'+$')+Math.abs(p[1]).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}</b></div>`).join('')}`;
-      tip.style.display='block';const tw=tip.offsetWidth,left=px/S.W*r.width;tip.style.left=(left+14+tw>r.width?left-tw-14:left+14)+'px';tip.style.top='8px'};
+      tip.style.display='block';tip.style.maxWidth=(r.width-8)+'px';const tw=tip.offsetWidth,left=px/S.W*r.width;tip.style.left=kxTipX(left,tw,r.width)+'px';tip.style.top='8px'};
     const leave=()=>{el.classList.remove('hov');const xl=el.querySelector('.kx-rx'),tip=el.querySelector('.kx-rtip');if(xl)xl.style.display='none';if(tip)tip.style.display='none';el.querySelectorAll('[data-dot]').forEach(d=>d.style.display='none')};
     el.addEventListener('pointermove',move);el.addEventListener('pointerdown',move);el.addEventListener('pointerleave',leave);el.addEventListener('pointercancel',leave)}}
 function kxLabRange(r){KXL.rg=r;try{localStorage.setItem('kx-labrg',r)}catch{}kxLabToggle(null)}
@@ -6155,7 +6159,7 @@ function tradeChart(el,T,o={}){
     hd.innerHTML=`<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="5" fill="${p[1]>=0?'var(--good)':'var(--bad)'}" stroke="var(--s1)" stroke-width="2"/>`;
     const after=!T.open&&p[0]>exitDt+.5,pr=T.e!=null?fpx(T.e*(1+p[1]/100)):null,val=T.spent?T.spent*(1+p[1]/100*(1-0)):null;
     tip.innerHTML=`<div style="color:var(--mute);margin-bottom:3px">${p[0]===0?'We bought':fmtDt(p[0])+' after we bought'}${after?' · <b>after we sold</b>':''}</div><div style="display:flex;gap:12px;justify-content:space-between"><b class="${cls(p[1])}">${pc(p[1])}</b>${pr?`<span style="color:var(--mute)">${pr}</span>`:''}</div>${T.spent&&!after?`<div style="color:var(--faint);font-size:11px">worth about ${usd0(T.spent*(1+p[1]/100)*(1-.025))} of ${usd0(T.spent)}</div>`:''}`;
-    tip.style.display='block';const tw=tip.offsetWidth,left=sx+14+tw>r.width?sx-tw-14:sx+14;tip.style.left=left+'px';tip.style.top='6px'};
+    tip.style.display='block';tip.style.maxWidth=(r.width-8)+'px';const tw=tip.offsetWidth;tip.style.left=kxTipX(sx,tw,r.width)+'px';tip.style.top='6px'};
   svg.addEventListener('mousemove',move);svg.addEventListener('touchmove',move,{passive:true});svg.addEventListener('mouseleave',out);svg.addEventListener('touchend',out);
 }
 const tickT=(span,n)=>[1,2,5,10,15,30,60,120,300,600,900,1800,3600,7200,14400,28800].find(s=>span/s<=n)||28800;
@@ -6890,7 +6894,7 @@ function kxAutoUpd(){let repo='';try{repo=localStorage.getItem('kr-repo')||''}ca
     try{localStorage.setItem('kr-repo',r)}catch{}window.open(`https://github.com/${r}/new/main?filename=${encodeURIComponent('.github/workflows/update.yml')}&value=${encodeURIComponent(KR_WF)}`,'_blank','noopener');closeModal()}}
 // MC 2026-11-08 version and update check. Each copy updates itself once a day from the stable branch (GitHub Action in the repo);
 // this only tells the owner whether a newer release is out and when it will arrive.
-const KR_VERSION='1.3.180',KR_DATE='Dec 4, 2026';
+const KR_VERSION='1.3.181',KR_DATE='Dec 5, 2026';
 async function kxVerCheck(){const e=$('#kxver');if(!e)return;try{const r=await fetch('https://raw.githubusercontent.com/mcClaudeAi/kalshi-radar/stable/VERSION',{cache:'no-store'});if(!r.ok)return;const v=(await r.text()).trim();
   const cmp=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)-(y[i]||0)}return 0};
   e.innerHTML=cmp(v,KR_VERSION)>0?`<span class="warn">Version ${esc(v)} is out.</span> It installs on its own within the hour. <a href="#" onclick="kxUpdNow();return false">Update now</a>`:`released ${KR_DATE} · up to date`}catch{}}

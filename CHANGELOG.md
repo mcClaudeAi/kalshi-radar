@@ -2,6 +2,10 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.181 (Dec 5, 2026): Chart hover boxes stay on screen
+
+- [fixed] Hovering or tapping near the right edge of the Labs chart on a phone pushed the box off the left side, cutting the names ("aude's pick, later watched"). The box now stays inside the chart, and long names wrap. The same fix applies to the other line charts.
+
 ## 1.3.180 (Dec 4, 2026): "409 order already exists" no longer hides a real trade
 
 - [fixed] An account could show Error with "order ... refused: 409 order already exists" while Kalshi had in fact taken the order. When the first Kalshi server drops the answer, the tracker sends the same order to the second one, and that one refuses it as a copy. The row was then kept as an error with nothing filled, so the trade was missing from the account's day, its counts and its protect profit room. Now, on that answer, the tracker looks the order up on Kalshi and records what actually filled, at what price, with its fees.
