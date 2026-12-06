@@ -13,7 +13,8 @@ const C = new Map(); { let bad = 0; for (let e = END; e > START - 1200; e -= 300
     if (Array.isArray(r)) for (const k of r) { if (+k[4] > 0) C.set(+k[0], +k[4]); } else bad++; await sleep(130); } console.log(S, 'coinbase minutes', C.size, 'failed', bad); }
 const M = new Map(); for (const path of ['/markets?status=settled&', '/historical/markets?']) { let cur = ''; for (let k = 0; k < 400; k++) { const r = await j(`${path}series_ticker=${S}&min_close_ts=${START}&max_close_ts=${END}&limit=1000${cur ? '&cursor=' + cur : ''}`);
     for (const m of r.markets || []) if ((m.result === 'yes' || m.result === 'no') && !M.has(ts(m))) M.set(ts(m), m); cur = r.cursor; if (!cur || !(r.markets || []).length) break; await sleep(150); } }
-const L = [...M.values()]; console.log(S, L.length, 'markets');
+// the market lists do not all honour min/max_close_ts, so the range is applied here as well (the first run walked back to August)
+const L = [...M.values()].filter(m => ts(m) >= START && ts(m) <= END); console.log(S, L.length, 'markets');
 let i = 0, n = 0, noK = 0;
 await Promise.all(Array.from({ length: 6 }, async () => { while (i < L.length) { const m = L[i++], close = ts(m), open = close - 900, k = m.floor_strike ?? m.cap_strike ?? null; if (!(k > 0)) continue;
   let c = await j(`/series/${S}/markets/${m.ticker}/candlesticks?start_ts=${open}&end_ts=${close}&period_interval=1`); if (c._err || !(c.candlesticks || []).length) c = await j(`/historical/markets/${m.ticker}/candlesticks?start_ts=${open}&end_ts=${close}&period_interval=1`);
