@@ -1,0 +1,21 @@
+# Research: every settled market's YES bid, ask and Coinbase price minute by minute over a date range, printed to the job log (public market data only).
+name: Window price paths
+on:
+  workflow_dispatch:
+    inputs:
+      coins: { description: 'Coins as a JSON list', default: '["BTC","ETH","SOL","XRP","DOGE","BNB","HYPE","ZEC","NEAR"]' }
+      from: { description: 'First day, YYYY-MM-DD (UTC)', default: '2026-11-03' }
+      to: { description: 'Last day, YYYY-MM-DD (UTC)', default: '2026-12-06' }
+jobs:
+  pull:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        coin: ${{ fromJSON(github.event.inputs.coins) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node research/winpath.mjs ${{ matrix.coin }} ${{ github.event.inputs.from }} ${{ github.event.inputs.to }}
