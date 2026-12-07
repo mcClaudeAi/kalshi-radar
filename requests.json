@@ -1,6 +1,13 @@
 {
- "updated": "Dec 2, 2026",
+ "updated": "Dec 7, 2026",
  "items": [
+  {
+   "id": 18,
+   "text": "Add a lead in percentage to the rule, set per coin (or by group of coins). A coin with a value is taken only when its lead is at or above it, with all the other criteria met; a coin with no value is not checked. For example BTC set to 0.6 means BTC is taken only at a lead of 0.6 or more. I know it will limit the number of trades. In paper and live.",
+   "status": "planned",
+   "note": "Paper half released in 1.3.182: Paper settings, The rule, Least lead at the trade check (%), one box per coin, blank is off. The lead is the board's \"% vs target\" figure, how far the price sits past its target on the leading side at the check. The paper book is rescored from the whole log when you change it, and the scanner says when a coin is under its floor. The live half (Main and each sub account) is built on branch req/18 and waits on the owner, since nothing that decides live orders ships from a request on its own. Tested on 82 days of history (Aug 21 to Nov 10): a floor makes each trade a little surer and cuts the count a lot, and the trades it drops were still winners on average, so every floor tried made less in total. 0.3% on every coin kept 4,962 of the rule's 7,887 trades at 94.8% won (from 94.2%) and $2,778 (from $3,663); Claude's pick at 0.6% kept 670 of 3,242 at 95.4% (from 94.3%) and $869 (from $3,091). BTC at 0.6%, the example, was 23 trades in 82 days and lost $57. Coins move by different amounts: BTC and BNB sat about 0.22% past the target at a typical check, DOGE and XRP about 0.35%, ZEC 0.63%, NEAR 0.75%.",
+   "version": ""
+  },
   {
    "id": 17,
    "text": "Stop trading when an overall profit target across all accounts is hit. Each account's own target still applies: with an overall goal of $250 and an account goal of $50, an account keeps trading until it reaches $50 or the total reaches $250. Helps when the accounts do not trade evenly but the day's total is where I want it.",
