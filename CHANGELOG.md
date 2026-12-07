@@ -2,6 +2,11 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.183 (Dec 7, 2026): Likely line on the trade's At the buy row
+
+- [new] A trade's details now show the likely line at the buy next to the cushion, swing and path: "Likely line +0.89% clear", in green at 0.6% or more, or "wrong side" when the coin was headed the other way.
+- [improved] Trades bought before this update show it when the reading was kept with the buy or taken within two minutes of it at the trade check. A later buy with no reading of its own leaves it out rather than borrowing the trade check's.
+
 ## 1.3.182 (Dec 7, 2026): Least lead at the trade check, coin by coin
 
 - [new] Paper settings, The rule: Least lead at the trade check (%), one box per coin. A coin with a number is bought only when its price sits at least that far past its target on the leading side at the check (the board's "% vs target" figure), on top of every other check, whichever playbook runs. A blank coin is not checked. Request 18.

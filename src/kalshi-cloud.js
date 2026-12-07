@@ -1236,8 +1236,11 @@ export function createKalshi(state, env, keep) {
   // before and how many of the window's coins leaned the same way, small enough to sit on every live row. The page turns
   // them into the same chips the scanner shows. An older row gets what its paper record still has (no coins count).
   const flOf = (r, v) => { v = v || r?.vol; if (!r || !v || v.z == null) return null; const W = scan.filter(z => z.leader && z.close === r.close), n2 = x => x == null ? null : +(+x).toFixed(2);
-    return { z: n2(v.z), dp: n2(v.dp), r2: n2(v.r2), pv: v.pv ?? null, spr: r.ya != null && r.na != null ? Math.round((r.ya + r.na - 1) * 100) : null, ask: r.ask ?? null, left: r.left != null ? n2(r.left) : null, same: W.length >= 3 ? W.filter(z => z.leader === r.side).length : null, n: W.length >= 3 ? W.length : null }; };
-  const flTk = tk => L?.get(tk)?.fl || flOf(rec?.get(tk)) || null;
+    return { z: n2(v.z), dp: n2(v.dp), r2: n2(v.r2), pv: v.pv ?? null, spr: r.ya != null && r.na != null ? Math.round((r.ya + r.na - 1) * 100) : null, ask: r.ask ?? null, left: r.left != null ? n2(r.left) : null, same: W.length >= 3 ? W.filter(z => z.leader === r.side).length : null, n: W.length >= 3 ? W.length : null, lk: v.lk == null ? null : +(+v.lk).toFixed(5) }; };
+  // MC 2026-12-07 the likely line joined the readings kept at the buy (asked for on the trade's At the buy row). Trades bought before
+  // today kept theirs without it: it comes from the trade's own reading, or from the trade check's reading when the buy was made
+  // within two minutes of it, and is left out rather than borrowed from a different moment for a later buy.
+  const flTk = tk => { const x = L?.get(tk), f = x?.fl, rr = rec?.get(tk); if (f && f.lk === undefined) { const lk = x.vol?.lk ?? (rr?.vol?.lk != null && rr.at && Math.abs((x.at || 0) - rr.at) <= 120000 ? rr.vol.lk : null); return { ...f, lk: lk == null ? null : +(+lk).toFixed(5) }; } return f || flOf(rr) || null; };
   async function scanPbRead(out, now) {
     const c = ctl(), live = !!c.enabled && hasKeys(), cfg = live ? cfgL : cfgP, sid = stratAt(live ? c.strat : cfg.strat, now), lab = labDefs(cfg).find(l => l.id === sid);
     // MC 2026-11-18 lo and hi: the price band the answer holds for. The page gets fresh prices between the minute readings, and a
