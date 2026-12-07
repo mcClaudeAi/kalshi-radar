@@ -2,6 +2,10 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.185 (Dec 7, 2026): Likely line percent in the coin preview
+
+- [new] The coin preview's "Likely by the close" tile now shows how far past the target the likely line lands on your side, for example "+0.78% clear of target". Green at 0.6% or more, red when it is headed to the wrong side.
+
 ## 1.3.184 (Dec 7, 2026): Least lead boxes say what they hold
 
 - [improved] Paper settings, Least lead at the trade check: a box typed in that reads the same once tidied (0 is off like a blank, a third decimal is dropped) now says what the lead reads instead of a bare "Nothing changed". Request 19.
