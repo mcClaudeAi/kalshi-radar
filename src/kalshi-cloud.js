@@ -99,7 +99,7 @@ const LIVE_KEYS = ['hol', 'slipC', 'capPb', 'retryFill', 'lateBuy', 'mpBuy', 'mp
 // so a large order may fill worse than the paper numbers assume.
 const HARD = { maxSize: 500, minBank: 300, maxPerWindow: 9, maxPerDay: 150 };
 const XI = 2;   // the 15-minute crypto markets trade on exchange shard 2
-const PAPER_DEF = { slipC: 1, capPb: 1, startUsd: 1000, sizeUsd: 50, maxPerWindow: 9, minAsk: 0.9, maxAsk: 0.99, dailyLossUsd: 250, coldDays: 30, coins: null, mixSame: 3, mixSameMax: 9, mixMaxPx: 0.95, mixVol: 0, mixSize: 'fixed', mixPct: 5, skipHours: [], giveBackPct: 0, giveBackMin: 25, dailyWinUsd: 0, bankDdPct: 0, ratchetAdd: 10, ratchetEvery: 200, paperFrom: 0, lockOff: 0, lockAt: 0, lockKeep: 0, lockAt2: 0, lockKeep2: 0, lockAt3: 0, lockKeep3: 0, lossTaper: 0, trendExit: 0, trendKeep: 50, winCap: 9, lateZ: 1, chkZ: 1, labAccts: 1, lateCrowd: 1, lateM: 0.2, fsPaper: 0, bcPaper: 0, paperAccts: 1, hol: 0 };
+const PAPER_DEF = { slipC: 1, capPb: 1, startUsd: 1000, sizeUsd: 50, maxPerWindow: 9, minAsk: 0.9, maxAsk: 0.99, dailyLossUsd: 250, coldDays: 30, coins: null, mixSame: 3, mixSameMax: 9, mixMaxPx: 0.95, mixVol: 0, mixSize: 'fixed', mixPct: 5, skipHours: [], giveBackPct: 0, giveBackMin: 25, dailyWinUsd: 0, bankDdPct: 0, ratchetAdd: 10, ratchetEvery: 200, paperFrom: 0, lockOff: 0, lockAt: 0, lockKeep: 0, lockAt2: 0, lockKeep2: 0, lockAt3: 0, lockKeep3: 0, lossTaper: 0, trendExit: 0, trendKeep: 50, winCap: 9, lateZ: 1, chkZ: 1, labAccts: 1, lateCrowd: 1, lateM: 0.2, fsPaper: 0, bcPaper: 0, paperAccts: 1, hol: 0, leadMin: null };
 // MC 2026-11-08 coin list and starting bank are settable from the dashboard (plug-and-play edition); null coins = all nine
 // MC 2026-11-14 Steven asked how much slippage a live order allows: it was the ask read at the trade check plus 1 cent, with no
 // ceiling, so a coin picked at 94.8c under an under-95 playbook filled at 95.6c. The room is now a live setting (slipC, cents,
@@ -181,6 +181,21 @@ const COINS = SERIES.map(s => s.replace(/^KX|15M$/g, ''));
 // MC 2026-11-13 a price as cents for copy: whole cents as before, and a tenth when the setting has one (94.5). Request 10 let
 // the minimum and maximum price take a tenth of a cent, because about half the leaders in the history sit between two cents.
 const cts = p => { const c = Math.round(p * 1000) / 10; return Number.isInteger(c) ? String(c) : c.toFixed(1); };
+// MC 2026-12-07 request 18: a least lead at the trade check, set coin by coin (leadMin, {BTC: 0.6, ...}, percent of the target,
+// 0 to 5). The lead is how far the coin's price sits past its target on the leading side, the board's "% vs target" figure and
+// the reading's margin. A coin with no number is not checked; one with a number is taken only when its lead is at least that,
+// on top of every other check, whichever playbook runs. No reading counts as short while the floor is on, like chkLk. It is a
+// rule setting beside the price band, so it applies in the paper book's replay (the history is rescored, like the price band)
+// and on the scanner's would-buy. On 82 days of history (Aug 21 to Nov 10) a floor made each trade a little surer and cut the
+// count a lot, and the trades it dropped were still winners on average, so every floor tested made less in total: the plain
+// rule at 0.3% on every coin kept 4,962 of 7,887 trades, 94.8% won from 94.2%, $2,778 from $3,663; Claude's pick at 0.6% kept
+// 670 of 3,242, 95.4% from 94.3%, $869 from $3,091. BTC at 0.6%, the example asked for, was 23 trades in 82 days and lost $57.
+const LEAD_MAX = 5;
+const leadFloor = (cfg, c) => { const v = Number(cfg?.leadMin?.[c]); return v > 0 ? v : 0; };
+const leadWhy = (cfg, c, margin) => { const f = leadFloor(cfg, c); if (!(f > 0)) return null; if (margin == null) return `there was no price reading for ${c} at the check, and your least lead for it (${f}%) needs one`; const l = margin * 100; return l < f - 1e-9 ? `${c} was ${l < 0 ? 'on the wrong side of' : 'only ' + l.toFixed(2) + '% past'} its target and your least lead for it is ${f}%` : null; };
+// the setting as sent by the page: {COIN: percent}; blanks and zeros drop out, and nothing set at all is saved as null
+const leadParse = a => { if (!a || typeof a !== 'object' || Array.isArray(a)) return null; const o = {}; for (const c of COINS) { const v = Number(a[c]); if (a[c] == null || a[c] === '' || !isFinite(v) || !(v > 0)) continue; o[c] = Math.min(LEAD_MAX, Math.round(v * 100) / 100); } return Object.keys(o).length ? o : null; };
+const leadTxt = v => v ? Object.entries(v).map(([c, x]) => `${c} ${x}%`).join(', ') : 'off';
 const BOUNDS = { sizeUsd: [5, 500], dailyLossUsd: [25, 2000], minAsk: [0.85, 0.98], maxAsk: [0.86, 0.99], coldDays: [0, 90], startUsd: [100, 1000000], mixSame: [1, 9], mixSameMax: [1, 9], mixMaxPx: [0.91, 1], mixVol: [0, 1], mixPct: [1, 10], giveBackPct: [0, 90], giveBackMin: [5, 1000], dailyWinUsd: [0, 5000], bankDdPct: [0, 50], ratchetAdd: [1, 100], ratchetEvery: [25, 5000], lockOff: [0, 1], lockAt: [0, 5000], lockKeep: [0, 90], lockAt2: [0, 5000], lockKeep2: [0, 90], lockAt3: [0, 5000], lockKeep3: [0, 90], lossTaper: [0, 1], trendExit: [0, 1], trendKeep: [5, 95], winCap: [1, 9], slipC: [0, 3], capPb: [0, 1], retryFill: [0, 1], lateBuy: [0, 1], mpBuy: [0, 1], mpPreZ: [1, 3], mpNoPre: [0, 1], mpNews: [0, 1], mpCap: [1, 9], mpEdge: [1, 5], mpEnd: [2, 8], mpAfter: [5, 10], lateZ: [1, 3], chkZ: [1, 3], chkLk: [0, 2], labAccts: [1, 4], lateCrowd: [0, 1], lateM: [0, 0.3], fsPaper: [0, 1], bcPaper: [0, 1], paperAccts: [1, 10], hol: [0, 1], mpZ: [1.3, 3], mpDp: [0, 6], mpMin: [0.85, 0.94], mpMax: [0.9, 0.965] };
 // MC 2026-11-08 the lab definitions live here so the paper book and the live gate can run any of them as the active playbook.
 // filter(t) gets {px, win, z}: true take, false skip, null can't tell (no volatility reading). size(bank) only for sizing labs.
@@ -1167,7 +1182,7 @@ export function createKalshi(state, env, keep) {
       if (!paperS.has(r.series)) r.lo = 1;
       rec.set(r.ticker, r); saveRec(r); n++;
       // MC 2026-11-13 request 9: a maximum price beside the minimum, so a price band can be tried without changing a playbook
-      if (!r.lo && r.ask >= cfgP.minAsk && r.ask <= (cfgP.maxAsk ?? 0.99) + 1e-9) { say(`${r.ticker} ${r.side.toUpperCase()} at ${Math.round(r.ask * 100)}c <- rule`); hits.push(r); }
+      if (!r.lo && r.ask >= cfgP.minAsk && r.ask <= (cfgP.maxAsk ?? 0.99) + 1e-9 && !leadWhy(cfgP, coin(r.series), r.vol?.margin ?? null)) { say(`${r.ticker} ${r.side.toUpperCase()} at ${Math.round(r.ask * 100)}c <- rule`); hits.push(r); }
       // MC 2026-11-14 live has its own price band and coins
       if (liveS.has(r.series) && r.ask >= cfgL.minAsk && r.ask <= (cfgL.maxAsk ?? 0.99) + 1e-9) hitsL.push(r);
       seen.push(r);
@@ -1260,6 +1275,9 @@ export function createKalshi(state, env, keep) {
       if (s.pb === 1 && s.pbLate && sid === 'cph' && !hcLateOk(v, s.lask, s.cz)) { s.pb = 0; s.pbWhy = s.cz > XC_Z ? `the other coins leaning this way are already ${s.cz} usual moves clear on average` : `it passes at the trade check's bar but not with the room high confidence wants after it (cushion 1.75+, dip above -1.8, straightness under 0.5)`; }
       if (s.pb === 1 && s.pbLate && sid === 'cpl' && !lateMOk(v, cfg.lateM ?? 0.2)) { s.pb = 0; s.pbWhy = `it passes Claude's pick but not with the margin later buys need (cushion ${(1 + (cfg.lateM ?? 0.2)).toFixed(1)}+, dip above ${(-2 + (cfg.lateM ?? 0.2)).toFixed(1)}, straightness under ${(0.7 - (cfg.lateM ?? 0.2)).toFixed(1)})`; }
       if (s.pb === 1 && s.pbLate && sid === 'cpl' && cfg.lateCrowd !== 0 && s.cz != null && s.cz > XC_Z) { s.pb = 0; s.pbWhy = `the other coins leaning this way are already ${s.cz} usual moves clear on average, and a coin that only just qualifies behind a move like that lost more often in testing`; } });
+    // MC 2026-12-07 request 18: the coin's least lead, whichever playbook runs (the plain rule too). A row the floor refuses
+    // loses its would-buy and says why, so the scanner agrees with what the book will do at the check.
+    H.forEach((s, i) => { const v = V[i]; if (s.hcOnly || s.pb !== 1) return; const w = leadWhy(cfg, s.coin, v?.margin ?? null); if (w) { s.pb = 0; s.pbWhy = w; } });
   }
   // MC 2026-11-18 the paper buys behind "Claude's pick, early buy" and "Claude's pick, later watched" (Labs). One row a market at
   // most. Early: minute 3 or 4 of the window, Claude's pick passes on this minute's reading and the cushion is XB_Z or more.
@@ -2466,6 +2484,7 @@ export function createKalshi(state, env, keep) {
       const late = !!r.late, hand = !!r.hand;
       if (!(r.ask >= K.minAsk) && !late || r.result === 'void') continue;
       if (!late && r.ask > (K.maxAsk ?? 0.99) + 1e-9) continue;
+      if (!late && !hand && leadWhy(K, coin(r.series), r.vol?.margin ?? null)) continue;   // MC 2026-12-07 request 18: under its least lead, out of the book like a price outside the band
       // MC 2026-11-11 the run's first day starts from zero too. The daily stops used to count the whole ET day, including trades
       // from before the run, so a run started at 2:59 PM after a morning down $160 was stopped the moment it began once the loss
       // stop was lowered to $150 (and saving re-books the whole log, so the owner's Nov 10 run lost every trade overnight).
@@ -2730,6 +2749,8 @@ export function createKalshi(state, env, keep) {
       // rounded to a whole number. Kalshi prices move in tenths at 90c and up, so tenths are real steps here.
       for (const k of Object.keys(BOUNDS)) { if (isL && !LIVE_KEYS.includes(k)) continue; if (!isL && (k === 'slipC' || k === 'capPb' || k === 'lateBuy' || k === 'mpBuy' || k === 'mpPreZ' || k === 'mpNoPre' || k === 'mpNews' || k === 'mpCap' || k === 'mpEdge' || k === 'mpZ' || k === 'mpDp' || k === 'mpMin' || k === 'mpMax' || k === 'mpEnd' || k === 'mpAfter')) continue; if (a[k] == null || a[k] === '') continue; const v0 = Number(a[k]), v = (k === 'mpMin' || k === 'mpMax') && v0 > 1 ? v0 / 100 : v0; if (!isFinite(v)) continue; const x = Math.min(BOUNDS[k][1], Math.max(BOUNDS[k][0], k === 'minAsk' || k === 'maxAsk' || k === 'mpMin' || k === 'mpMax' ? Math.round(v * 1000) / 1000 : k === 'mixMaxPx' || k === 'mpZ' || k === 'lateZ' || k === 'chkZ' || k === 'chkLk' || k === 'lateM' || k === 'mpPreZ' ? Math.round(v * 100) / 100 : k === 'slipC' || k === 'mpEdge' || k === 'mpDp' || k === 'mpEnd' || k === 'mpAfter' ? Math.round(v * 10) / 10 : Math.round(v))); if (x !== cur[k]) { out[k] = x; ch.push(`${k} ${cur[k]} -> ${x}`); } }
       if (Array.isArray(a.coins)) { const want = COINS.filter(x => a.coins.includes(x)); if (!want.length) return { ok: false, msg: 'Pick at least one coin.' }; const v = want.length === COINS.length ? null : want, was = cur.coins || null; if (JSON.stringify(v) !== JSON.stringify(was)) { out.coins = v; ch.push(`coins ${v ? v.join(', ') : 'all nine'}`); } }
+      // MC 2026-12-07 request 18: the least lead by coin (note at leadFloor). Paper's setting here; live takes it only once leadMin is a live key.
+      if (a.leadMin !== undefined && (!isL || LIVE_KEYS.includes('leadMin'))) { const v = leadParse(a.leadMin), was = leadParse(cur.leadMin); if (JSON.stringify(v) !== JSON.stringify(was)) { out.leadMin = v; ch.push(`least lead ${leadTxt(v)}`); } }
       if (out.minAsk != null || out.maxAsk != null) { const lo = out.minAsk ?? cur.minAsk, hi = out.maxAsk ?? cur.maxAsk ?? 0.99; if (lo > hi) return { ok: false, msg: 'The maximum price can\'t be below the minimum price.' }; }
       if (out.mixSame != null || out.mixSameMax != null) { const lo = out.mixSame ?? cur.mixSame ?? 3, hi = out.mixSameMax ?? cur.mixSameMax ?? 9; if (lo > hi) return { ok: false, msg: 'Coins on the same side: the most can\'t be below the least.' }; }
       if (['fixed', 'pct', 'kelly', 'ratchet'].includes(a.mixSize) && a.mixSize !== (cur.mixSize || 'fixed')) { out.mixSize = a.mixSize; ch.push(`mix sizing ${a.mixSize}`); }

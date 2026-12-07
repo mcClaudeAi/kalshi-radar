@@ -2,6 +2,12 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.182 (Dec 7, 2026): Least lead at the trade check, coin by coin
+
+- [new] Paper settings, The rule: Least lead at the trade check (%), one box per coin. A coin with a number is bought only when its price sits at least that far past its target on the leading side at the check (the board's "% vs target" figure), on top of every other check, whichever playbook runs. A blank coin is not checked. Request 18.
+- [new] The paper book is rescored from the whole log when the floor changes, like the price band, and the scanner's would-buy says when a coin is under its floor.
+- [improved] Tested on 82 days of history (Aug 21 to Nov 10): a floor makes each trade a little surer and cuts the count a lot, and the trades it drops were still winners on average, so every floor tried made less in total. 0.3% on every coin kept 4,962 of the rule's 7,887 trades at 94.8% won (from 94.2%) and $2,778 (from $3,663). BTC at 0.6% was 23 trades and lost $57. Live settings do not have it yet.
+
 ## 1.3.181 (Dec 5, 2026): Chart hover boxes stay on screen
 
 - [fixed] Hovering or tapping near the right edge of the Labs chart on a phone pushed the box off the left side, cutting the names ("aude's pick, later watched"). The box now stays inside the chart, and long names wrap. The same fix applies to the other line charts.
