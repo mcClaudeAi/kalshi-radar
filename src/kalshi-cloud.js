@@ -2769,7 +2769,9 @@ export function createKalshi(state, env, keep) {
         if (v.some(x => x.length + base.size >= 48)) return { ok: false, msg: 'Leave at least one half hour on every day.' };
         const nv = v.some(x => x.length) ? v : null, norm = x => JSON.stringify(Array.isArray(x) && x.some(y => y?.length) ? Array.from({ length: 7 }, (_, d) => x[d] || []) : null);
         if (norm(nv) !== norm(cur.skipDays)) { out.skipDays = nv; const DN = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']; ch.push(`off by day ${nv ? nv.map((x, d) => x.length ? `${DN[d]} ${x.map(slotName).join(' ')}` : '').filter(Boolean).join('; ') : 'none'}`); } }
-      if (!ch.length) return { ok: false, msg: 'Nothing changed.' };
+      // MC 2026-12-07 request 19: a least lead save that lands as no change says what this book holds, so a page whose boxes
+      // disagree with the tracker (one left open from before a save elsewhere, say) shows the person which side has what
+      if (!ch.length) return { ok: false, msg: a.leadMin !== undefined && (!isL || LIVE_KEYS.includes('leadMin')) ? `Nothing changed: the least lead is already ${leadTxt(leadParse(cur.leadMin))}.` : 'Nothing changed.' };
       const lockCh = isL && LOCK_KEYS.some(k => k in out);
       if (bk) { await books.setCfg(bk.id, pickL({ ...cur, ...out }), ch.join(', '), lockCh ? cur : null); viewDirty = true; await publish(true); return { ok: true, msg: `${bk.name} now has its own live rules: ${ch.join(', ')}.` }; }
       if (!isL) { if (out.fsPaper === 1) out.fsPaperAt = Date.now(); if (out.bcPaper === 1) out.bcPaperAt = Date.now(); if (out.paperAccts != null) out.acLog = [...(cur.acLog || []), { at: Date.now(), n: out.paperAccts }].slice(-40); }   // the paper book takes these picks from the moment they are switched on, never from before

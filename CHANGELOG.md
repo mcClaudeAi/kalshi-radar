@@ -2,6 +2,12 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.184 (Dec 7, 2026): Least lead boxes say what they hold
+
+- [improved] Paper settings, Least lead at the trade check: a box typed in that reads the same once tidied (0 is off like a blank, a third decimal is dropped) now says what the lead reads instead of a bare "Nothing changed". Request 19.
+- [improved] When the tracker answers a settings save with "Nothing changed", it says what least lead it already holds, and the form is drawn again from the tracker's own numbers, so a form left open from before a save on another device shows the real values instead of keeping the old ones.
+- [improved] The boxes themselves could not be made to fail on 1.3.182 or 1.3.183: setting, changing, adding a coin, clearing, 0, saving after a reload and on a phone-sized screen all went through, by hand and in a script. If a save still comes back as nothing changed, the message now names the values on each side, which is what to send with the next request.
+
 ## 1.3.183 (Dec 7, 2026): Likely line on the trade's At the buy row
 
 - [new] A trade's details now show the likely line at the buy next to the cushion, swing and path: "Likely line +0.89% clear", in green at 0.6% or more, or "wrong side" when the coin was headed the other way.
