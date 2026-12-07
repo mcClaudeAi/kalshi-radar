@@ -125,6 +125,13 @@
    "text": "Inbox test",
    "status": "hidden",
    "note": ""
+  },
+  {
+   "id": 19,
+   "text": "Check why the Least lead at the trade check boxes in Paper settings cannot be updated; it keeps saying nothing changed. We have had similar issues before with this type of update.",
+   "status": "released",
+   "note": "Released in 1.3.184. The boxes could not be made to fail on 1.3.182 or 1.3.183: setting a coin, changing it, adding a second coin, clearing one, typing 0, saving again after a reload and on a phone-sized screen all went through, by hand and in a script, against the real engine. Two things do read as no change on purpose: 0 is off, the same as a blank box, and a third decimal is dropped (0.604 is 0.6). The page now says that, with what the lead reads, instead of a bare Nothing changed. The other way to see it is a form left open from before a save made elsewhere: the tracker's answer now names the least lead it already holds, and the form is drawn again from the tracker's own numbers. If a save still says nothing changed after this update, send the exact number typed and the message it gives, which now names the values on each side. The request came from a copy on 1.3.181, which has no lead boxes, so please check the copy is on 1.3.182 or later (Release notes says which it is).",
+   "version": "1.3.184"
   }
  ]
 }
