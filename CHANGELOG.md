@@ -2,6 +2,10 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.187 (Dec 7, 2026): The chart's buy label says "lead"
+
+- [fixed] On a trade's chart, the label at the buy read "cushion 1.3 moves, 0.59% clear". That percent is the coin's lead over the target at the buy, not the likely line, but both were worded "clear", so it looked as if a trade had been bought under the 0.6 likely line floor. The label now reads "lead 0.59%". The likely line stays on the At the buy row as "Likely line +0.86% clear".
+
 ## 1.3.186 (Dec 7, 2026): Paper export in the live export's shape
 
 The paper trades file under Trades now has the same columns as the live trades file under Live, so paper and live can be set side by side to see whether a setting is working. Request 20.
