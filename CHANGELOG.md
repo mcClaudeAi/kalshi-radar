@@ -2,6 +2,11 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.189 (Dec 8, 2026): skip when the price fell since the read
+
+- [new] Live settings, Orders and fills: "Skip if the price fell since the read". The ask is read once more right before an automatic order goes, and the trade is passed when it has dropped by your number of cents or more. Off (0) until you set it, each account its own. Covers trade check buys, later buys and Full Signal picks.
+- [new] The pass shows on the coin and in Trades with both prices, for example "the price fell 2.1c since the read (91.1c to 89.0c)".
+
 ## 1.3.188 (Dec 8, 2026): The least lead holds at every buy
 
 The least lead by coin was checked at the trade check only, so a later buy could go into the paper book under it. It now holds at every paper buy but one by hand, and each trade's details say what the floor read. Request 21.
