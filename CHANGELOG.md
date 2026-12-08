@@ -2,6 +2,10 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.191 (Dec 8, 2026): paper shows the day's high and low
+
+- [new] Home, paper Today card: the day's high and low with the time each was reached, the same as the live card.
+
 ## 1.3.190 (Dec 8, 2026): the price-fell skip starts at 2c
 
 - [improved] "Skip if the price fell since the read" now starts at 2c on every account instead of off. An account that already saved its own number keeps it, and a saved 0 still turns it off.
