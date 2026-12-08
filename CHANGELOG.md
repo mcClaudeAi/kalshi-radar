@@ -2,6 +2,13 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.192 (Dec 8, 2026): edge search cards you can read
+
+- [improved] Labs, Edge search: each found edge is now a card that leads with what it changes against your rule ("Buys up to just under 97c, yours: 95c"), lists what stays the same in one line, and shows its 30-day figures beside your rule's.
+- [improved] Each card says whether it would replace your rule or run beside it, and names the Labs chart line it is drawn as.
+- [improved] Plain wording for the terms (cushion, worst dip, path steadiness, later buys, crowd rule) under the cards, and a clearer intro and market line.
+- [fixed] Found edges past the third said they were on the chart. Only the first three are drawn, and the cards now say so.
+
 ## 1.3.191 (Dec 8, 2026): paper shows the day's high and low
 
 - [new] Home, paper Today card: the day's high and low with the time each was reached, the same as the live card.
