@@ -2,6 +2,13 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.186 (Dec 7, 2026): Paper export in the live export's shape
+
+The paper trades file under Trades now has the same columns as the live trades file under Live, so paper and live can be set side by side to see whether a setting is working. Request 20.
+
+- [new] Trades, Export CSV: every settled paper trade the book took, with the account, buy and close times, minutes left at the buy, playbook, price, contracts, cost, result, profit, sale price on a cash-out, target and settled value, the readings at the buy (lead, moves clear, 10-minute move, trend and likely line, lead new share, deepest wrong side, straightness, where the reading came from), later buy and the check edge. The same columns in the same order as the live export, plus one at the end, in_paper_run, that says whether the trade counts in the current paper run.
+- [improved] The paper and live files are written by one builder, so the two cannot drift apart again. The paper file is named kalshi-paper-trades-<date>.csv beside kalshi-live-trades-<date>.csv.
+
 ## 1.3.185 (Dec 7, 2026): Likely line percent in the coin preview
 
 - [new] The coin preview's "Likely by the close" tile now shows how far past the target the likely line lands on your side, for example "+0.78% clear of target". Green at 0.6% or more, red when it is headed to the wrong side.
