@@ -90,7 +90,9 @@ const etHm = t => new Date(t).toLocaleTimeString('en-US', { timeZone: 'America/N
 // 91c read filled at 65c and a 91.1c read filled at 89.0c, both lost. dropC (cents, 0 = off, live only, each account its own)
 // reads the ask again right before the order goes and passes when it has fallen that far. Tried first: a floor on the order
 // itself, which Kalshi's buy orders do not have (a limit is a ceiling only). A read that fails or is slow lets the order go as before.
-export const dropWhy = (cfg, ask, now) => { const d = Math.max(0, Math.min(10, +cfg?.dropC || 0)); if (!d || !(now > 0) || !(ask > 0)) return null; const f = (ask - now) * 100;
+// Same day: it shipped off, then Mitchell asked for 2c as the default for everyone. An account that never saved the setting
+// now runs at 2; a saved 0 still means off.
+export const dropWhy = (cfg, ask, now) => { const d = Math.max(0, Math.min(10, +(cfg?.dropC ?? 2) || 0)); if (!d || !(now > 0) || !(ask > 0)) return null; const f = (ask - now) * 100;
   return f >= d - 1e-6 ? `the price fell ${f.toFixed(1)}c since the read (${(ask * 100).toFixed(1)}c to ${(now * 100).toFixed(1)}c), your limit is ${d}c` : null; };
 export const newsWhy = (close, cfg) => { const e = cfg && cfg.mpNews !== 0 ? newsAt(close) : null; if (!e) return null; const [x, y] = newsSpan(e); return `release blackout: ${NEWS_NAME[e[1]]} at ${etHm(e[0])} ET, no automatic buys ${etHm(x)} to ${etHm(y)}`; };
 // MC 2026-11-24 the Check a Full Signal pick needs. It was +1c in the rule, then +1.3c for everyone this morning, and an hour later
@@ -913,7 +915,7 @@ export function createKalshi(state, env, keep) {
     if ((st.shard[XI] ?? 0) - resv < sizeUsd + 1) { st.xferAt = 0; await fund(c); }
     const lim = orderLimit(r, lab?.id || 'rule', cfgL), maxPx = lim.top;
     if (maxPx < r.ask - 1e-9) return skip(`the ${(r.ask * 100).toFixed(1)}c ask is over your limit (${lim.why})`);
-    if (cfgL.dropC > 0) { const g = dropWhy(cfgL, r.ask, await askNow(r.ticker, r.side)); if (g) return skip(g); }   // dropWhy above
+    if ((cfgL.dropC ?? 2) > 0) { const g = dropWhy(cfgL, r.ask, await askNow(r.ticker, r.side)); if (g) return skip(g); }   // dropWhy above
     const n = Math.floor(sizeUsd / maxPx);
     if (n < 1) return;
     const grid = p => (p < 0.1 || p >= 0.9) ? 0.001 : 0.01, down = p => +(Math.floor(p / grid(p) + 1e-9) * grid(p)).toFixed(4), up = p => +(Math.ceil(p / grid(p) - 1e-9) * grid(p)).toFixed(4);

@@ -2,6 +2,10 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.190 (Dec 8, 2026): the price-fell skip starts at 2c
+
+- [improved] "Skip if the price fell since the read" now starts at 2c on every account instead of off. An account that already saved its own number keeps it, and a saved 0 still turns it off.
+
 ## 1.3.189 (Dec 8, 2026): skip when the price fell since the read
 
 - [new] Live settings, Orders and fills: "Skip if the price fell since the read". The ask is read once more right before an automatic order goes, and the trade is passed when it has dropped by your number of cents or more. Off (0) until you set it, each account its own. Covers trade check buys, later buys and Full Signal picks.

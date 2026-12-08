@@ -293,7 +293,7 @@ export function createBooks(D) {
     if ((s.shard[D.XI] ?? 0) - s.resv < size + 1) { s.xferAt = 0; await fund(b); }
     // MC 2026-11-14 same top price as the main book: live's room, never past the maximum price or the playbook's limit
     const lim = D.orderLimit(r, lab?.id || 'rule', cfgP), maxPx = lim.top; if (maxPx < r.ask - 1e-9) return skip(b, r, `the ${(r.ask * 100).toFixed(1)}c ask is over the limit (${lim.why})`);
-    if (cfgP.dropC > 0 && D.askNow) { const g = D.dropWhy(cfgP, r.ask, await D.askNow(r.ticker, r.side)); if (g) return skip(b, r, g); }   // the price fell since the read (kalshi-cloud.js dropWhy)
+    if ((cfgP.dropC ?? 2) > 0 && D.askNow) { const g = D.dropWhy(cfgP, r.ask, await D.askNow(r.ticker, r.side)); if (g) return skip(b, r, g); }   // the price fell since the read (kalshi-cloud.js dropWhy)
     const n = Math.floor(size / maxPx); if (n < 1) return;
     // MC 2026-11-15 a book with $144 took two $50 trades in a window and would have sent a third with $44 left, which Kalshi
     // refuses and the row then shows as an error. The order is passed here instead when the book's cash, less what its other
