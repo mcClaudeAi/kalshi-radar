@@ -190,6 +190,11 @@ const cts = p => { const c = Math.round(p * 1000) / 10; return Number.isInteger(
 // count a lot, and the trades it dropped were still winners on average, so every floor tested made less in total: the plain
 // rule at 0.3% on every coin kept 4,962 of 7,887 trades, 94.8% won from 94.2%, $2,778 from $3,663; Claude's pick at 0.6% kept
 // 670 of 3,242, 95.4% from 94.3%, $869 from $3,091. BTC at 0.6%, the example asked for, was 23 trades in 82 days and lost $57.
+// MC 2026-12-08 request 21: the floor ran on trade-check rows only, so a later buy of any kind (later watched, high confidence
+// later, second look, Full Signal picks, the BTC catch-up) went into the paper book under it. Now every buy but one by hand is
+// held to the coin's floor, on the reading taken at that buy. Full Signal picks and BTC catch-up rows keep the reading's lead
+// from this version on (mg); older ones have none kept, so they stay as they were rather than being dropped for a reading
+// nobody took.
 const LEAD_MAX = 5;
 const leadFloor = (cfg, c) => { const v = Number(cfg?.leadMin?.[c]); return v > 0 ? v : 0; };
 const leadWhy = (cfg, c, margin) => { const f = leadFloor(cfg, c); if (!(f > 0)) return null; if (margin == null) return `there was no price reading for ${c} at the check, and your least lead for it (${f}%) needs one`; const l = margin * 100; return l < f - 1e-9 ? `${c} was ${l < 0 ? 'on the wrong side of' : 'only ' + l.toFixed(2) + '% past'} its target and your least lead for it is ${f}%` : null; };
@@ -1314,7 +1319,7 @@ export function createKalshi(state, env, keep) {
       if (k === 'l' && hcLateOk(v, s.lask, cz) && !hcTaken(s.tk)) { try { if (await hcNote(s, v, cz, left, now, days)) n++; } catch (e) { say('high confidence later buy error: ' + e.message); } }
       if (s.hcOnly) continue;
       if (xRows.some(r => r.tk === s.tk && r.k !== 'h' && r.k !== 'm')) { const r4 = k === 'l' ? rec4.get(s.tk) : null; if (!r4 || r4.side !== s.leader) continue;
-        const paperWaits = (r4.vol?.z ?? 0) < (r4.lz ?? 1) - 1e-9 || !!(r4.crowd && r4.lc) || !lateMOk(r4.vol, r4.lm), liveWaits = lateWants(r4, now); if (!paperWaits && !liveWaits) continue; if (++n > (PAID ? 9 : 4)) break;
+        const paperWaits = (r4.vol?.z ?? 0) < (r4.lz ?? 1) - 1e-9 || !!(r4.crowd && r4.lc) || !lateMOk(r4.vol, r4.lm) || !!leadWhy(cfgP, s.coin, r4.vol?.margin ?? null), liveWaits = lateWants(r4, now);   // MC 2026-12-08 request 21: under the coin's least lead, paper keeps looking if (!paperWaits && !liveWaits) continue; if (++n > (PAID ? 9 : 4)) break;
         const b2 = book(await get(`/markets/${s.tk}/orderbook`)), asks2 = s.leader === 'yes' ? b2.yesAsks : b2.noAsks, ask2 = asks2[0]?.[0]; if (ask2 == null || !(ask2 >= XB_LO && ask2 <= XB_HI)) continue;
         const a2 = walk(asks2, BOOK_N), nr = { ...r4, at: Date.now(), left: +left.toFixed(2), ask: ask2, depthAtAsk: asks2[0][1], avgN: a2 == null ? null : +a2.toFixed(4), depth: asks2.reduce((q0, x) => q0 + x[1], 0), vol: v, cz, crowd: cz > XC_Z ? 1 : 0, lm: r4.lm ?? cfgP.lateM ?? 0.2 };
         if (paperWaits) { rec4.set(s.tk, nr); saveRec4(nr); viewDirty = true; }
@@ -1444,7 +1449,7 @@ export function createKalshi(state, env, keep) {
     const v = await volAt('BTC', s.strike, s.leader).catch(() => null); if (!v || v.src === 'stale' || v.z == null || v.z < BC.z - 1e-9) return;
     const b = book(await get(`/markets/${s.tk}/orderbook`)), asks = s.leader === 'yes' ? b.yesAsks : b.noAsks, ask = asks[0]?.[0]; if (ask == null || !(ask >= BC.lo && ask < BC.hi - 1e-9)) return;
     const n = Math.floor(BC.usd / ask), a = walk(asks, n); if (a == null || !(n > 0)) return;
-    bRows.push({ tk: s.tk, at: now, close: s.close, side: s.leader, strike: s.strike, ask, px: +a.toFixed(4), n, z: v.z, oth, left: +left.toFixed(1), lad: asks.slice(0, 10).map(([p0, q0]) => [Math.round(p0 * 1000), Math.round(q0)]) }); bSave(etDay(s.close)); viewDirty = true;
+    bRows.push({ tk: s.tk, at: now, close: s.close, side: s.leader, strike: s.strike, ask, px: +a.toFixed(4), n, z: v.z, mg: v.margin ?? null, oth, left: +left.toFixed(1), lad: asks.slice(0, 10).map(([p0, q0]) => [Math.round(p0 * 1000), Math.round(q0)]) }); bSave(etDay(s.close)); viewDirty = true;
     say(`${s.tk} ${s.leader.toUpperCase()} at ${(ask * 100).toFixed(1)}c <- BTC catch-up (paper log only): ${oth} other coins at 85c+, ${v.z} moves clear, ${left.toFixed(1)} min left`);
   }
   async function bSettle(now) {
@@ -1597,7 +1602,7 @@ export function createKalshi(state, env, keep) {
       const edge = a => hcEdge({ ask: a, z: v.z, dp: v.dp ?? null, pv: v.pv ?? null, spr: s.ya != null && s.yb != null ? (s.ya - s.yb) * 100 : null, left }), bar = (c.mpEdge ?? MPE) - 1e-9; if (edge(s.lask) < bar) continue;
       const b = book(await get(`/markets/${s.tk}/orderbook`)), asks = s.leader === 'yes' ? b.yesAsks : b.noAsks, ask = asks[0]?.[0]; if (ask == null || !(ask >= (c.mpMin ?? 0.85) - 1e-9 && ask < 0.965 - 1e-9 && ask <= (c.mpMax ?? MPX) + 1e-9) || edge(ask) < bar) continue;
       const n = Math.floor((cfgP.sizeUsd || 50) / ask), a = walk(asks, n); if (a == null || !(n > 0)) continue;
-      fRows.push({ tk: s.tk, c: s.coin, at: now, close: s.close, side: s.leader, strike: s.strike, ask, px: +a.toFixed(4), n, z: v.z, e: +edge(ask).toFixed(2), left: +left.toFixed(1), lad: asks.slice(0, 10).map(([p0, q0]) => [Math.round(p0 * 1000), Math.round(q0)]) }); fSave(etDay(s.close)); viewDirty = true;
+      fRows.push({ tk: s.tk, c: s.coin, at: now, close: s.close, side: s.leader, strike: s.strike, ask, px: +a.toFixed(4), n, z: v.z, mg: v.margin ?? null, e: +edge(ask).toFixed(2), left: +left.toFixed(1), lad: asks.slice(0, 10).map(([p0, q0]) => [Math.round(p0 * 1000), Math.round(q0)]) }); fSave(etDay(s.close)); viewDirty = true;
       say(`${s.tk} ${s.leader.toUpperCase()} at ${(ask * 100).toFixed(1)}c <- Full Signal pick on paper: ${v.z} moves clear, check +${edge(ask).toFixed(1)}c, ${left.toFixed(1)} min left`); }
   }
   const fastWant = now => { if (!mpWanted() || !scan.length) return false; const s = scan.find(x => x.close > now); if (!s) return false; const left = (s.close - now) / 60000, el = now - s.open; return left <= 13.2 && left >= 1.9 && !(el > 255000 && el < 330000); };
@@ -2475,7 +2480,7 @@ export function createKalshi(state, env, keep) {
     // MC 2026-11-25 Full Signal picks (fsPaper) and the BTC catch-up (bcPaper) join the paper book as later buys while their
     // switch is on, from when it was turned on. One position a market: a market the playbook took at the trade check keeps
     // that buy, and where a later buy and one of these are both there the earlier one stands.
-    { const xr = (r, k) => ({ ticker: r.tk, late: 1, [k]: 1, series: 'KX' + (r.c || 'BTC') + '15M', at: r.at, close: r.close, side: r.side, ask: r.ask, avgN: r.px, left: r.left, strike: r.strike ?? null, result: r.res === 'yes' || r.res === 'no' ? r.res : undefined, won: !!r.won, vol: { z: r.z }, psold: r.psold, lad: r.lad, e: r.e ?? null });
+    { const xr = (r, k) => ({ ticker: r.tk, late: 1, [k]: 1, series: 'KX' + (r.c || 'BTC') + '15M', at: r.at, close: r.close, side: r.side, ask: r.ask, avgN: r.px, left: r.left, strike: r.strike ?? null, result: r.res === 'yes' || r.res === 'no' ? r.res : undefined, won: !!r.won, vol: r.mg !== undefined ? { z: r.z, margin: r.mg } : { z: r.z }, psold: r.psold, lad: r.lad, e: r.e ?? null });
       const took = r => { const sid = stratAt(K.strat, r.close - 600000), b = rec.get(r.tk); return sid === 'cpl' ? cpkTaken(r.tk) : sid === 'cph' ? hcTaken(r.tk) : !!(b && !b.lo && b.ask >= K.minAsk && b.result !== 'void'); };
       const ex = [...(K.fsPaper === 1 ? fRows.filter(r => r.res !== 'void' && r.at >= (K.fsPaperAt || 0) && !took(r)).map(r => xr(r, 'mp')) : []), ...(K.bcPaper === 1 ? bRows.filter(r => r.res !== 'void' && r.at >= (K.bcPaperAt || 0) && !took(r)).map(r => xr(r, 'bc')) : [])];
       if (ex.length) { const all = [...lates, ...ex].sort((a, b) => a.at - b.at), seen = new Set(); lates.length = 0; for (const r of all) { if (seen.has(r.ticker)) continue; seen.add(r.ticker); lates.push(r); } } }
@@ -2487,7 +2492,9 @@ export function createKalshi(state, env, keep) {
       const late = !!r.late, hand = !!r.hand;
       if (!(r.ask >= K.minAsk) && !late || r.result === 'void') continue;
       if (!late && r.ask > (K.maxAsk ?? 0.99) + 1e-9) continue;
-      if (!late && !hand && leadWhy(K, coin(r.series), r.vol?.margin ?? null)) continue;   // MC 2026-12-07 request 18: under its least lead, out of the book like a price outside the band
+      // MC 2026-12-07 request 18: under its least lead, out of the book like a price outside the band. MC 2026-12-08 request 21: later
+      // buys too, on their own reading; a pick recorded before its lead was kept (no margin field at all) is left as it was.
+      if (!hand && !(late && r.vol?.margin === undefined) && leadWhy(K, coin(r.series), r.vol?.margin ?? null)) continue;
       // MC 2026-11-11 the run's first day starts from zero too. The daily stops used to count the whole ET day, including trades
       // from before the run, so a run started at 2:59 PM after a morning down $160 was stopped the moment it began once the loss
       // stop was lowered to $150 (and saving re-books the whole log, so the owner's Nov 10 run lost every trade overnight).
@@ -3053,5 +3060,5 @@ export function createKalshi(state, env, keep) {
     return (tradesMem || []).filter(t => t.done && !t.capped).map(t => ({ acct: t.ac > 1 ? `Paper x${t.ac}` : 'Paper', tk: t.mk, coin: t.coin, side: t.side, at: t.t, close: t.close, px: t.px, fill: t.n, cost: t.cost, hand: t.hand ? 1 : 0, strat: t.hand ? null : t.mp ? 'mp' : t.bc ? 'bc' : t.book || null, result: t.cashed ? 'sold' : t.res || null, won: t.won ? 1 : 0, pnl: t.pnl, strike: t.strike ?? null, final: t.final ?? null, sold: t.cashed && t.exitPx != null ? { px: t.exitPx, fill: t.n } : null, mpE: t.mpE ?? null, v: { z: t.z, margin: t.vmg, sigma: t.vsg, tl: t.tl, lk: t.lk, sw: t.sw, dp: t.dp, r2: t.r2, src: t.vsrc }, late: t.late ? 1 : 0, run: t.run ? 1 : 0 })).sort((a, b) => b.at - a.at); };
   const tradeAt = async (close, coin) => { await load(); if (!tradesMem) kalshiView(); return (tradesMem || []).find(t => t.close === close && t.coin === coin && !t.late) || null; };
   const labRows = async id => { await load(); if (!labRowsMem) kalshiView(); return labRowsMem?.[id] ?? null; };
-  return { idxView, buyQuote: (tk, side, bk) => bk === 'paper' ? paperBuyQuote(tk, side) : buyQuote(tk, side), sellQuote: (tk, bk) => bk === 'paper' ? paperSellQuote(tk) : sellQuote(tk), pathOf, pathsOf, paperAll, btRows, logoSet, logoOf, lastLook, lsRows: () => lsRows, xRows: () => xRows, nextAlarmAt: now => nextAlarm(now), paid: PAID, paidSee, tradeAt, labRows, events, scanQuick, liveJson, liveAll, tick, alarm, entry, command, importRows, publish, load, status, checkKeys, resetKey, coins: COINS, _t: { allWhy, fund, ctl, volCalc, trendFill, settleSome, settleH, secondLook, l2: () => l2log, onSettle, cashLive, missCheck, pathFill, gapWatch, gapFill, gaps: () => gaps, compact, saveRec, saveRec3, dropT, sql, books, keepFill, trendCheck, minute10, settle3, rec3: () => rec3, volRepair, secondLook, settle2, rec2: () => rec2, kalshiView, kliveBody, liveView, rec: () => rec, L: () => L, st, nextMark, onRule, sign, logs } };
+  return { idxView, buyQuote: (tk, side, bk) => bk === 'paper' ? paperBuyQuote(tk, side) : buyQuote(tk, side), sellQuote: (tk, bk) => bk === 'paper' ? paperSellQuote(tk) : sellQuote(tk), pathOf, pathsOf, paperAll, btRows, logoSet, logoOf, lastLook, lsRows: () => lsRows, xRows: () => xRows, nextAlarmAt: now => nextAlarm(now), paid: PAID, paidSee, tradeAt, labRows, events, scanQuick, liveJson, liveAll, tick, alarm, entry, command, importRows, publish, load, status, checkKeys, resetKey, coins: COINS, _t: { allWhy, fund, ctl, volCalc, trendFill, settleSome, settleH, secondLook, l2: () => l2log, onSettle, cashLive, missCheck, pathFill, gapWatch, gapFill, gaps: () => gaps, compact, saveRec, saveRec3, dropT, sql, books, keepFill, trendCheck, minute10, settle3, rec3: () => rec3, volRepair, secondLook, settle2, rec2: () => rec2, rec4: () => rec4, rec5: () => rec5, fRows: () => fRows, bRows: () => bRows, trades: () => tradesMem, kalshiView, kliveBody, liveView, rec: () => rec, L: () => L, st, nextMark, onRule, sign, logs } };
 }

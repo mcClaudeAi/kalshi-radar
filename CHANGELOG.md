@@ -2,6 +2,15 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.188 (Dec 8, 2026): The least lead holds at every buy
+
+The least lead by coin was checked at the trade check only, so a later buy could go into the paper book under it. It now holds at every paper buy but one by hand, and each trade's details say what the floor read. Request 21.
+
+- [fixed] Paper settings, Least lead at the buy (was "at the trade check"): later watched, high confidence later, second look, Full Signal picks and the BTC catch-up are now held to the coin's floor too, on the reading taken at that buy. A buy by hand still skips it. The paper book is rescored from the whole log, like the price band, so a later buy under its floor leaves the book.
+- [new] A trade's details have a Least lead row when its coin has one: your floor, the lead the reading put the coin at (to three decimals) and whether it passed. Later watched keeps looking for a minute that clears the floor instead of stopping at one under it.
+- [fixed] On a trade's chart, the lead and cushion at the buy are now the reading the floor judged, when the trade has one. They came from the chart's own price path, which can sit a hair under the reading on a trade that passed, so a floor of 0.6% could show "lead 0.57%" on a trade bought at 0.63%.
+- [improved] Full Signal picks and BTC catch-up picks keep the lead at the buy from this version on, so the floor and the export can read it. Picks from before have none kept and stay as they were.
+
 ## 1.3.187 (Dec 7, 2026): The chart's buy label says "lead"
 
 - [fixed] On a trade's chart, the label at the buy read "cushion 1.3 moves, 0.59% clear". That percent is the coin's lead over the target at the buy, not the likely line, but both were worded "clear", so it looked as if a trade had been bought under the 0.6 likely line floor. The label now reads "lead 0.59%". The likely line stays on the At the buy row as "Likely line +0.86% clear".
