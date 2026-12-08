@@ -2,6 +2,13 @@
  "updated": "Dec 7, 2026",
  "items": [
   {
+   "id": 20,
+   "text": "Make the paper trades export mimic the live trades export. The detail is needed for comparisons, to see whether different settings are working.",
+   "status": "released",
+   "note": "Released in 1.3.186. Trades, Export CSV now writes every settled paper trade the book took in the live file's columns, in the same order: account, buy and close times, minutes left at the buy, coin, side, by hand, playbook, price, contracts, cost, result, won, profit, sale price on a cash-out, target, settled value, the readings at the buy (lead percent, moves clear, 10-minute move, trend line and likely line, lead new share, deepest wrong side, straightness, where the reading came from), later buy and the check edge. One column is added at the end, in_paper_run, 1 when the trade counts in the current paper run. The account column reads Paper. A paper cash-out or hand sell shows as sold with its sale price, like a live sale. One builder writes both files now, so they stay matched. Checked against the real engine on 9,743 history trades: every row has the 29 columns and the run's total in the file matches the paper book's net on the page.",
+   "version": "1.3.186"
+  },
+  {
    "id": 18,
    "text": "Add a lead in percentage to the rule, set per coin (or by group of coins). A coin with a value is taken only when its lead is at or above it, with all the other criteria met; a coin with no value is not checked. For example BTC set to 0.6 means BTC is taken only at a lead of 0.6 or more. I know it will limit the number of trades. In paper and live.",
    "status": "planned",
