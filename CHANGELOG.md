@@ -2,6 +2,12 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.193 (Dec 8, 2026): edge cards name the reference rule
+
+- [fixed] Edge search cards said "yours" for the rule they compare against. It is the search's fixed reference rule, not the settings saved now, so the cards say "reference" and the rule is spelt out above them.
+- [new] A note above the cards when your saved settings have moved away from the reference rule, since a card may then list a change you already run.
+- [fixed] "Extra trades" cards had the shared-trades figure the wrong way round. It is the share of the edge's own trades that the reference rule already takes.
+
 ## 1.3.192 (Dec 8, 2026): edge search cards you can read
 
 - [improved] Labs, Edge search: each found edge is now a card that leads with what it changes against your rule ("Buys up to just under 97c, yours: 95c"), lists what stays the same in one line, and shows its 30-day figures beside your rule's.
