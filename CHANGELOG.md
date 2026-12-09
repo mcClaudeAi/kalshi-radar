@@ -2,6 +2,10 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.198 (Dec 9, 2026): market count at full size
+
+- [fixed] Home, Today cards: the "on 3 markets" count was set smaller and fainter than the numbers beside it. It now matches them.
+
 ## 1.3.197 (Dec 9, 2026): paper counts buys and markets too
 
 - [improved] Home, paper Today card: with more than one paper account the counts are buys across all of them, and the line says how many markets they were on, for example "60 trades on 6 markets, 60 won". The tiles count the same way.
