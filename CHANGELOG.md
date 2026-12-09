@@ -2,6 +2,12 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.194 (Dec 8, 2026): likely line floor for Full Signal picks
+
+- [new] Live settings, Full Signal picks: "Likely line clear, at least (%)". A pick is passed unless its likely line lands at least that far on the winning side of the target. It is the same check the trade check already had for Claude's pick.
+- [new] It starts at 0.6 on every account. Each account can set its own, and 0 turns it off.
+- [improved] The purple Full Signal glow and the pass reason on the coin follow the new floor.
+
 ## 1.3.193 (Dec 8, 2026): edge cards name the reference rule
 
 - [fixed] Edge search cards said "yours" for the rule they compare against. It is the search's fixed reference rule, not the settings saved now, so the cards say "reference" and the rule is spelt out above them.
