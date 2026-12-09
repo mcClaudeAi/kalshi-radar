@@ -2,6 +2,10 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.197 (Dec 9, 2026): paper counts buys and markets too
+
+- [improved] Home, paper Today card: with more than one paper account the counts are buys across all of them, and the line says how many markets they were on, for example "60 trades on 6 markets, 60 won". The tiles count the same way.
+
 ## 1.3.196 (Dec 9, 2026): how many markets today's trades were on
 
 - [new] Home, live Today card: the Automatic line says how many different markets the settled trades were on, for example "17 settled on 3 markets". Shown when several accounts bought the same market.
