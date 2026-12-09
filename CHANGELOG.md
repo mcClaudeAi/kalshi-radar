@@ -2,6 +2,10 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.199 (Dec 9, 2026): a Labs line for the likely line check
+
+- [new] Labs: "Claude's pick, later watched, likely line 0.6% clear", next to the "no likely line check" line, so the chart shows the playbook with the check and without it by name. Shown while the paper likely line floor is on.
+
 ## 1.3.198 (Dec 9, 2026): market count at full size
 
 - [fixed] Home, Today cards: the "on 3 markets" count was set smaller and fainter than the numbers beside it. It now matches them.
