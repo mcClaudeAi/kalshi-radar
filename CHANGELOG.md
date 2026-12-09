@@ -2,6 +2,10 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.196 (Dec 9, 2026): how many markets today's trades were on
+
+- [new] Home, live Today card: the Automatic line says how many different markets the settled trades were on, for example "17 settled on 3 markets". Shown when several accounts bought the same market.
+
 ## 1.3.195 (Dec 8, 2026): Labs line for leads that are not new
 
 - [new] Labs: "Claude's pick, later watched, lead not new". The same playbook, but a trade-check buy is passed when the coin was on the other side of its target 20 minutes earlier. Paper only, to see whether those buys keep doing worse.
