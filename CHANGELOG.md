@@ -2,6 +2,10 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.195 (Dec 8, 2026): Labs line for leads that are not new
+
+- [new] Labs: "Claude's pick, later watched, lead not new". The same playbook, but a trade-check buy is passed when the coin was on the other side of its target 20 minutes earlier. Paper only, to see whether those buys keep doing worse.
+
 ## 1.3.194 (Dec 8, 2026): likely line floor for Full Signal picks
 
 - [new] Live settings, Full Signal picks: "Likely line clear, at least (%)". A pick is passed unless its likely line lands at least that far on the winning side of the target. It is the same check the trade check already had for Claude's pick.
