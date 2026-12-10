@@ -2,6 +2,10 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.202 (Dec 10, 2026): the open trade's readings as chips
+
+- [improved] Live board, open trade card: the sentence under the prices ("1.50 moves past the target, win chance 94% (v2 92%); 10-min measure...") is now the same row of chips as Trades shows at the buy: check edge, last window, cushion, swing, path, likely line, coins and minutes left.
+
 ## 1.3.201 (Dec 10, 2026): what the passed trades would have made, over weeks
 
 - [new] Home, live Today card: "Passed, if taken" for the last 7 and 30 days, under the automatic line. Tap it for the split by the rule that did the passing: trade check cushion, likely line floor, later buy cushion, price fell since the read and the rest.
