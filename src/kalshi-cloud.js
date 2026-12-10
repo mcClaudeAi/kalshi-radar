@@ -534,6 +534,7 @@ async function volAt(c, strike, side) {
       for (const [name, url, pick] of [['adv', `https://api.coinbase.com/api/v3/brokerage/market/products/${pid}`, j => j?.price], ['spot', `https://api.coinbase.com/v2/prices/${pid}/spot`, j => j?.data?.amount], ['ticker', `https://api.exchange.coinbase.com/products/${pid}/ticker`, j => j?.price],
         ...(KRP[c] ? [['kraken', `https://api.kraken.com/0/public/Ticker?pair=${KRP[c]}`, j => { const k0 = j?.result && Object.values(j.result)[0]; return k0 ? (+k0.a?.[0] + +k0.b?.[0]) / 2 : null; }]] : []), ['bitstamp', `https://www.bitstamp.net/api/v2/ticker/${c.toLowerCase()}usd/`, j => j ? (+j.ask + +j.bid) / 2 : null]]) {
         try { const t = await fetch(url, { headers: CBH }); if (!t.ok) { console.log(`vol ${c}: ${name} ${t.status}`); continue; } const v = Number(pick(await t.json())); if (v > 0) { px = v; src = name; break; } } catch (e) { console.log(`vol ${c}: ${name} threw`); } } }
+    if (src === 'stale') console.log(`vol ${c}: STALE newest minute ${age}s old and no price source answered, so no likely line, trend, swing or dip for this check`);   // MC 2026-12-10 counted before deciding whether old minutes should stand in
     side = await side; if (side !== 'yes' && side !== 'no') return null;   // MC 2026-11-17 the trade check asks before it knows the side
     const out = volCalc(all, rows, px, strike, side, age, src); console.log(`vol ${c}: ok ${from} age ${age}s ${src} z ${out.z} z10 ${out.z10}`); return out;
   } catch (e) { console.log(`vol ${c}: error ${e.message}`); return null; }
@@ -1249,7 +1250,12 @@ export function createKalshi(state, env, keep) {
         if (kS) { r.kf = kOf(kS, r.avgN || r.ask).kf; r.win = hitsL.length; }
         const f = sid === 'rule' ? true : lab.filter({ px: r.avgN || r.ask, win: hitsL.length, same: hitsL.filter(h => h.side === r.side).length, z: r.vol?.z ?? null, z2: r.vol?.z2 ?? null, z10: r.vol?.z10 ?? null, tl: r.vol?.tl ?? null, lk: r.vol?.lk ?? null, sw: r.vol?.sw ?? null, dp: r.vol?.dp ?? null, r2: r.vol?.r2 ?? null, kf: r.kf ?? null, pl: r.lp ?? null });
         if (f === true) { try { await onRule(r, lab, sends, missed); } catch (e) { fail('order error: ' + e.message); } }
-        else skipLive(r, `${lab.name}: ${labWhy(sid, { px: r.avgN || r.ask, win: hitsL.length, same: hitsL.filter(h => h.side === r.side).length, z: r.vol?.z ?? null, z2: r.vol?.z2 ?? null, z10: r.vol?.z10 ?? null, sw: r.vol?.sw ?? null, dp: r.vol?.dp ?? null, r2: r.vol?.r2 ?? null, kf: r.kf ?? null, pl: r.lp ?? null }, cfgL) || 'it did not pass this playbook\'s checks'}`);
+        // MC 2026-12-10 Mitchell woke to no trades overnight and 33 live passes reading "there was no likely-line reading for this
+        // coin yet". Every one of them had a reading (0.34% to 0.73% clear on the trade's own flags). The check two lines up is
+        // given lk; this list for the wording was not, so labWhy saw none and blamed a missing reading for trades that were passed
+        // for a likely line under the floor, or for a deep dip. The passes were right, the words were wrong. tl and lk added.
+        // I first took the wording at its word and put it down to quiet coins with late Coinbase minutes; that was not it.
+        else skipLive(r, `${lab.name}: ${labWhy(sid, { px: r.avgN || r.ask, win: hitsL.length, same: hitsL.filter(h => h.side === r.side).length, z: r.vol?.z ?? null, z2: r.vol?.z2 ?? null, z10: r.vol?.z10 ?? null, tl: r.vol?.tl ?? null, lk: r.vol?.lk ?? null, sw: r.vol?.sw ?? null, dp: r.vol?.dp ?? null, r2: r.vol?.r2 ?? null, kf: r.kf ?? null, pl: r.lp ?? null }, cfgL) || 'it did not pass this playbook\'s checks'}`);
       }
     }
     if (!c.autoPause && (hitsL.length || (seen.length && books.ownCoins()?.length !== 0))) {

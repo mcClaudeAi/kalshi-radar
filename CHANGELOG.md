@@ -2,6 +2,10 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.200 (Dec 10, 2026): the right reason on a passed live trade
+
+- [fixed] Live trades passed at the trade check said "there was no likely-line reading for this coin yet" when there was one. They now give the real reason, such as the likely line landing under your floor or a dip that went too deep. Which trades are taken has not changed.
+
 ## 1.3.199 (Dec 9, 2026): a Labs line for the likely line check
 
 - [new] Labs: "Claude's pick, later watched, likely line 0.6% clear", next to the "no likely line check" line, so the chart shows the playbook with the check and without it by name. Shown while the paper likely line floor is on.
