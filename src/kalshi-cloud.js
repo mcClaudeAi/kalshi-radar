@@ -429,6 +429,22 @@ const fee = (p, n) => Math.ceil(0.07 * n * p * (1 - p) * 100 - 1e-9) / 100;
 // alone, the learning code reads it as how the market finished.
 export const _labs = { labDefs, labWhy };   // for the rule tests
 export const wonL = x => x.result === 'sold' ? x.pnl > 0 : !!x.won;
+// MC 2026-12-10 Mitchell, on a morning the passed trades read 99 won, 1 lost, +$418 if taken: "seems like passed has been doing
+// better". One day cannot say: the day before the same line read -$164. Today's card only ever showed today, so a calm morning
+// made every rule look wrong and a rough one made them all look right. passHist adds the same sum over the last 7 and 30 days
+// for an account, split by which rule did the passing, so each rule can be judged on weeks. The rule is read off the pass's own
+// wording (passCat). Passes worded "no likely-line reading" before 1.3.200 were mislabelled, so those go by the trade's saved
+// readings: a dip past 2, a path at 0.7 or straighter, otherwise the likely line. Worked out at most every 10 minutes an account.
+export const passCat = (x, v) => { const s = String(x.skipped || ''); v = x.fl || v || {};
+  if (/^the price fell/.test(s)) return 'drop'; if (/^later buy passed: cushion/.test(s)) return 'lateZ'; if (/^later buy passed/.test(s)) return 'lateM';
+  if (/release blackout/.test(s)) return 'news'; if (/Full Signal/.test(s)) return 'fs';
+  if (/no likely-line reading/.test(s)) return v.dp != null && v.dp <= -2 ? 'dip' : v.r2 != null && v.r2 >= 0.7 ? 'path' : 'lk';
+  if (/likely line/.test(s)) return 'lk'; if (/usual moves from its target/.test(s)) return 'z'; if (/wrong side of its target in the last 30/.test(s)) return 'dip';
+  if (/only buys under/.test(s)) return 'px'; if (/straight/.test(s)) return 'path'; return 'other'; };
+export const passHist = (rows, size, resOf, volOf, now = Date.now()) => { const out = {}, P = rows.filter(x => x.skipped && x.strat && !(x.fill > 0) && x.at > now - 30 * 864e5);
+  for (const [k, days] of [['d7', 7], ['d30', 30]]) { const g = {}, all = []; for (const x of P) { if (x.at <= now - days * 864e5) continue; const r = resOf(x.tk) || x.mr; if (r !== 'yes' && r !== 'no') continue; const z = [x.paperPx, r === x.side]; all.push(z); (g[passCat(x, volOf?.(x.tk))] ||= []).push(z); }
+    const S = A => [A.filter(z => z[1]).length, A.filter(z => !z[1]).length, passNet(A, size) ?? 0]; out[k] = { t: S(all), by: Object.fromEntries(Object.entries(g).map(([c, A]) => [c, S(A)])) }; }
+  return out; };
 const passNet = (rows, size) => { let net = 0, n = 0; for (const [px, won] of rows) { if (!(px > 0 && px < 1) || !(size > 0)) continue; const c = Math.floor(size / px); if (c < 1) continue; net += (won ? c * (1 - px) : -c * px) - fee(px, c); n++; } return n ? +net.toFixed(2) : null; };
 // MC 2026-11-25 Mitchell asked for paper to buy as four accounts at once, $50 each, the way live does (Main and three
 // subaccounts send the same order in the same second, and the later ones pay more). paperAccts (1 to 10, 1 unless changed)
@@ -758,7 +774,7 @@ export function createKalshi(state, env, keep) {
   async function kreq(method, p, body) { for (let a = 0; a < 4; a++) { const r = await kreq1(method, p, body); if (r?.status !== 429 || a === 3) return r; await sleep(700 * (a + 1)); } }
   const errOf = r => r?.j?.error?.message || r?.j?.message || r?.j?.error || r?.t || 'no answer';
   // MC 2026-11-11 live books on subaccounts (books.js): each with its own locked key, made and funded with the main key
-  const books = createBooks({ newsWhy, dropWhy, askNow: (tk, side) => askNow(tk, side), mainCfg: () => cfgL, allWhy: () => allWhy(), pendOf: (rows, pay, h, b) => pendOf(rows, pay, h, b), paidAlready: (h, b, c, k) => paidAlready(h, b, c, k), state, env, say, HOSTS, API, XI, coin, etDay, etHour, pauseOn, pauseText, fee, passNet, stratAt, stratSince, mainReq: (m, p, b) => kreq(m, p, b), mainKeys: () => hasKeys(), mainShards: async () => { st.balAt = 0; const b = await balance(true); return b == null ? null : st.shard; }, orderLimit, fillMerge, resOf: tk => { const r = rec.get(tk)?.result; return r === 'yes' || r === 'no' ? r : null; }, strikeOf: tk => rec.get(tk)?.strike ?? rec4?.get(tk)?.strike ?? null, flOf: tk => { try { return flTk(tk); } catch { return null; } }, labName: id => labDefs(cfgP).find(l => l.id === id)?.name || id });
+  const books = createBooks({ newsWhy, dropWhy, askNow: (tk, side) => askNow(tk, side), mainCfg: () => cfgL, allWhy: () => allWhy(), pendOf: (rows, pay, h, b) => pendOf(rows, pay, h, b), paidAlready: (h, b, c, k) => paidAlready(h, b, c, k), state, env, say, HOSTS, API, XI, coin, etDay, etHour, pauseOn, pauseText, fee, passNet, passHist, volOf: tk => rec.get(tk)?.vol, stratAt, stratSince, mainReq: (m, p, b) => kreq(m, p, b), mainKeys: () => hasKeys(), mainShards: async () => { st.balAt = 0; const b = await balance(true); return b == null ? null : st.shard; }, orderLimit, fillMerge, resOf: tk => { const r = rec.get(tk)?.result; return r === 'yes' || r === 'no' ? r : null; }, strikeOf: tk => rec.get(tk)?.strike ?? rec4?.get(tk)?.strike ?? null, flOf: tk => { try { return flTk(tk); } catch { return null; } }, labName: id => labDefs(cfgP).find(l => l.id === id)?.name || id });
   const fail = m => { st.lastErr = m; st.errAt = Date.now(); say('LIVE ' + m); };
   const vq = [];   // vault notices waiting for the next push
   const vault = createVault({ kv, say, XI, etDay, etHour, fail, mainReq: (m, p, b) => kreq(m, p, b), mainKeys: () => hasKeys(),
@@ -775,6 +791,7 @@ export function createKalshi(state, env, keep) {
   }
 
   // ---------- live account ----------
+  let phC = null; const passH = () => { const now = Date.now(); if (!phC || now - phC.at > 600000) phC = { at: now, v: passHist([...L.values()], ctl().sizeUsd, tk => rec.get(tk)?.result, tk => rec.get(tk)?.vol, now) }; return phC.v; };   // passHist above
   const todayL = () => { const d = etDay(Date.now()); return [...L.values()].filter(x => etDay(x.at) === d); };
   const realized = l => l.reduce((a, x) => a + (x.pnl ?? 0), 0);
   // MC 2026-12-02 request 17 (Steven): "give me the ability to stop trading if I hit an overall target across all accounts,
@@ -1150,7 +1167,7 @@ export function createKalshi(state, env, keep) {
         // a Full Signal pick bought before the trade check (over 10 minutes left), mpl one bought after; both are inside late.
         mpe: (h => ({ n: h.length, won: h.filter(wonL).length, net: +realized(h).toFixed(2) }))(done.filter(x => !x.hand && x.strat === 'mp' && x.close - x.at > 600000)), mpl: (h => ({ n: h.length, won: h.filter(wonL).length, net: +realized(h).toFixed(2) }))(done.filter(x => !x.hand && x.strat === 'mp' && !(x.close - x.at > 600000))),
         late: (h => ({ n: h.length, won: h.filter(wonL).length, net: +realized(h).toFixed(2) }))(done.filter(x => !x.hand && x.late)),   // MC 2026-11-20 the automatic part split into trade-check buys and later buys, for Today   // MC 2026-11-18 the part of today that was bought by hand, so the page can show the two records apart
-        ...(() => { const ps = todayL().filter(x => x.skipped && x.strat && !(x.fill > 0)), rs = ps.map(x => [x, rec.get(x.tk)?.result]).filter(z => z[1] === 'yes' || z[1] === 'no'); return { passed: ps.length, pWon: rs.filter(z => z[1] === z[0].side).length, pLost: rs.filter(z => z[1] !== z[0].side).length, pNet: passNet(rs.map(z => [z[0].paperPx, z[1] === z[0].side]), ctl().sizeUsd) }; })() }, bench: [...coldSet(Date.now(), cfgL)], cfg: cfgL, where: 'cloud',
+        ...(() => { const ps = todayL().filter(x => x.skipped && x.strat && !(x.fill > 0)), rs = ps.map(x => [x, rec.get(x.tk)?.result]).filter(z => z[1] === 'yes' || z[1] === 'no'); return { passed: ps.length, pWon: rs.filter(z => z[1] === z[0].side).length, pLost: rs.filter(z => z[1] !== z[0].side).length, pNet: passNet(rs.map(z => [z[0].paperPx, z[1] === z[0].side]), ctl().sizeUsd), ph: passH() }; })() }, bench: [...coldSet(Date.now(), cfgL)], cfg: cfgL, where: 'cloud',
       total: { n: all.filter(x => x.result && x.fill > 0).length, won: all.filter(x => wonL(x) && x.fill > 0).length, net: +realized(all.filter(x => x.fill > 0)).toFixed(2) },
       open: all.filter(x => x.fill > 0 && !x.result).map(x => ({ tk: x.tk, coin: x.coin, side: x.side, fill: x.fill, px: x.px, cost: x.cost, paperPx: x.paperPx, close: x.close, at: x.at })),
       lock: lockView(cfgL, dayRunL()),

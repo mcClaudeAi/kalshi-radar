@@ -2,6 +2,11 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.201 (Dec 10, 2026): what the passed trades would have made, over weeks
+
+- [new] Home, live Today card: "Passed, if taken" for the last 7 and 30 days, under the automatic line. Tap it for the split by the rule that did the passing: trade check cushion, likely line floor, later buy cushion, price fell since the read and the rest.
+- [new] A minus is money the rule saved, a plus is money it left on the table, so each rule can be judged on weeks and not on one morning.
+
 ## 1.3.200 (Dec 10, 2026): the right reason on a passed live trade
 
 - [fixed] Live trades passed at the trade check said "there was no likely-line reading for this coin yet" when there was one. They now give the real reason, such as the likely line landing under your floor or a dip that went too deep. Which trades are taken has not changed.

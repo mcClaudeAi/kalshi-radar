@@ -197,6 +197,8 @@ export function createBooks(D) {
   }
   async function breq(b, m, p, body) { for (let a = 0; a < 4; a++) { const r = await breq1(b, m, p, body); if (r?.status !== 429 || a === 3) return r; await new Promise(z => setTimeout(z, 700 * (a + 1))); } }
 
+  // the 7 and 30 day sums of what the passed trades would have made, by rule (kalshi-cloud.js passHist), kept 10 minutes an account
+  const phC = {}, passH = b => { if (!D.passHist || !D.resOf) return null; const now = Date.now(), k = phC[b.id]; if (!k || now - k.at > 600000) phC[b.id] = { at: now, v: D.passHist([...(L[b.id]?.values() || [])], b.size, D.resOf, D.volOf, now) }; return phC[b.id].v; };
   const today = b => { const d = D.etDay(Date.now()); return [...L[b.id].values()].filter(x => D.etDay(x.at) === d); };
   const realized = l => l.reduce((a, x) => a + (x.pnl ?? 0), 0);
   async function balance(b, force) {
@@ -577,7 +579,7 @@ export function createBooks(D) {
           hand: (h => ({ n: h.length, won: h.filter(wonL).length, net: +realized(h).toFixed(2) }))(done.filter(x => x.hand)),
           mpe: (h => ({ n: h.length, won: h.filter(wonL).length, net: +realized(h).toFixed(2) }))(done.filter(x => !x.hand && x.strat === 'mp' && x.close - x.at > 600000)), mpl: (h => ({ n: h.length, won: h.filter(wonL).length, net: +realized(h).toFixed(2) }))(done.filter(x => !x.hand && x.strat === 'mp' && !(x.close - x.at > 600000))),
           late: (h => ({ n: h.length, won: h.filter(wonL).length, net: +realized(h).toFixed(2) }))(done.filter(x => !x.hand && x.late)),
-          ...(() => { const ps = today(b).filter(x => x.skipped && x.strat && !(x.fill > 0)), rs = ps.map(x => [x, D.resOf ? D.resOf(x.tk) : null]).filter(z => z[1]); return { passed: ps.length, pWon: rs.filter(z => z[1] === z[0].side).length, pLost: rs.filter(z => z[1] !== z[0].side).length, pNet: D.passNet ? D.passNet(rs.map(z => [z[0].paperPx, z[1] === z[0].side]), b.size) : null }; })() },
+          ...(() => { const ps = today(b).filter(x => x.skipped && x.strat && !(x.fill > 0)), rs = ps.map(x => [x, D.resOf ? D.resOf(x.tk) : null]).filter(z => z[1]); return { passed: ps.length, pWon: rs.filter(z => z[1] === z[0].side).length, pLost: rs.filter(z => z[1] !== z[0].side).length, pNet: D.passNet ? D.passNet(rs.map(z => [z[0].paperPx, z[1] === z[0].side]), b.size) : null, ph: passH(b) }; })() },
         lock: lockView(cfgOf(b, D.mainCfg?.() || {}), dayRun(today(b), b)),
         total: { n: all.filter(x => x.result && x.fill > 0).length, won: all.filter(x => wonL(x) && x.fill > 0).length, net: +realized(all.filter(x => x.fill > 0)).toFixed(2) },
         open: all.filter(x => x.fill > 0 && !x.result).map(x => ({ tk: x.tk, coin: x.coin, side: x.side, fill: x.fill, px: x.px, cost: x.cost, close: x.close, strat: x.strat || null, late: x.late || null, hand: x.hand ? 1 : 0 })),
