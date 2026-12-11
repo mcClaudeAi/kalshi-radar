@@ -4083,7 +4083,7 @@ async function kxPoll(){if(!KX.on)return;const fv=ST.fv,j=await getJ(fv?'/api/fr
 // live position (Main's or a subaccount's) the board does not already list is added from the scanner's row for that market.
 function kxOpen(){const L=KX.live;if(!L)return[];const now=Date.now(),A=(L.open||[]).filter(o=>o.close>now-300000).map(o=>o.open?o:{...o,open:o.close-15*60000});
   if(KXSEG.home==='live'){const lv=kxLv(),have=new Set(A.map(o=>o.tk)),add=(x)=>{if(!x||have.has(x.tk)||!(x.fill>0)||x.result||!(x.close>now-300000))return;const sc=(L.scan||[]).find(z=>z.tk===x.tk);if(!sc)return;have.add(x.tk);
-      A.push({tk:x.tk,coin:x.coin||sc.coin,side:x.side,px:x.px,ask:x.ask??x.px,n:x.fill,cost:x.cost??x.fill*x.px,at:x.at,close:sc.close,open:sc.open||sc.close-15*60000,strike:sc.strike,title:sc.title,yb:sc.yb,ya:sc.ya,last:sc.last,path:[],hand:1})};
+      A.push({tk:x.tk,coin:x.coin||sc.coin,side:x.side,px:x.px,ask:x.ask??x.px,n:x.fill,cost:x.cost??x.fill*x.px,at:x.at,close:sc.close,open:sc.open||sc.close-15*60000,strike:sc.strike,title:sc.title,yb:sc.yb,ya:sc.ya,last:sc.last,path:[],hand:1,fl:x.fl||null,late:x.late?1:0})};
     for(const x of lv?.recent||[])add(x);for(const b of lv?.books||[])for(const x of b.recent||[])add(x)}
   return A}
 function kxHdr(){const e=$('#kxfeeds');if(!e)return;const age=KX.liveAt?(Date.now()-KX.liveAt)/1000:Infinity,tr=KX.live?.at?(Date.now()-KX.live.at)/1000:Infinity;
@@ -4372,7 +4372,11 @@ function kxBoard(){return kxHold(kxBoard0)}
 // That sentence was from before the readings had chips, and its v2 and 10-minute figures are not what the playbook decides on
 // any more. The card now shows the same chips as Trades' "At the buy" row (check edge, last window, cushion, swing, path,
 // likely line, coins, minutes left), from the trade's saved flags. A trade with no flags saved keeps a short line with its cushion.
-function kxAtChk(o){if(o.z==null&&!o.fl)return '';const lab=o.late?'When it was bought':'At the trade check',fl=o.fl||{z:o.z,dp:o.dp??null,r2:o.r2??null,lk:o.lk??null,pv:null,spr:null,ask:o.ask??o.px??null,left:o.left??null,same:o.same??null,n:o.win??null},h=kxFlChips(fl,o.side),left=fl.left??o.left;
+// buy on the card". A card for a trade paper did not take is built from the live order, which carried no readings, so the row
+// was left off. The live order's own flags (fl, kept at the buy) are now used: from the card's row, else looked up by market
+// across the accounts' recent orders. Live rows count as "When it was bought" when they were later buys.
+function kxLiveFl(tk){const lv=kxLv();for(const x of lv?.recent||[])if(x.tk===tk&&x.fl&&x.fill>0)return x;for(const b of lv?.books||[])for(const x of b.recent||[])if(x.tk===tk&&x.fl&&x.fill>0)return x;return null}
+function kxAtChk(o){if(!o.fl){const x=kxLiveFl(o.tk);if(x)o={...o,fl:x.fl,late:o.late||(x.late?1:0)}}if(o.z==null&&!o.fl)return '';const lab=o.late?'When it was bought':'At the trade check',fl=o.fl||{z:o.z,dp:o.dp??null,r2:o.r2??null,lk:o.lk??null,pv:null,spr:null,ask:o.ask??o.px??null,left:o.left??null,same:o.same??null,n:o.win??null},h=kxFlChips(fl,o.side),left=fl.left??o.left;
   return h?`<div class="kx-atchk kx-atc"><small>${lab}</small><div class="kx-sbr kx-flr">${h}${left!=null?`<span class="kx-rd"><i>Left</i><b>${Number(left).toFixed(1)}</b> min</span>`:''}</div></div>`:o.z!=null?`<div class="kx-atchk">${lab}: cushion <b>${Number(o.z).toFixed(2)} moves</b> at ${kxC(o.px)} paid</div>`:''}
 function kxBoard0(){const el=$('#kxboard');if(!el){if($('#kxscan')){kxScan();kxFrame(true)}return}el.classList.toggle('hidep',!!KX.hideP);const L=KX.live,K=ST.D?.kalshi||{},c=K.cfg||{};const now=Date.now();
   const open=kxOpen().map((o,i)=>({o,i,r:kxRank(o)})).sort((a,b)=>a.r-b.r||a.i-b.i).map(x=>(x.o._r=x.r,x.o)),nOut=open.filter(o=>o._r===2).length,first2=open.findIndex(o=>o._r===2);
@@ -7001,7 +7005,7 @@ function kxAutoUpd(){let repo='';try{repo=localStorage.getItem('kr-repo')||''}ca
     try{localStorage.setItem('kr-repo',r)}catch{}window.open(`https://github.com/${r}/new/main?filename=${encodeURIComponent('.github/workflows/update.yml')}&value=${encodeURIComponent(KR_WF)}`,'_blank','noopener');closeModal()}}
 // MC 2026-11-08 version and update check. Each copy updates itself once a day from the stable branch (GitHub Action in the repo);
 // this only tells the owner whether a newer release is out and when it will arrive.
-const KR_VERSION='1.3.203',KR_DATE='Dec 11, 2026';
+const KR_VERSION='1.3.204',KR_DATE='Dec 11, 2026';
 async function kxVerCheck(){const e=$('#kxver');if(!e)return;try{const r=await fetch('https://raw.githubusercontent.com/mcClaudeAi/kalshi-radar/stable/VERSION',{cache:'no-store'});if(!r.ok)return;const v=(await r.text()).trim();
   const cmp=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)-(y[i]||0)}return 0};
   e.innerHTML=cmp(v,KR_VERSION)>0?`<span class="warn">Version ${esc(v)} is out.</span> It installs on its own within the hour. <a href="#" onclick="kxUpdNow();return false">Update now</a>`:`released ${KR_DATE} · up to date`}catch{}}

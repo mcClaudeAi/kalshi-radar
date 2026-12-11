@@ -2,6 +2,10 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.204 (Dec 11, 2026): readings on live-only trade cards
+
+- [fixed] Live board: a trade the live accounts took and paper did not, such as a later buy, showed no readings on its card. It now shows the same chips as every other open trade, from the readings kept when it was bought.
+
 ## 1.3.203 (Dec 11, 2026): pass a lead that is all new
 
 - [new] Settings, next to the trade check's likely line: "Trade check: pass a lead that is all new". With it on, Claude's pick passes a coin at the trade check when 20 minutes earlier it sat on the other side of its target, so the whole lead is a few minutes old. Off until you switch it on, each account its own, paper and live.
