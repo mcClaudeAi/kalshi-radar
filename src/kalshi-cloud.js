@@ -103,7 +103,7 @@ export const newsWhy = (close, cfg) => { const e = cfg && cfg.mpNews !== 0 ? new
 // day went -$302, -$220, -$207, -$143. The 10-second look was checked as the cause and is not it: up to 7 PM on Nov 23 live
 // won 90.9% of 44 markets against 92.3% of 52 for a once-a-minute rule, and the 23 buys only the 10-second look saw won 22.
 const MPE = 2;
-const LIVE_KEYS = ['hol', 'slipC', 'dropC', 'capPb', 'retryFill', 'lateBuy', 'mpBuy', 'mpPreZ', 'mpNoPre', 'mpNews', 'mpCap', 'mpEdge', 'mpZ', 'mpDp', 'mpLk', 'mpMin', 'mpMax', 'mpEnd', 'mpAfter', 'lateZ', 'chkZ', 'chkLk', 'lateCrowd', 'lateM', 'trendExit', 'trendKeep', 'minAsk', 'maxAsk', 'winCap', 'coldDays', 'coins', 'skipHours', 'skipDays', 'dailyWinUsd', 'giveBackPct', 'giveBackMin', 'bankDdPct', 'lockAt', 'lockKeep', 'lockAt2', 'lockKeep2', 'lockAt3', 'lockKeep3', 'lockOff', 'lossTaper', 'skipSlots', 'mixSame', 'mixSameMax', 'mixMaxPx', 'mixVol', 'mixSize', 'mixPct', 'ratchetAdd', 'ratchetEvery'];
+const LIVE_KEYS = ['hol', 'slipC', 'dropC', 'capPb', 'retryFill', 'lateBuy', 'mpBuy', 'mpPreZ', 'mpNoPre', 'mpNews', 'mpCap', 'mpEdge', 'mpZ', 'mpDp', 'mpLk', 'mpMin', 'mpMax', 'mpEnd', 'mpAfter', 'lateZ', 'chkZ', 'chkLk', 'chkSw', 'lateCrowd', 'lateM', 'trendExit', 'trendKeep', 'minAsk', 'maxAsk', 'winCap', 'coldDays', 'coins', 'skipHours', 'skipDays', 'dailyWinUsd', 'giveBackPct', 'giveBackMin', 'bankDdPct', 'lockAt', 'lockKeep', 'lockAt2', 'lockKeep2', 'lockAt3', 'lockKeep3', 'lockOff', 'lossTaper', 'skipSlots', 'mixSame', 'mixSameMax', 'mixMaxPx', 'mixVol', 'mixSize', 'mixPct', 'ratchetAdd', 'ratchetEvery'];
 // MC 2026-12-02 the live size stopped at $50 a trade since the first live day. Asked to lift it, for this tracker and the edition
 // (request 15 asked the same): the most a trade can be set to is now $500, the same as paper. Nobody's saved size moves, and a
 // sizing playbook still never goes above the saved size. Not checked yet: how much of a coin's book sits at the best price,
@@ -141,6 +141,7 @@ function labWhy(id, t, K = {}) {
   const cz0 = Math.max(1, Number(K?.chkZ) || 1), bar = id === 'mv15' || id === 'mvai' ? 1.5 : id === 'cph' ? Math.max(HC_Z, cz0) : ['cpk', 'cpl', 'cpn', 'cpe'].includes(id) ? cz0 : id === 'mix' ? null : 1;
   if (bar != null && t.z < bar) return far(t.z, bar);
   { const lkB = Math.max(0, Number(K?.chkLk) || 0); if (lkB > 0 && ['cpk', 'cpl', 'cpn', 'cpe', 'cph'].includes(id) && !t.x) { if (t.lk == null) return 'there was no likely-line reading for this coin yet, and your trade check wants one'; if (t.lk < lkB / 100 - 1e-12) return `its likely line lands ${(t.lk * 100).toFixed(2)}% ${t.lk < 0 ? 'on the wrong side of' : 'clear of'} the target and your trade check wants at least ${lkB}% clear`; } }
+  if (+K?.chkSw && ['cpk', 'cpl', 'cpn', 'cpe', 'cph'].includes(id) && !t.x && t.sw != null && t.sw > 1 && !(Math.max(0, Number(K?.chkLk) || 0) > 0 && (t.lk == null || t.lk < Number(K.chkLk) / 100 - 1e-12))) return 'its whole lead is new: 20 minutes earlier it was on the other side of its target, and your trade check passes those';   // chkSw, see labDefs
   if (id === 'mvl') return t.pl == null ? 'the learning model had no reading for this coin yet' : `the learning model gave it a ${pc(t.pl)} chance and the price needs ${pc(need(t.px))} to be worth it`;
   if (id === 'mvai' && t.same != null && t.same < 3) return `only ${t.same} coin${t.same === 1 ? ' was' : 's were'} leading this way at 90¢ or more and this playbook wants at least 3 moving together`;
   if (id === 'mvsw') return t.sw == null ? 'there was no chart reading for this coin yet, so it could not be checked' : 'its lead was mostly new: 20 minutes earlier it was on the other side of its target, and leads like that swung back more often in testing';
@@ -212,7 +213,7 @@ const leadWhy = (cfg, c, margin) => { const f = leadFloor(cfg, c); if (!(f > 0))
 // the setting as sent by the page: {COIN: percent}; blanks and zeros drop out, and nothing set at all is saved as null
 const leadParse = a => { if (!a || typeof a !== 'object' || Array.isArray(a)) return null; const o = {}; for (const c of COINS) { const v = Number(a[c]); if (a[c] == null || a[c] === '' || !isFinite(v) || !(v > 0)) continue; o[c] = Math.min(LEAD_MAX, Math.round(v * 100) / 100); } return Object.keys(o).length ? o : null; };
 const leadTxt = v => v ? Object.entries(v).map(([c, x]) => `${c} ${x}%`).join(', ') : 'off';
-const BOUNDS = { sizeUsd: [5, 500], dailyLossUsd: [25, 2000], minAsk: [0.85, 0.98], maxAsk: [0.86, 0.99], coldDays: [0, 90], startUsd: [100, 1000000], mixSame: [1, 9], mixSameMax: [1, 9], mixMaxPx: [0.91, 1], mixVol: [0, 1], mixPct: [1, 10], giveBackPct: [0, 90], giveBackMin: [5, 1000], dailyWinUsd: [0, 5000], bankDdPct: [0, 50], ratchetAdd: [1, 100], ratchetEvery: [25, 5000], lockOff: [0, 1], lockAt: [0, 5000], lockKeep: [0, 90], lockAt2: [0, 5000], lockKeep2: [0, 90], lockAt3: [0, 5000], lockKeep3: [0, 90], lossTaper: [0, 1], trendExit: [0, 1], trendKeep: [5, 95], winCap: [1, 9], slipC: [0, 3], dropC: [0, 10], capPb: [0, 1], retryFill: [0, 1], lateBuy: [0, 1], mpBuy: [0, 1], mpPreZ: [1, 3], mpNoPre: [0, 1], mpNews: [0, 1], mpCap: [1, 9], mpEdge: [1, 5], mpEnd: [2, 8], mpAfter: [5, 10], lateZ: [1, 3], chkZ: [1, 3], chkLk: [0, 2], labAccts: [1, 4], lateCrowd: [0, 1], lateM: [0, 0.3], fsPaper: [0, 1], bcPaper: [0, 1], paperAccts: [1, 10], hol: [0, 1], mpZ: [1.3, 3], mpDp: [0, 6], mpLk: [0, 2], mpMin: [0.85, 0.94], mpMax: [0.9, 0.965] };
+const BOUNDS = { sizeUsd: [5, 500], dailyLossUsd: [25, 2000], minAsk: [0.85, 0.98], maxAsk: [0.86, 0.99], coldDays: [0, 90], startUsd: [100, 1000000], mixSame: [1, 9], mixSameMax: [1, 9], mixMaxPx: [0.91, 1], mixVol: [0, 1], mixPct: [1, 10], giveBackPct: [0, 90], giveBackMin: [5, 1000], dailyWinUsd: [0, 5000], bankDdPct: [0, 50], ratchetAdd: [1, 100], ratchetEvery: [25, 5000], lockOff: [0, 1], lockAt: [0, 5000], lockKeep: [0, 90], lockAt2: [0, 5000], lockKeep2: [0, 90], lockAt3: [0, 5000], lockKeep3: [0, 90], lossTaper: [0, 1], trendExit: [0, 1], trendKeep: [5, 95], winCap: [1, 9], slipC: [0, 3], dropC: [0, 10], capPb: [0, 1], retryFill: [0, 1], lateBuy: [0, 1], mpBuy: [0, 1], mpPreZ: [1, 3], mpNoPre: [0, 1], mpNews: [0, 1], mpCap: [1, 9], mpEdge: [1, 5], mpEnd: [2, 8], mpAfter: [5, 10], lateZ: [1, 3], chkZ: [1, 3], chkLk: [0, 2], labAccts: [1, 4], lateCrowd: [0, 1], chkSw: [0, 1], lateM: [0, 0.3], fsPaper: [0, 1], bcPaper: [0, 1], paperAccts: [1, 10], hol: [0, 1], mpZ: [1.3, 3], mpDp: [0, 6], mpLk: [0, 2], mpMin: [0.85, 0.94], mpMax: [0.9, 0.965] };
 // MC 2026-11-08 the lab definitions live here so the paper book and the live gate can run any of them as the active playbook.
 // filter(t) gets {px, win, z}: true take, false skip, null can't tell (no volatility reading). size(bank) only for sizing labs.
 function mixDesc(K) { const p = [], sz = K.mixSize || 'fixed';
@@ -236,7 +237,16 @@ function labDefs(K) {
   // trade-check buy by any Claude's pick playbook also needs the likely line to land that far clear of the target; 0.6 is what
   // the Labs line of that name uses. Later buys keep their own rules. No reading counts as a pass refused while it is on.
   // Off (0) by default: nine days of real trades leaned its way (7 of 9 losing markets were under 0.6%) and that is all.
-  const CLK = Math.max(0, Number(K?.chkLk) || 0) / 100, LK = t => CLK <= 0 || (t.lk != null && t.lk >= CLK - 1e-12);
+  // MC 2026-12-11 Mitchell lost a SOL trade-check buy on all six accounts (NO at 92.4c, cushion 1.4, likely line 0.86% clear) whose
+  // whole lead came from a drop in the minutes before the check and bounced straight back, and said yes to a rule for it.
+  // chkSw, each account's own, off unless switched on: a Claude's pick trade-check buy is passed when all of the lead is new
+  // (sw over 1: twenty minutes earlier the coin was on the other side of its target). His live trades Nov 3 to Dec 8 under
+  // today's rules: sw 1 or less, 201 trades won 97.5%; over 1, 97 trades won 92.8% and about broke even, 8 of the 12 losses,
+  // though the gap only showed in the second half of those weeks. It rides in LK so every Claude's pick filter that has the
+  // likely line check has this one too. No sw reading lets the trade through: a missing number is not a new lead. Later buys
+  // are untouched (the same split on later buys found nothing: 23 of 24 won). The Labs line cpsw is this rule on paper.
+  const CSW = !!(+K?.chkSw), SWOK = t => !CSW || t.sw == null || t.sw <= 1;
+  const CLK = Math.max(0, Number(K?.chkLk) || 0) / 100, LK = t => (CLK <= 0 || (t.lk != null && t.lk >= CLK - 1e-12)) && SWOK(t);
   return [
     { id: 'rule', name: 'The rule', desc: `Every 90¢+ leader at 10 minutes left, $${K.sizeUsd} a trade.`, color: '#4CC9F0', filter: () => true },
     { id: 'no95', name: 'Skip 95¢ and up', desc: 'Only buys between 90¢ and 94¢. Over 4 months the 95¢+ trades made nothing but still lost the full stake in bad windows.', color: '#F8961E', filter: t => t.px < 0.95 },
@@ -439,7 +449,7 @@ export const passCat = (x, v) => { const s = String(x.skipped || ''); v = x.fl |
   if (/^the price fell/.test(s)) return 'drop'; if (/^later buy passed: cushion/.test(s)) return 'lateZ'; if (/^later buy passed/.test(s)) return 'lateM';
   if (/release blackout/.test(s)) return 'news'; if (/Full Signal/.test(s)) return 'fs';
   if (/no likely-line reading/.test(s)) return v.dp != null && v.dp <= -2 ? 'dip' : v.r2 != null && v.r2 >= 0.7 ? 'path' : 'lk';
-  if (/likely line/.test(s)) return 'lk'; if (/usual moves from its target/.test(s)) return 'z'; if (/wrong side of its target in the last 30/.test(s)) return 'dip';
+  if (/whole lead is new/.test(s)) return 'sw'; if (/likely line/.test(s)) return 'lk'; if (/usual moves from its target/.test(s)) return 'z'; if (/wrong side of its target in the last 30/.test(s)) return 'dip';
   if (/only buys under/.test(s)) return 'px'; if (/straight/.test(s)) return 'path'; return 'other'; };
 export const passHist = (rows, size, resOf, volOf, now = Date.now()) => { const out = {}, P = rows.filter(x => x.skipped && x.strat && !(x.fill > 0) && x.at > now - 30 * 864e5);
   for (const [k, days] of [['d7', 7], ['d30', 30]]) { const g = {}, all = []; for (const x of P) { if (x.at <= now - days * 864e5) continue; const r = resOf(x.tk) || x.mr; if (r !== 'yes' && r !== 'no') continue; const z = [x.paperPx, r === x.side]; all.push(z); (g[passCat(x, volOf?.(x.tk))] ||= []).push(z); }

@@ -2,6 +2,12 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.203 (Dec 11, 2026): pass a lead that is all new
+
+- [new] Settings, next to the trade check's likely line: "Trade check: pass a lead that is all new". With it on, Claude's pick passes a coin at the trade check when 20 minutes earlier it sat on the other side of its target, so the whole lead is a few minutes old. Off until you switch it on, each account its own, paper and live.
+- [new] The pass shows its reason on the coin and has its own row, "Lead all new", in the passed-trades table on Home.
+- [improved] Later buys are not touched by it.
+
 ## 1.3.202 (Dec 10, 2026): the open trade's readings as chips
 
 - [improved] Live board, open trade card: the sentence under the prices ("1.50 moves past the target, win chance 94% (v2 92%); 10-min measure...") is now the same row of chips as Trades shows at the buy: check edge, last window, cushion, swing, path, likely line, coins and minutes left.
