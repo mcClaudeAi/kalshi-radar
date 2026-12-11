@@ -2,6 +2,10 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.209 (Dec 11, 2026): replay the paper record with today's rules
+
+- [new] Paper account box: "Replay with today's rules". When on, the whole paper record runs as if today's rules had always been on: today's playbook from the first trade, later buys held to today's later-buy settings, and Full Signal picks held to live's Full Signal limits. Off until you switch it on, and it can be switched back.
+
 ## 1.3.208 (Dec 11, 2026): paper accounts and trade size redraw the whole bank
 
 - [improved] Changing the number of paper accounts now redraws the whole paper bank from its first trade at the new number, the same way a change of trade size does. Before, it only applied from the next trade.
