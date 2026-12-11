@@ -471,6 +471,11 @@ const multiPx = (r, need, px) => { let p = null;
 // many contracts multiPx prices off the book and how many times the size and the dollar stops are booked. Ten $50 accounts is
 // about 540 contracts at 92c, more than the ten kept offers often hold, and past them multiPx charges 1c over the last offer
 // for the rest, so a big count on a thin coin books a worse price than a small one. That is the point of the number.
+// MC 2026-12-11 Mitchell, moving paper from 10 accounts to 6: "change accnt total doesn't re updated my paper bank". The count
+// applied from the moment it was saved and left every earlier trade at the old count, while a change of trade size redraws the
+// whole bank. The count now works like the size: a save replaces acLog with one entry from the start, so the paper bank, its
+// stops and its prices are worked out again at the new count for every trade. The log is still read the same way, so a record
+// saved before this keeps its steps until the count is next changed.
 const acctsAt = (log, ms) => { let n = 1; for (const e of log || []) { if (e.at <= ms) n = e.n; else break; } return Math.min(10, Math.max(1, Math.round(n) || 1)); };
 // a market's target and settled value are coin prices, not cents: read them as plain numbers
 const kNum = x => { if (x == null || x === '') return null; const v = Number(x); return isFinite(v) ? v : null; }, kStrike = m => m ? kNum(m.custom_strike?.floor_strike ?? m.floor_strike ?? m.cap_strike ?? m.functional_strike) : null;
@@ -2905,7 +2910,7 @@ export function createKalshi(state, env, keep) {
       if (!ch.length) return { ok: false, msg: a.leadMin !== undefined && (!isL || LIVE_KEYS.includes('leadMin')) ? `Nothing changed: the least lead is already ${leadTxt(leadParse(cur.leadMin))}.` : 'Nothing changed.' };
       const lockCh = isL && LOCK_KEYS.some(k => k in out);
       if (bk) { await books.setCfg(bk.id, pickL({ ...cur, ...out }), ch.join(', '), lockCh ? cur : null); viewDirty = true; await publish(true); return { ok: true, msg: `${bk.name} now has its own live rules: ${ch.join(', ')}.` }; }
-      if (!isL) { if (out.fsPaper === 1) out.fsPaperAt = Date.now(); if (out.bcPaper === 1) out.bcPaperAt = Date.now(); if (out.paperAccts != null) out.acLog = [...(cur.acLog || []), { at: Date.now(), n: out.paperAccts }].slice(-40); }   // the paper book takes these picks from the moment they are switched on, never from before
+      if (!isL) { if (out.fsPaper === 1) out.fsPaperAt = Date.now(); if (out.bcPaper === 1) out.bcPaperAt = Date.now(); if (out.paperAccts != null) out.acLog = [{ at: 0, n: out.paperAccts }]; }   // MC 2026-12-11 the whole record, see acctsAt   // the paper book takes these picks from the moment they are switched on, never from before
       if (isL) { if (lockCh) { if (!lockLevel(cfgL, dayRunL().pk)?.on) out.lockFrom = Date.now(); await books.lockMark(cfgL); } cfgL = { ...cfgL, ...out }; await kv.put('kcfgL', cfgL); say(`LIVE settings: ${ch.join(', ')}`); } else { cfgP = { ...cfgP, ...out }; await kv.put('kcfg', cfgP); }
       viewDirty = true; await publish(true);
       return { ok: true, msg: `${isL ? 'Live' : 'Paper'} settings saved: ${ch.join(', ')}.` };

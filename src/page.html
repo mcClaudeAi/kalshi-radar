@@ -5897,12 +5897,18 @@ function kxHolFld(c,dis){const td=new Date().toLocaleDateString('en-CA',ET),nx=K
   return `<div class="fld"><label for="kxs-hol">Sit out US holidays</label><div class="kx-in"><select id="kxs-hol" ${dis}><option value="0" ${on?'':'selected'}>Off: trade holidays</option><option value="1" ${on?'selected':''}>On: sit out</option></select></div><div class="hint">No buys of any kind on a US holiday, midnight to midnight Eastern: the trade check, later buys and Full Signal picks all pass. Positions already open still settle. Each account has its own switch.</div>${nx.length?`<div class="kx-holl"><small>Next</small>${nx.map(h=>`<div class="${h[0]===td?'now':''}"><b>${fm(h[0])}</b><span>${esc(h[1])}${h[0]===td?' · today':''}</span></div>`).join('')}</div>`:''}</div>`}
 function kxPapA(c){return Math.min(10,Math.max(1,Math.round(c?.paperAccts||1)))}
 function kxPapC(c){const A=kxPapA(c);if(A<2)return c;const o={...c};for(const k of ['dailyLossUsd','dailyWinUsd','giveBackMin','lockAt','lockAt2','lockAt3'])if(o[k]>0)o[k]=o[k]*A;return o}
+// MC 2026-12-11 the same message: "i want to be able to change 50 a trade to 60 or another number on here". The dialog takes the
+// trade size too, and both now redraw the whole paper bank (kalshi-cloud.js acctsAt), so the wording says so.
 function kxAcctOpen(){const c=ST.D?.kalshi?.cfg||{},A=kxPapA(c),sz=c.sizeUsd??50,lk=!ST.me.control&&!kxPaperFree();
-  modal(`<h2>Paper accounts</h2><p>Paper can buy as up to ten accounts at once, the way live does with Main and its subaccounts. Each account buys $${n0(sz)} of the same coin in the same second, so the later ones pay a little more: every trade is priced off the order book for all of them together. The stops are each account's, so with four accounts a $100 daily stop is $400 across them.</p>
-   <div class="kx-acp">${[1,2,3,4,5,6,7,8,9,10].map(n=>`<button type="button" class="${n===A?'on':''}" ${lk?'disabled':''} onclick="kxAcctSet(${n})"><b>${n}</b><small>${n===1?'account':'accounts'}</small><em>$${n0(sz*n)}<i style="font-style:normal"> a trade</i></em></button>`).join('')}</div>
-   <p class="kx-bcn">It applies from the next trade. Trades already booked stay as they were. To change the $${n0(sz)}, use Trade size in Paper settings.</p>
+  modal(`<h2>Paper accounts</h2><p>Paper can buy as up to ten accounts at once, the way live does with Main and its subaccounts. Each account buys the trade size of the same coin in the same second, so the later ones pay a little more: every trade is priced off the order book for all of them together. The stops are each account's, so with four accounts a $100 daily stop is $400 across them.</p>
+   <div class="fld"><label for="kx-acsz">Trade size per account ($)</label><div class="kx-in" style="display:flex;gap:8px"><input id="kx-acsz" type="number" inputmode="decimal" min="5" max="500" step="1" value="${n0(sz)}" ${lk?'disabled':''} oninput="kxAcctPrev()" style="flex:1"><button type="button" class="btn sm" ${lk?'disabled':''} onclick="kxAcctSize()">Save size</button></div><div class="hint">$5 to $500 a trade, for each account.</div></div>
+   <div class="kx-acp" id="kx-acp">${kxAcctBtns(A,sz,lk)}</div>
+   <p class="kx-bcn">Either change redraws the whole paper bank from its first trade, at the new size and number of accounts.</p>
    <div class="acts"><button class="btn ghost" onclick="closeModal()">Close</button></div>`)}
-async function kxAcctSet(n){closeModal();await cmd('kalshiSet',{paperAccts:n},`Paper accounts: ${n}`)}
+function kxAcctBtns(A,sz,lk){return [1,2,3,4,5,6,7,8,9,10].map(n=>`<button type="button" class="${n===A?'on':''}" ${lk?'disabled':''} onclick="kxAcctSet(${n})"><b>${n}</b><small>${n===1?'account':'accounts'}</small><em>$${n0(sz*n)}<i style="font-style:normal"> a trade</i></em></button>`).join('')}
+function kxAcctPrev(){const c=ST.D?.kalshi?.cfg||{},v=+$('#kx-acsz')?.value,e=$('#kx-acp');if(e&&v>=5&&v<=500)e.innerHTML=kxAcctBtns(kxPapA(c),v,!ST.me.control&&!kxPaperFree())}
+async function kxAcctSize(){const v=Math.round(+$('#kx-acsz')?.value);if(!(v>=5&&v<=500)){toast('Trade size is $5 to $500');return}const sz=ST.D?.kalshi?.cfg?.sizeUsd??50;if(v===sz){toast(`Paper already trades $${sz} an account`);return}closeModal();await cmd('kalshiSet',{sizeUsd:v},`Paper trade size: $${v}`);try{kxPoll()}catch{}}
+async function kxAcctSet(n){closeModal();await cmd('kalshiSet',{paperAccts:n},`Paper accounts: ${n}`);try{kxPoll()}catch{}}
 // MC 2026-11-29 "my home page doesn't show losses... claude's pick lost 4 times but it only shows wins in the box. it would be
 // nice to see W-L in each section". Each Today tile said "78 · 74 won" and left the losses to subtraction. Now won and lost,
 // the lost count in red once there is one. Used by the live tiles and the paper ones.
@@ -7017,7 +7023,7 @@ function kxAutoUpd(){let repo='';try{repo=localStorage.getItem('kr-repo')||''}ca
     try{localStorage.setItem('kr-repo',r)}catch{}window.open(`https://github.com/${r}/new/main?filename=${encodeURIComponent('.github/workflows/update.yml')}&value=${encodeURIComponent(KR_WF)}`,'_blank','noopener');closeModal()}}
 // MC 2026-11-08 version and update check. Each copy updates itself once a day from the stable branch (GitHub Action in the repo);
 // this only tells the owner whether a newer release is out and when it will arrive.
-const KR_VERSION='1.3.207',KR_DATE='Dec 11, 2026';
+const KR_VERSION='1.3.208',KR_DATE='Dec 11, 2026';
 async function kxVerCheck(){const e=$('#kxver');if(!e)return;try{const r=await fetch('https://raw.githubusercontent.com/mcClaudeAi/kalshi-radar/stable/VERSION',{cache:'no-store'});if(!r.ok)return;const v=(await r.text()).trim();
   const cmp=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)-(y[i]||0)}return 0};
   e.innerHTML=cmp(v,KR_VERSION)>0?`<span class="warn">Version ${esc(v)} is out.</span> It installs on its own within the hour. <a href="#" onclick="kxUpdNow();return false">Update now</a>`:`released ${KR_DATE} · up to date`}catch{}}
