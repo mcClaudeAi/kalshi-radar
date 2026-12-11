@@ -2751,6 +2751,25 @@ export function createKalshi(state, env, keep) {
       const seen = new Set(), own = [];
       for (const t of xT.filter(t => t.x === 'm' || t.x === 'y').sort((a, b) => a.t - b.t)) { if (seen.has(t.tk) || !(t.z >= lt.z - 1e-9) || !lateMOk({ z: t.z, dp: t.dp, r2: t.r2 }, lt.m) || (lt.crowd && t.cz > XC_Z)) continue; seen.add(t.tk); own.push({ ...t, x: lab.x }); }
       lab._own = own; }
+    // MC 2026-12-11 Mitchell: "i would LOVE a labs line that shows my current settings/rule/full signal picks, everything my account
+    // is setup to take". "mine" is Main's live setup run over the paper record at the Labs size: Claude's pick at the trade check
+    // with live's own cushion, likely line floor, new-lead switch and price band; then, where live's later buys are on, the first
+    // later minute that meets live's cushion, room and crowd settings; then, where Full Signal picks are on, the picks paper
+    // recorded, kept when they sit inside live's price band, cushion and minutes-left window. One buy a market, the earliest.
+    // It moves when a live setting is saved, so it answers "what would today's settings have made", not "what did I make".
+    // Not in it: the price-fell skip (needs the order book at the buy), a likely line floor on old Full Signal picks (their
+    // likely line was not kept), and live's own stops, coin list and hours off; the day's stops are paper's, like every Labs line.
+    try { const Lc = cfgL || {}, cz = Math.max(1, Number(Lc.chkZ) || 1), clk = Math.max(0, Number(Lc.chkLk) || 0) / 100, lo = Lc.minAsk ?? 0.9, hi = Math.min(0.95, Lc.maxAsk ?? 0.95);
+      const chk = t => t.z == null || t.dp == null || t.r2 == null ? null : t.z >= cz - 1e-9 && (clk <= 0 || (t.lk != null && t.lk >= clk - 1e-12)) && (!(+Lc.chkSw) || t.sw == null || t.sw <= 1) && t.px >= lo - 1e-9 && t.px < hi + (hi < 0.95 ? 1e-9 : 0) && t.px < 0.95 && t.dp > -2 && t.r2 < 0.7;
+      const got = new Set(plain.filter(t => chk(t) === true).map(t => t.mk || t.tk)), own = [];
+      if (Lc.lateBuy === 1) { const zb = Lc.lateZ ?? 1, mb = Lc.lateM ?? 0.2, cr = Lc.lateCrowd !== 0;
+        for (const t of xT.filter(t => t.x === 'm' || t.x === 'y').sort((a, b) => a.t - b.t)) { if (got.has(t.tk) || !(t.z >= zb - 1e-9) || !lateMOk({ z: t.z, dp: t.dp, r2: t.r2 }, mb) || (cr && t.cz > XC_Z)) continue; got.add(t.tk); own.push({ ...t, x: 'q' }); } }
+      if (Lc.mpBuy === 1) { const mn = Lc.mpMin ?? 0.85, mx = Lc.mpMax ?? MPX, mz = Lc.mpZ ?? MPZ, aft = Lc.mpNoPre === 1 ? (Lc.mpAfter ?? 8) : 15, end = Lc.mpEnd ?? 4;
+        for (const r of [...fRows].sort((a, b) => a.at - b.at)) { if (r.res === 'void' || r.px == null || got.has(r.tk) || r.px < mn - 1e-9 || r.px > mx + 1e-9 || (r.z != null && r.z < mz - 1e-9) || (r.left != null && (r.left > aft + 0.05 || r.left < end - 0.05))) continue; got.add(r.tk);
+          own.push({ x: 'q', fs: 1, lad: null, cz: null, dp: null, r2: null, tk: r.tk, t: r.at, close: r.close, coin: r.c, side: r.side, px: +(+r.px).toFixed(3), done: r.res === 'yes' || r.res === 'no', won: !!r.won, z: r.z ?? null, win: 1, same: 1, off: false }); } }
+      const pc = x => (x * 100).toFixed(0) + 'c';
+      LABS.push({ id: 'mine', name: 'Your live setup', x: 'q', _own: own, color: '#FF4D8D', filter: t => t.x ? true : chk(t),
+        desc: `Everything Main is set to take right now, run over the paper record at the Labs size. Claude's pick at the trade check, ${pc(lo)} to under ${pc(hi)}, cushion ${cz}${clk > 0 ? `, likely line ${+(clk * 100).toFixed(2)}% clear` : ''}${+Lc.chkSw ? ', new leads passed' : ''}. ${Lc.lateBuy === 1 ? `Later buys at cushion ${Lc.lateZ ?? 1}${(Lc.lateM ?? 0.2) > 0 ? ` with ${Lc.lateM ?? 0.2} of room` : ''}${Lc.lateCrowd !== 0 ? ', crowded moves skipped' : ''}.` : 'Later buys off.'} ${Lc.mpBuy === 1 ? `Full Signal picks ${pc(Lc.mpMin ?? 0.85)} to ${pc(Lc.mpMax ?? MPX)}${Lc.mpNoPre === 1 ? `, from ${Lc.mpAfter ?? 8} minutes left` : ''}.` : 'Full Signal picks off.'} It changes when you save a live setting, so it shows what today's settings would have made, not what the account made. Not counted: the price-fell skip, the likely line floor on older Full Signal picks, and live's own stops, coins and hours off.` }); } catch (e) { console.log('labs mine: ' + (e?.message || e)); }   // a fault here must not take the other lines down
     const xMix = {}; for (const lab of LABS) if (lab._own) xMix[lab.x] = [...plain, ...lab._own].sort((a, b) => a.t - b.t);
     for (const k of ['e', 'l', 'h', 'y']) { const own = xT.filter(t => t.x === k), got = new Set(k === 'e' ? own.map(t => t.tk) : []); xMix[k] = [...plain.filter(t => !got.has(t.tk)), ...own].sort((a, b) => a.t - b.t); }
     const todayK = etDay(Date.now());
@@ -2799,7 +2818,17 @@ export function createKalshi(state, env, keep) {
       const step = Math.max(1, Math.ceil(eq.length / 120));
       return { n, won, net: +(bank - K.startUsd).toFixed(2), dd: +dd.toFixed(2), today: { n: td.n, won: td.won, net: +td.net.toFixed(2) }, skipped: { n: sk, net: +skNet.toFixed(2) }, eq: eq.filter((x, i) => i % step === 0 || i === eq.length - 1), rows };
     };
-    return LABS.map(lab => {
+    // MC 2026-12-11 the same message: "id also like to see one for manual taken trades". "hand" is Main's own by-hand buys, the real
+    // fills, each scaled to the Labs size so it sits on the chart with the others: the trade's real result (a sale counts as it
+    // sold) over its real cost, times the size. Not a rule, so it has no baseline and nothing skipped. Main only: a hand buy on a
+    // sub account alone is not in it.
+    const handLab = () => { const H = [...L.values()].filter(x => x.hand && x.fill > 0 && x.result && x.cost > 0 && x.pnl != null).sort((a, b) => (a.close || a.at) - (b.close || b.at));
+      let bank = K.startUsd, peak = bank, dd = 0, won = 0; const eq = [], td = { n: 0, won: 0, net: 0 }, rows = [];
+      for (const x of H) { const pnl = x.pnl / x.cost * K.sizeUsd, ok = wonL(x), at = x.close || x.at; bank += pnl; if (ok) won++; peak = Math.max(peak, bank); dd = Math.max(dd, peak - bank); eq.push([at, +bank.toFixed(2)]); rows.push([at, x.coin, x.side, +x.px, Math.floor(K.sizeUsd / x.px), +pnl.toFixed(2), ok ? 1 : 0, 1]);
+        if (etDay(at) === todayK) { td.n++; if (ok) td.won++; td.net += pnl; } }
+      labRowsMem.hand = rows.slice(-20000); const step = Math.max(1, Math.ceil(eq.length / 120)), r = { n: H.length, won, net: +(bank - K.startUsd).toFixed(2), dd: +dd.toFixed(2), today: { n: td.n, won: td.won, net: +td.net.toFixed(2) }, skipped: { n: 0, net: 0 }, eq: eq.filter((x, i) => i % step === 0 || i === eq.length - 1), base: null, delta: null };
+      return { id: 'hand', name: 'Bought by hand', desc: `The trades you bought by hand on Main with real money, each scaled to $${K.sizeUsd} a trade so it can sit beside the other lines. The result is the real one: the price you filled at, and the sale when you sold early. It is a record, not a rule, so it has no trades skipped.`, color: '#F4A261', arch: false, labOnly: true, found: false, since: H[0] ? (H[0].close || H[0].at) : null, ...r, cx: r }; };
+    return [...LABS.map(lab => {
       // MC 2026-11-19 a Claude's pick lab starts with its first trade of either kind, not its first early or later buy: with a
       // cushion bar of 1.75 the first later buy came on Nov 6, which left four days of its trade-check buys off the line
       const trades = lab.ls ? lsT : lab.bc ? bcT : lab.ep ? epT : lab.x ? xMix[lab.x] : lab.m10Only ? m10T : plain;
@@ -2808,7 +2837,7 @@ export function createKalshi(state, env, keep) {
       const both = cash => { const r = sim(lab, first.close, false, cash, !cash), b = lab.id === 'rule' ? null : sim(lab, first.close, true, cash); if (r.rows) labRowsMem[lab.id] = r.rows.slice(-20000); delete r.rows;
         return { ...r, base: b ? { n: b.n, won: b.won, net: b.net, dd: b.dd, today: b.today } : null, delta: b ? +(r.net - b.net).toFixed(2) : null }; };
       return { id: lab.id, name: lab.name, desc: lab.desc, color: lab.color, arch: ARCH.has(lab.id), labOnly: !!(lab.m10Only || lab.ep || lab.bc || lab.found || (lab.x && !lab.run)), found: !!lab.found, since: first.close, ...both(false), cx: both(true) };
-    });
+    }), (() => { try { return handLab(); } catch (e) { console.log('labs hand: ' + (e?.message || e)); return null; } })()].filter(Boolean);
   }
 
   // ---------- dashboard commands, applied here ----------
