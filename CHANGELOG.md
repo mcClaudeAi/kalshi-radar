@@ -5,6 +5,7 @@
 ## 1.3.208 (Dec 11, 2026): paper accounts and trade size redraw the whole bank
 
 - [improved] Changing the number of paper accounts now redraws the whole paper bank from its first trade at the new number, the same way a change of trade size does. Before, it only applied from the next trade.
+- [improved] A paper bank whose account count was changed before today is redrawn once at the count it has now.
 - [new] The Paper accounts box takes the trade size too, so the size per account can be changed there.
 
 ## 1.3.207 (Dec 11, 2026): copy live's rules to paper

@@ -691,6 +691,8 @@ export function createKalshi(state, env, keep) {
     // MC 2026-11-24 the early cushion's start was 2.5 for under an hour (1.3.117) and saved 2s were moved up with it. Then the
     // export showed early buys at a cushion of 2 or more were 28 for 28 and six of those seven markets sat between 2 and 2.5,
     // so the start is 2 again. Only a copy that ran that move (kmpz25) is moved back, once; nobody else is touched.
+    // MC 2026-12-11 once: a paper record with steps in its account count (saved before counts redrew the whole bank) goes to the count it has now, from the start
+    if (!(await kv.get('kac1'))) { if ((cfgP.acLog || []).length > 1 || (cfgP.acLog?.[0]?.at || 0) > 0) { cfgP = { ...cfgP, acLog: [{ at: 0, n: Math.min(10, Math.max(1, Math.round(cfgP.paperAccts || 1))) }] }; await kv.put('kcfg', cfgP); } await kv.put('kac1', 1); }
     if ((await kv.get('kmpz25')) && !(await kv.get('kmpz20'))) { if (cfgL && cfgL.mpPreZ === 2.5) { cfgL = { ...cfgL, mpPreZ: 2 }; await kv.put('kcfgL', cfgL); } await books.preZ20(); await kv.put('kmpz20', 1); }
     // MC 2026-12-02 once: accounts stopped today by a protect profit step that was lowered after the loss start trading again
     // without the step being saved twice by hand (books.js lockFix has the reasoning).
