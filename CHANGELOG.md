@@ -2,6 +2,11 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.207 (Dec 11, 2026): copy live's rules to paper
+
+- [new] Paper settings: "Copy live's rules" on the paper account box. It shows what will change, then sets paper to live's trade rules, playbook and daily loss cap in one go. Paper-only switches are set the way live works: least lead off, BTC catch-up off, Full Signal picks in the bank only when live buys them.
+- [improved] Paper keeps its own trade size, number of accounts and starting bank. The paper bank and Labs redraw with the copied rules.
+
 ## 1.3.206 (Dec 11, 2026): Full Signal picks on "Your live setup" held to the likely line floor
 
 - [improved] Labs, "Your live setup": Full Signal picks are now held to your likely line floor, like your live account holds them. Each paper pick keeps its likely line from now on, and older picks get theirs filled in from price history over the first hours after this update, so the line settles as they arrive.

@@ -2861,6 +2861,23 @@ export function createKalshi(state, env, keep) {
       const isL = a.book === 'live', cur = bk ? { ...cfgL, ...(bk.cfg ? { ...OWN_NEW, ...bk.cfg } : {}) } : isL ? cfgL : cfgP, out = {}, ch = [];
       if (isL && who.locked) return { ok: false, msg: 'Live settings need an unlocked device.' };
       if (isL && !bk && a.copyFrom === 'paper') { const nx = pickL(cfgP); if (JSON.stringify(nx) === JSON.stringify(pickL(cfgL))) return { ok: false, msg: 'Live already matches paper.' }; cfgL = nx; await kv.put('kcfgL', cfgL); viewDirty = true; await publish(true); say('LIVE settings copied from paper'); return { ok: true, msg: 'Live settings now match paper. They apply from the next trade check.' }; }
+      // MC 2026-12-11 Mitchell: "add me the button, don't miss any settings! and let's see it update the paper account". copyFrom
+      // 'live' on paper is the mirror of the line above: every live rule paper has its own copy of, the playbook, live's daily loss
+      // cap, and the paper-only switches set to what live does (least lead off, BTC catch-up off, Full Signal picks in the bank when
+      // live buys them). Paper's own size, number of accounts, starting bank and Labs pricing stay, so the bank keeps its scale.
+      // The Full Signal settings themselves need no copy: paper's Full Signal record already reads live's. The order-only live
+      // switches (price room, price-fell skip, retry, playbook cap) have no paper version. Saved like any paper save, so the paper
+      // book, Labs and the passed-trades tally redraw from the next publish, as they do when a single setting is saved.
+      if (!isL && a.copyFrom === 'live') { const now = Date.now(), skip = new Set(['slipC', 'dropC', 'capPb', 'retryFill', 'lateBuy', 'mpBuy', 'mpZ', 'mpDp', 'mpLk', 'mpMin', 'mpMax', 'mpPreZ', 'mpNoPre', 'mpNews', 'mpCap', 'mpEdge', 'mpEnd', 'mpAfter']), nx = {}, ch2 = [], J = v => JSON.stringify(v ?? null);
+        for (const k of LIVE_KEYS) { if (skip.has(k)) continue; const v = cfgL[k] ?? PAPER_DEF[k] ?? null; if (J(v) !== J(cfgP[k] ?? PAPER_DEF[k])) { nx[k] = v; ch2.push(k); } }
+        const dl = +ctlL.dailyLossUsd; if (dl >= 25 && dl <= 2000 && dl !== cfgP.dailyLossUsd) { nx.dailyLossUsd = dl; ch2.push('daily loss cap'); }
+        if (cfgP.leadMin != null && J(leadParse(cfgP.leadMin)) !== J(leadParse(null))) { nx.leadMin = null; ch2.push('least lead off'); }
+        const fs = cfgL.mpBuy === 1 ? 1 : 0; if ((cfgP.fsPaper === 1 ? 1 : 0) !== fs) { nx.fsPaper = fs; if (fs) nx.fsPaperAt = now; ch2.push(`Full Signal picks ${fs ? 'on' : 'off'}`); }
+        if (cfgP.bcPaper === 1) { nx.bcPaper = 0; ch2.push('BTC catch-up off'); }
+        const ls = stratAt(ctlL.strat, now) || 'rule', ps = stratAt(cfgP.strat, now) || 'rule'; if (ls !== ps && LAB_IDS.includes(ls)) { nx.strat = [...(cfgP.strat || []), { at: now, id: ls, by: 'copy live' }].slice(-60); ch2.push('playbook'); }
+        if (!ch2.length) return { ok: false, msg: 'Paper already matches live.' };
+        cfgP = { ...cfgP, ...nx }; await kv.put('kcfg', cfgP); say(`PAPER settings copied from live: ${ch2.join(', ')}`); viewDirty = true; await publish(true);
+        return { ok: true, msg: `Paper now uses live's rules (${ch2.length} change${ch2.length === 1 ? '' : 's'}). The paper bank and Labs redraw in a moment.` }; }
       // MC 2026-11-13 the minimum and maximum price keep a tenth of a cent (request 10); the other prices stay whole cents
       // MC 2026-11-18 price room keeps a tenth of a cent: 1.5 was saved as 2, because every setting without its own rule is
       // rounded to a whole number. Kalshi prices move in tenths at 90c and up, so tenths are real steps here.
