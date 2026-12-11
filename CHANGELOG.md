@@ -2,6 +2,10 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.206 (Dec 11, 2026): Full Signal picks on "Your live setup" held to the likely line floor
+
+- [improved] Labs, "Your live setup": Full Signal picks are now held to your likely line floor, like your live account holds them. Each paper pick keeps its likely line from now on, and older picks get theirs filled in from price history over the first hours after this update, so the line settles as they arrive.
+
 ## 1.3.205 (Dec 11, 2026): Labs lines for your live setup and your hand buys
 
 - [new] Labs: "Your live setup". Everything Main is set to take right now, run over the paper record: Claude's pick at the trade check with live's cushion, likely line floor and price band, live's later buys, and Full Signal picks inside live's limits. It follows your live settings, so saving one redraws the line.
