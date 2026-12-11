@@ -6,6 +6,7 @@
 
 - [new] Paper settings: "Copy live's rules" on the paper account box. It shows what will change, then sets paper to live's trade rules, playbook and daily loss cap in one go. Paper-only switches are set the way live works: least lead off, BTC catch-up off, Full Signal picks in the bank only when live buys them.
 - [improved] Paper keeps its own trade size, number of accounts and starting bank. The paper bank and Labs redraw with the copied rules.
+- [fixed] "Pass a lead that is all new" showed by its code name in the lists of settings that differ.
 
 ## 1.3.206 (Dec 11, 2026): Full Signal picks on "Your live setup" held to the likely line floor
 
