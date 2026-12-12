@@ -2,6 +2,10 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.211 (Dec 11, 2026): a lighter live board
+
+- [fixed] The live board asked for about 700 KB every few seconds, mostly every account's order list and trade history. On a phone over cell that could leave the board on "waiting for the tracker's first read". It now asks for a light version, about 3 KB, and fetches the order lists every 30 seconds.
+
 ## 1.3.210 (Dec 11, 2026): fewer Coinbase limits on live readings
 
 - [fixed] The fill-in of likely lines for older Full Signal picks was using so much of Coinbase's allowance that live readings were being turned away and fell back to prices several minutes old, and the board could sit on "waiting for the tracker's first read". It now works slowly, only in the quiet minutes of each window, and stops for 15 minutes when Coinbase asks it to slow down.
