@@ -2,6 +2,10 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.210 (Dec 11, 2026): fewer Coinbase limits on live readings
+
+- [fixed] The fill-in of likely lines for older Full Signal picks was using so much of Coinbase's allowance that live readings were being turned away and fell back to prices several minutes old, and the board could sit on "waiting for the tracker's first read". It now works slowly, only in the quiet minutes of each window, and stops for 15 minutes when Coinbase asks it to slow down.
+
 ## 1.3.209 (Dec 11, 2026): replay the paper record with today's rules
 
 - [new] Paper account box: "Replay with today's rules". When on, the whole paper record runs as if today's rules had always been on: today's playbook from the first trade, later buys held to today's later-buy settings, and Full Signal picks held to live's Full Signal limits. Off until you switch it on, and it can be switched back.

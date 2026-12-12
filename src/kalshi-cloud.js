@@ -2457,9 +2457,15 @@ export function createKalshi(state, env, keep) {
     // that lost: "even with likely line?". Nobody could say, a paper pick never kept its likely line, so the line could not hold
     // old picks to the floor. A pick now keeps it when it is recorded (lk), and picks from before are worked out here from
     // Coinbase's history at the moment of the pick, a few a pass, the way hand buys are above. Two tries, then left unknown.
-    { const fs = fRows.filter(r => r.lk === undefined && r.strike > 0 && (r.lkTry || 0) < 2 && r.at < now - 120000).sort((a, b) => b.at - a.at).slice(0, PAID ? 40 : 8), days = new Set();
+    // MC 2026-12-11 same night: "it's been doing this a lot tonight", the board stuck on "waiting for the tracker's first read". A
+    // ten-minute log watch showed Coinbase answering 429 to 12 of the live readings, which then fell back to prices up to 7 minutes
+    // old. This backfill was taking up to 40 picks a pass, every 50 seconds, from the same Coinbase allowance the live readings
+    // use. It now takes 3 a pass, only in the quiet minutes of a window (from 12 minutes in to 2 minutes into the next, clear of
+    // the trade check and the later buys), and stops for 15 minutes after a 429.
+    const wm = new Date(now).getUTCMinutes() % 15, quiet = wm >= 12 || wm < 2;
+    if (quiet && now >= (globalThis.__lkHold || 0)) { const fs = fRows.filter(r => r.lk === undefined && r.strike > 0 && (r.lkTry || 0) < 2 && r.at < now - 120000).sort((a, b) => b.at - a.at).slice(0, 3), days = new Set();
       CCB = CCB_MAX; for (const r of fs) { try { const v = await volPast(r.c, r.strike, r.side, r.at); if (v) r.lk = v.lk ?? null; else r.lkTry = (r.lkTry || 0) + 1; days.add(etDay(r.close)); }
-        catch (e) { if (e.status === 'budget' || /subrequest/i.test(e.message || '')) break; if (e.status === 429) { tfAt = now + 5 * 60000; break; } r.lkTry = (r.lkTry || 0) + 1; days.add(etDay(r.close)); break; } }
+        catch (e) { if (e.status === 'budget' || /subrequest/i.test(e.message || '')) break; if (e.status === 429) { globalThis.__lkHold = now + 15 * 60000; break; } r.lkTry = (r.lkTry || 0) + 1; days.add(etDay(r.close)); break; } }
       for (const d of days) fSave(d); if (days.size) viewDirty = true; }
     const todo = [...rec.values()].filter(r => r.ask >= KEEP_ASK && r.vol && (r.vol.tl === undefined || r.vol.sw === undefined || r.vol.dp === undefined) && r.strike > 0 && (r.vol.tlTry || 0) < 2 && r.at < now - 120000 && r.at > now - 21 * 86400000).sort((a, b) => b.at - a.at).slice(0, max); if (!todo.length) return;
     let n = 0; CCB = CCB_MAX;
