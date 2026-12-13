@@ -2,6 +2,10 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.213 (Dec 12, 2026): account high and low on Live analytics
+
+- [new] Live analytics with all accounts picked shows Account high and Account low: the most and least money the accounts have held, in dollars, with the day and how far you are from it now. It counts deposits and withdrawals plus every settled trade, and the latest point matches Worth now.
+
 ## 1.3.212 (Dec 12, 2026): likely line skip reason on subaccounts and paper
 
 - [fixed] Subaccounts and paper said "there was no likely-line reading for this coin yet" when the coin had one. They now give the real reading, the same as Main. Only the wording was wrong: the buy decision always used the likely line.
