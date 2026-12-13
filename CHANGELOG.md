@@ -2,6 +2,14 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.215 (Dec 13, 2026): a whole day off in the paper schedule
+
+Request 23: the schedule would not save a day with every half hour off.
+
+- [new] Paper settings, Schedule: pick Mon to Fri, Sat and Sun or a single day and tap "Switch these days off" to sit those days out entirely, or "Switch these days back on". A day can now be off all day on paper; the save used to insist on one half hour left. Off every day of the week is still refused, since pausing covers that. The settings summary reads "Mon all day".
+- [improved] Live keeps the one-half-hour guard for now. Its half of this request is built and waits on the owner, since nothing that decides live orders ships from a request on its own.
+- [fixed] A later watched row recorded while paper's new "Buy later-watched coins" switch was off no longer shows as an open paper position.
+
 ## 1.3.214 (Dec 13, 2026): a later-buy switch for paper
 
 Request 22: a way to be sure paper takes no later trades.

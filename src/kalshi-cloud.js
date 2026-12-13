@@ -2022,7 +2022,7 @@ export function createKalshi(state, env, keep) {
     // buy now counts only when the playbook was already running at that window's trade check. Same for live (lateLive).
     { const sN0 = stratAt(K.strat, now); if (sN0 === 'look2' || sN0 === 'cpl' || sN0 === 'cph') for (const r of (sN0 === 'cpl' ? rec4 : sN0 === 'cph' ? rec5 : rec2).values()) {
       if (sN0 === 'cph' && stratAt(K.strat, r.close - 600000) !== 'cph') continue;
-      if (sN0 === 'cpl' && (stratAt(K.strat, r.close - 600000) !== 'cpl' || (r.vol?.z ?? 0) < (r.lz ?? 1) - 1e-9 || (r.crowd && r.lc) || !lateMOk(r.vol, r.lm))) continue;
+      if (sN0 === 'cpl' && (stratAt(K.strat, r.close - 600000) !== 'cpl' || r.lb === 0 || (r.vol?.z ?? 0) < (r.lz ?? 1) - 1e-9 || (r.crowd && r.lc) || !lateMOk(r.vol, r.lm))) continue;   // MC 2026-12-13 request 22: not while paper's switch was off
       if (r.result || now > r.close + 300000 || (sN0 === 'cpl' ? cpkTaken(r.ticker) : sN0 === 'cph' ? hcTaken(r.ticker) : baseTaken(r.ticker))) continue;
       const px = r.avgN || r.ask, n = Math.floor(K.sizeUsd / px), lp = rec.get(r.ticker)?.path?.at(-1), i = open.findIndex(o => o.tk === r.ticker), o = { late: 1, lw: r.lw || 0, hc: r.hc || 0, left: r.left, tk: r.ticker, coin: coin(r.series), side: r.side, px: +px.toFixed(4), ask: r.ask, n, cost: +(n * px + fee(px, n)).toFixed(2), at: r.at, close: r.close, strike: r.strike ?? null, title: r.title || null, yb: lp?.[1] ?? null, ya: lp?.[2] ?? null, last: lp?.[3] ?? null, path: rec.get(r.ticker)?.path || [], z: r.vol?.z ?? null, z2: r.vol?.z2 ?? null, z10: r.vol?.z10 ?? null, pl: null, fl: flOf(r) || flTk(r.ticker) || null };
       if (i >= 0) open[i] = o; else open.push(o);
@@ -2930,7 +2930,8 @@ export function createKalshi(state, env, keep) {
       // MC 2026-11-24 half hours off on some days of the week only (skipDays, books.js dayOff). A half hour already off every day
       // is left out of a day's list, and seven empty lists are saved as none.
       if (Array.isArray(a.skipDays)) { const base = new Set(out.skipSlots || [...offSlots(cur)]), v = Array.from({ length: 7 }, (_, d) => [...new Set((Array.isArray(a.skipDays[d]) ? a.skipDays[d] : []).map(Number).filter(h => Number.isInteger(h) && h >= 0 && h < 48 && !base.has(h)))].sort((x, y) => x - y));
-        if (v.some(x => x.length + base.size >= 48)) return { ok: false, msg: 'Leave at least one half hour on every day.' };
+        // MC 2026-12-13 request 23: paper may have a whole day off (the page's Switch these days off); live keeps the guard until the owner releases that half
+        if (isL && v.some(x => x.length + base.size >= 48)) return { ok: false, msg: 'Leave at least one half hour on every day.' };
         const nv = v.some(x => x.length) ? v : null, norm = x => JSON.stringify(Array.isArray(x) && x.some(y => y?.length) ? Array.from({ length: 7 }, (_, d) => x[d] || []) : null);
         if (norm(nv) !== norm(cur.skipDays)) { out.skipDays = nv; const DN = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']; ch.push(`off by day ${nv ? nv.map((x, d) => x.length ? `${DN[d]} ${x.map(slotName).join(' ')}` : '').filter(Boolean).join('; ') : 'none'}`); } }
       // MC 2026-12-07 request 19: a least lead save that lands as no change says what this book holds, so a page whose boxes
