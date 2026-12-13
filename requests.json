@@ -1,6 +1,20 @@
 {
- "updated": "Dec 8, 2026",
+ "updated": "Dec 13, 2026",
  "items": [
+  {
+   "id": 23,
+   "text": "Let me switch a complete day off in the schedule, in Live and Paper settings. Right now I have to leave at least a 1 1/2 hour block on.",
+   "status": "planned",
+   "note": "Paper half released in 1.3.215: Paper settings, Schedule, pick Mon to Fri, Sat and Sun or a single day and tap Switch these days off (or Switch these days back on). The save now takes a day with every half hour off; it used to insist on one half hour left on every day. The summary reads \"Mon all day\". Off every day of the week is still refused, since pausing covers that. The live half (the same button and save on Live settings, for Main and each sub account) is built on branch req/23 and waits on the owner, since nothing that decides what live trades ships from a request on its own. Checked on the real engine: with Monday off all day a Monday trade is dropped and the other six days still trade, a half hour off every day combines with it, and clearing the schedule brings every day back.",
+   "version": ""
+  },
+  {
+   "id": 22,
+   "text": "Give me the ability to turn off later trades. I can't tell whether setting it to zero does that, and I want to be sure I can choose not to take later trades.",
+   "status": "released",
+   "note": "Released in 1.3.214. Paper settings, Later buys, now has the same switch live has: Buy later-watched coins, On or Off. Off, the paper book takes the trade check's buys only (the same as running Claude's pick), and the cushion, margin and crowd boxes under it do nothing. A 0 in those boxes was never off: the cushion runs from 1 to 3. Live already had the switch (Live settings, Later buys, Buy later-watched coins, Off: check only) and it starts off; paper starts on, as it has always run. Off applies from the next window and the later buys already booked stay; with Replay with today's rules on, the whole paper record redraws without them. Full Signal picks and the BTC catch-up have their own switches on the Paper tab. Checked on the real engine: with the switch off a later watched row stays out of the paper book and the trade-check buy stays in; on, both are in. On the 81 days of quoted prices in Backtest (Aug 21 to Nov 9), the later buys at the default settings were 1,998 trades, 95.2% won, about $2,049 at $50 a trade beside $3,333 from the trade check's 3,561 buys, so switching them off would have given up about two fifths of what the playbook made there.",
+   "version": "1.3.214"
+  },
   {
    "id": 21,
    "text": "Reviewing today's paper trades, the least lead percentage does not seem to be used at the trade check. XRP is set to 0.6 but a trade was still taken under that at the time. Please check it works and applies to all types of trades except manual trades.",
