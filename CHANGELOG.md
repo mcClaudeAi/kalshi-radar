@@ -2,6 +2,13 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.214 (Dec 13, 2026): a later-buy switch for paper
+
+Request 22: a way to be sure paper takes no later trades.
+
+- [new] Paper settings, Later buys: "Buy later-watched coins", the same switch live has. Off, the paper book takes the trade check's buys only while the playbook is Claude's pick, later watched, and the cushion, margin and crowd settings below it do nothing. Paper starts on, as it has always run; live keeps its own switch and still starts off. Off applies from the next window; with Replay with today's rules on, the whole record is redrawn without later buys. The Labs line and Backtest row "later watched (your settings)" follow it, and "Copy live's rules" carries live's choice over.
+- [improved] The paper switch's hint says what the later buys made on the published history, so the choice can be weighed: at the default settings, 1,998 later buys over 81 days, 95.2% won, about $2,049 at $50 a trade beside $3,333 from the trade check.
+
 ## 1.3.213 (Dec 12, 2026): account high and low on Live analytics
 
 - [new] Live analytics with all accounts picked shows Account high and Account low: the most and least money the accounts have held, in dollars, with the day and how far you are from it now. It counts deposits and withdrawals plus every settled trade, and the latest point matches Worth now.
