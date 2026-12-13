@@ -1,0 +1,21 @@
+# Research data: hourly crypto strikes 10 minutes before each close with the tracker's chart readings, printed to the job log (public market data only).
+name: Hourly strikes with readings
+on:
+  workflow_dispatch:
+    inputs:
+      series: { description: 'Series as a JSON list', default: '["KXBTCD","KXETHD","KXSOLD","KXXRPD","KXDOGED","KXHYPED","KXBNBD"]' }
+      days: { description: 'Days back', default: '60' }
+      left: { description: 'Minutes before the close', default: '10' }
+jobs:
+  pull:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      matrix:
+        series: ${{ fromJSON(github.event.inputs.series) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node research/hourly2.mjs ${{ matrix.series }} ${{ github.event.inputs.days }} ${{ github.event.inputs.left }}
