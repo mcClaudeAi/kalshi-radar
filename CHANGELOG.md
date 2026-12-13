@@ -2,6 +2,10 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.212 (Dec 12, 2026): likely line skip reason on subaccounts and paper
+
+- [fixed] Subaccounts and paper said "there was no likely-line reading for this coin yet" when the coin had one. They now give the real reading, the same as Main. Only the wording was wrong: the buy decision always used the likely line.
+
 ## 1.3.211 (Dec 11, 2026): a lighter live board
 
 - [fixed] The live board asked for about 700 KB every few seconds, mostly every account's order list and trade history. On a phone over cell that could leave the board on "waiting for the tracker's first read". It now asks for a light version, about 3 KB, and fetches the order lists every 30 seconds.
