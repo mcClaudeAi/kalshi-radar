@@ -2,6 +2,10 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.229 (Dec 14, 2026): the tracker stops redoing the Labs lines on every look
+- [fixed] A paper Buy or Sell press took about 7 seconds to answer, and a live one pressed after it waited behind it. Building the paper view ran every Labs line over the whole record each time; they are now run again only when a trade, a reading or a setting has changed.
+- [improved] The same saving applies each time the tracker refreshes the dashboard, so its 10-second looks are no longer held up behind it.
+
 ## 1.3.228 (Dec 14, 2026): hand buy answers faster
 - [fixed] Pressing Buy could sit for several seconds with nothing on screen when Kalshi was slow to answer. The price read for a hand buy now gives up on a slow try after 2.5 seconds and tries again sooner, and the button says it is reading the price the moment it is pressed.
 

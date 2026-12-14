@@ -489,7 +489,10 @@ const d4 = x => x == null ? null : +Number(x).toFixed(4);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const fDay = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' });
 const fHr = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hour: '2-digit', hour12: false });
-const etDay = t => fDay.format(t), etHour = t => +fHr.format(t) % 24;
+// MC 2026-12-14 the day for a time is asked millions of times when the Labs lines are run (once a trade, for every line), nearly
+// always for the same few thousand window closes. The answers are kept by the minute; the store is emptied when it passes 50,000.
+const dayMemo = new Map();
+const etDay = t => { if (!(t > 0)) return fDay.format(t); const k = Math.floor(t / 60000); let d = dayMemo.get(k); if (d === undefined) { d = fDay.format(t); if (dayMemo.size > 50000) dayMemo.clear(); dayMemo.set(k, d); } return d; }, etHour = t => +fHr.format(t) % 24;
 // MC 2026-11-22 request 13: one account can be paused by hand on its own (the main account here, each book in books.js), for
 // the rest of today, until a chosen time, or until resumed, beside the pause for every account (autoPause). pauseTo is that
 // time in ms, -1 for until resumed, 0 or missing for not paused. Nothing has to run when the time passes: pauseOn simply stops
@@ -1179,7 +1182,7 @@ export function createKalshi(state, env, keep) {
     st.balAt = 0;
   }
   // MC 2026-11-07 150 recent live orders (was 40) so the dashboard day filter can page back through them
-  let apiV = null, labRowsMem = null, tradesMem = null;
+  let apiV = null, labRowsMem = null, tradesMem = null, labsMemo = null;
   // MC 2026-11-17 a picture for each account's badge in place of the M, 1, 2. The page crops and shrinks it to a small square
   // before sending, and only a plain picture is accepted here (png, jpeg or webp as a data address, 40,000 characters at most),
   // so nothing that could carry a script is ever stored or served. Kept under its own key, apart from the settings and out of
@@ -2748,7 +2751,16 @@ export function createKalshi(state, env, keep) {
     // log (bRows, real order book) with the seed (btc-seed.js, quoted prices from Nov 2) for markets before the first logged one.
     const bFirst = bRows.length ? Math.min(...bRows.map(r => r.close)) : Infinity;
     const bcT = [...BSEED.filter(r => r.close < bFirst).map(r => ({ ...r, res: 1 })), ...bRows.filter(r => r.res !== 'void')].map(r => ({ bc: 1, tk: r.tk, t: r.at, close: r.close, coin: 'BTC', side: r.side, px: +r.px.toFixed(3), done: !!r.res, won: !!r.won, z: r.z ?? null, win: 1, same: (r.oth || 0) + 1, off: offK.has(slotOf(r.at, etHour)) })).sort((a, b) => a.t - b.t);
-    const labs = runLabs(trades, K, lateT, m10T, epT, lsT, xT, bcT);
+    // MC 2026-12-14 a paper Buy press took 7 seconds to answer and held up the live one behind it ("wouldnt let me hit buy no, it
+    // was extremly slow to open"). Timed from outside, stage by stage: about 5 of the seconds were the Labs lines, every line run
+    // four times over the whole record each time the view was built, and the view is built on every look. They are now run again
+    // only when something they read has changed: a trade taken, settled or given a reading, a setting on either book, the found
+    // edges, the day, or ten minutes gone by. Anything that clears labRowsMem (the chart-reading fill) also runs them again.
+    const lSig = (() => { const c = a => { let d = 0, x = 0, q = 0; for (const t of a) { if (t.fin ?? t.done) d++; if (t.xPx != null) x++; q += (t.pnl || 0) + (t.px || 0) + (t.z || 0) + (t.lk || 0) + (t.sw || 0) + (t.dp || 0) + (t.r2 || 0); } return a.length + ':' + d + ':' + x + ':' + q.toFixed(3); };
+      return [etDay(Date.now() - Date.now() % 900000), JSON.stringify(K), JSON.stringify(cfgL || {}), JSON.stringify(EDGE_FOUND).length, c(trades), c(lateT), c(m10T), c(epT), c(lsT), c(xT), c(bcT), fRows.length, fRows.filter(r => r.res).length, [...L.values()].filter(x => x.hand && x.result).length].join('|'); })();
+    const labsOld = labsMemo && labsMemo.sig === lSig && labRowsMem && labRowsMem === labsMemo.rows && Date.now() - labsMemo.at < 600000;
+    const labs = labsOld ? labsMemo.labs : runLabs(trades, K, lateT, m10T, epT, lsT, xT, bcT);
+    if (!labsOld) labsMemo = { sig: lSig, labs, rows: labRowsMem, at: Date.now() };
     pnT = trades; pnBank = bal;
     const doneAll = trades.filter(t => t.done && !t.capped), done = doneAll.filter(t => t.run), today = done.filter(t => etDay(t.close) === etDay(Date.now()));
     // MC 2026-11-12 today's taken paper trades in the worker log every 10 minutes, so a day's total can be checked from the tail
