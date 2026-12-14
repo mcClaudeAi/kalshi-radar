@@ -923,7 +923,7 @@ export function createKalshi(state, env, keep) {
   async function askNow(tk, side) { const now = Date.now(); let c = anC.get(tk); if (!c || now - c.at > 1500) { c = { at: now, p: Promise.race([fetch(BASE + `/markets/${tk}/orderbook`, { headers: { accept: 'application/json' } }).then(x => x.ok ? x.json() : null).then(j => j ? book(j) : null).catch(() => null), sleep(1200).then(() => null)]) }; anC.set(tk, c); if (anC.size > 60) for (const [k, v] of anC) if (now - v.at > 60000) anC.delete(k); }
     const b = await c.p, x = b?.[side === 'yes' ? 'yesAsks' : 'noAsks']?.[0]?.[0]; return x > 0 ? x : null; }
   async function onRule(r, lab = null, later = null, missed = null) {
-    const c = ctl(); if (!c.enabled || L.has(r.ticker)) return;
+    const turnAt = Date.now(); const c = ctl(); if (!c.enabled || L.has(r.ticker)) return;
     // MC 2026-11-22 request 13: the main account paused on its own. The pass is written down like the every-account pause, so
     // Trades says why nothing was bought, and the account's own "not trading" reason is left alone (the page shows the pause).
     if (c.paused) return skipLive(r, `Main is paused by hand ${pauseText(c.pauseTo)}`);
@@ -973,7 +973,7 @@ export function createKalshi(state, env, keep) {
     const body = r.side === 'yes'
       ? { ticker: r.ticker, side: 'bid', count: String(n), price: down(maxPx).toFixed(4), time_in_force: 'immediate_or_cancel', self_trade_prevention_type: 'taker_at_cross', client_order_id: `cr-${r.ticker}${r.cidx || ''}` }
       : { ticker: r.ticker, side: 'ask', count: String(n), price: up(1 - maxPx).toFixed(4), time_in_force: 'immediate_or_cancel', self_trade_prevention_type: 'taker_at_cross', client_order_id: `cr-${r.ticker}${r.cidx || ''}` };
-    const row = { tk: r.ticker, coin: cn, side: r.side, at: Date.now(), close: r.close, paperPx: r.avgN || r.ask, ask: r.ask, read: r.at, bookAt: r.bookAt ?? null, volMs: r.volMs ?? null, want: n, limit: maxPx, limWhy: lim.why, size: sizeUsd, fill: 0, strat: lab?.id || 'rule', pend: 1, fl: flOf(r) };
+    const row = { tk: r.ticker, coin: cn, side: r.side, at: Date.now(), close: r.close, paperPx: r.avgN || r.ask, ask: r.ask, read: r.at, bookAt: r.bookAt ?? null, volMs: r.volMs ?? null, allMs: r.allMs ?? null, slow: r.slow ?? null, turnMs: r.t0 ? turnAt - r.t0 : null, readyMs: r.t0 ? Date.now() - r.t0 : null, want: n, limit: maxPx, limWhy: lim.why, size: sizeUsd, fill: 0, strat: lab?.id || 'rule', pend: 1, fl: flOf(r) };
     L.set(r.ticker, row); saveL(row); resv += sizeUsd;
     const send = async () => {
       // sent: ms from reading the price to sending the order; rtt: how long Kalshi took to answer
@@ -1198,7 +1198,7 @@ export function createKalshi(state, env, keep) {
       // MC 2026-11-14 with the order's limit, the ask it was based on, how fast it went out, what a miss saw after, the fees, and
       // the minute-10 check from the paper record of the same market (m10: sale price, best bid, trend direction, share of lead kept)
       recent: all.slice(0, 150).map(x => { const rr = rec.get(x.tk), e = rr?.exit || (rr?.m10 ? { ...rr.m10, dir: null } : null); return { fl: x.fl || flOf(rr) || null, tk: x.tk, coin: x.coin, side: x.side, at: x.at, close: x.close, want: x.want ?? null, fill: x.fill ?? 0, px: x.px ?? null, paperPx: x.paperPx, cost: x.cost ?? null, result: x.result || null, won: x.won ?? null, pnl: x.pnl ?? null, err: x.err || null, skipped: x.skipped || null, mres: rr?.result === 'yes' || rr?.result === 'no' ? rr.result : x.mr || null, sold: x.sold || null, strat: x.strat || null, hand: x.hand || null, late: x.late || null, was: x.was || null, strike: x.strike ?? rr?.strike ?? rec4?.get(x.tk)?.strike ?? null, title: x.title || null, final: x.final ?? null,
-        ask: x.ask ?? null, limit: x.limit ?? null, limWhy: x.limWhy || null, size: x.size ?? null, fees: x.fees ?? null, sent: x.sent ?? null, sentB: x.sentB ?? null, volMs: x.volMs ?? null, rtt: x.rtt ?? null, again: x.again || 0, missAsk: x.missAsk ?? null, missQty: x.missQty ?? null, m10: e ? [e.px ?? null, e.best ?? null, e.dir, e.keep ?? null, e.pct] : null }; }),
+        ask: x.ask ?? null, limit: x.limit ?? null, limWhy: x.limWhy || null, size: x.size ?? null, fees: x.fees ?? null, sent: x.sent ?? null, sentB: x.sentB ?? null, volMs: x.volMs ?? null, allMs: x.allMs ?? null, slow: x.slow ?? null, turnMs: x.turnMs ?? null, readyMs: x.readyMs ?? null, rtt: x.rtt ?? null, again: x.again || 0, missAsk: x.missAsk ?? null, missQty: x.missQty ?? null, m10: e ? [e.px ?? null, e.best ?? null, e.dir, e.keep ?? null, e.pct] : null }; }),
       playbook: { id: stratAt(c.strat, Date.now()), since: stratSince(c.strat, Date.now()), log: (c.strat || []).slice(-12) }, books: books.view(), idx: idxInfo(), api: apiV, vault: vault.view(), logos: Object.fromEntries(Object.entries(klogos).map(([k, x]) => [k, x.at])) };
   }
 
@@ -1253,6 +1253,11 @@ export function createKalshi(state, env, keep) {
     };
     const paperS = new Set(activeSeries()), liveS = new Set(liveSeries()), hitsL = [], seen = [];
     const all = await Promise.all(scanSeries().map(s => scanOne(s).catch(e => { say(`scan ${s} error: ${e.message}`); return []; })));
+    // MC 2026-12-13 a ZEC miss went 4.62 s after its own price read with only 0.08 s spent on its own Coinbase reading, so the
+    // seconds were elsewhere. Each live row now carries when every coin was in (allMs), the slowest coin, when its own turn in
+    // the order loop came (turnMs) and when its order was ready to go (readyMs), all from the start of the check.
+    const allIn = Date.now() - t0, slowR = all.flat().reduce((a, r) => (r.bookAt != null && r.volMs != null && (!a || r.bookAt + r.volMs > a.bookAt + a.volMs)) ? r : a, null);
+    for (const r of all.flat()) { r.t0 = t0; r.allMs = allIn; r.slow = slowR ? `${coin(slowR.series)} ${((slowR.bookAt + slowR.volMs - t0) / 1000).toFixed(2)}s` : null; }
     for (const r of all.flat()) {
       if (rec.has(r.ticker)) continue;
       if (!paperS.has(r.series)) r.lo = 1;

@@ -2,6 +2,9 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.219 (Dec 13, 2026): each step of an order timed
+- [improved] An order's Full details now says when every coin's reading was in (and which coin was slowest), when the order's turn came, when it was ready and when it went, all counted from the start of the trade check.
+
 ## 1.3.218 (Dec 13, 2026): where an order's seconds go
 - [fixed] An order's "seconds after the price was read" was counted from the start of the trade check. It now counts from the moment the order book was read, and says how long of it was spent waiting for the coin's Coinbase reading.
 - [improved] The price-fell check reads every coin's order book at once instead of one after another, so orders go out a little sooner.
