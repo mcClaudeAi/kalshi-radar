@@ -2893,7 +2893,9 @@ export function createKalshi(state, env, keep) {
       const bk = a.book === 'live' && a.sub ? books.get(a.sub) : null; if (a.book === 'live' && a.sub && !bk) return { ok: false, msg: 'No such book.' };
       const isL = a.book === 'live', cur = bk ? { ...cfgL, ...(bk.cfg ? { ...OWN_NEW, ...bk.cfg } : {}) } : isL ? cfgL : cfgP, out = {}, ch = [];
       if (isL && who.locked) return { ok: false, msg: 'Live settings need an unlocked device.' };
-      if (isL && !bk && a.copyFrom === 'paper') { const nx = pickL(cfgP); if (JSON.stringify(nx) === JSON.stringify(pickL(cfgL))) return { ok: false, msg: 'Live already matches paper.' }; cfgL = nx; await kv.put('kcfgL', cfgL); viewDirty = true; await publish(true); say('LIVE settings copied from paper'); return { ok: true, msg: 'Live settings now match paper. They apply from the next trade check.' }; }
+      // MC 2026-12-13 copy paper to live took every live key from paper, and paper has no Full Signal settings or order-only
+      // switches, so a copy would have reset live's Full Signal cushion, price band and likely line to the defaults. Those stay live's own now.
+      if (isL && !bk && a.copyFrom === 'paper') { const nx = pickL(cfgP), lv0 = pickL(cfgL); for (const k of LIVE_KEYS) if (/^(slipC|dropC|capPb|retryFill|mp[A-Z])/.test(k)) nx[k] = lv0[k]; if (JSON.stringify(nx) === JSON.stringify(pickL(cfgL))) return { ok: false, msg: 'Live already matches paper.' }; cfgL = nx; await kv.put('kcfgL', cfgL); viewDirty = true; await publish(true); say('LIVE settings copied from paper'); return { ok: true, msg: 'Live settings now match paper. They apply from the next trade check.' }; }
       // MC 2026-12-11 Mitchell: "add me the button, don't miss any settings! and let's see it update the paper account". copyFrom
       // 'live' on paper is the mirror of the line above: every live rule paper has its own copy of, the playbook, live's daily loss
       // cap, and the paper-only switches set to what live does (least lead off, BTC catch-up off, Full Signal picks in the bank when

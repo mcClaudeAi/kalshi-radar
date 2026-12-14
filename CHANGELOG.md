@@ -2,6 +2,10 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.216 (Dec 13, 2026): paper and live compare the same settings
+- [fixed] After a Full Signal change on live, the paper banner said live differs while Copy live's rules said paper already matches. Full Signal settings and the order-only switches have no paper copy (paper's Full Signal record reads live's), so they are no longer counted as a difference.
+- [fixed] Copy paper's rules to live no longer resets live's Full Signal settings, price room or price-fell skip to the defaults.
+
 ## 1.3.215 (Dec 13, 2026): a whole day off in the paper schedule
 
 Request 23: the schedule would not save a day with every half hour off.
