@@ -2,6 +2,9 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.220 (Dec 14, 2026): live settings layout
+- [fixed] On a wide screen the live settings groups after Full Signal picks fell out of their column: Schedule sat squeezed into the menu column beside Sounds. A leftover closing tag from 1.3.217 did it.
+
 ## 1.3.219 (Dec 13, 2026): each step of an order timed
 - [improved] An order's Full details now says when every coin's reading was in (and which coin was slowest), when the order's turn came, when it was ready and when it went, all counted from the start of the trade check.
 
