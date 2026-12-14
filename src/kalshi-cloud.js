@@ -1723,8 +1723,16 @@ export function createKalshi(state, env, keep) {
       if (!v || v.src === 'stale' || v.z == null || v.z < (c.mpZ ?? MPZ) - 1e-9 || ((c.mpDp ?? MPD) > 0 && v.dp != null && v.dp <= -(c.mpDp ?? MPD)) || !(v.lk > 0) || ((c.mpLk ?? MPLK) > 0 && v.lk < (c.mpLk ?? MPLK) / 100 - 1e-12) || (left > 10 && v.z < Math.min(c.mpPreZ ?? 2, 1.5) - 1e-9)) continue;
       const lo = left > 10 && (c.mpNoPre === 1 || v.z < (c.mpPreZ ?? 2) - 1e-9) ? 1 : 0;
       const edge = a => hcEdge({ ask: a, z: v.z, dp: v.dp ?? null, pv: v.pv ?? null, spr: s.ya != null && s.yb != null ? (s.ya - s.yb) * 100 : null, left }), bar = (c.mpEdge ?? MPE) - 1e-9; if (edge(s.lask) < bar) continue;
-      const b = book(await get(`/markets/${s.tk}/orderbook`)), asks = s.leader === 'yes' ? b.yesAsks : b.noAsks, ask = asks[0]?.[0]; if (ask == null || !(ask >= (c.mpMin ?? 0.85) - 1e-9 && ask < 0.965 - 1e-9 && ask <= (c.mpMax ?? MPX) + 1e-9) || edge(ask) < bar) continue;
-      const n = Math.floor((cfgP.sizeUsd || 50) / ask), a = walk(asks, n); if (a == null || !(n > 0)) continue;
+      // MC 2026-12-14 live bought a ZEC Full Signal pick on six accounts (93.5c to 94.5c) and paper logged nothing: paper reads the
+      // order book right after live's orders, and by then live had bought the cheap offers, so the price paper saw failed the Check.
+      // When Main has just filled this pick (the last 20 seconds), paper takes the price Main read and prices itself at Main's
+      // fill, whichever is higher, with its own settings still deciding. Otherwise it reads the book as before.
+      const lx = L.get(s.tk), lvJust = lx && lx.strat === 'mp' && !lx.hand && lx.side === s.leader && lx.fill > 0 && lx.px > 0 && lx.ask > 0 && now - lx.at < 20000 ? lx : null;
+      let asks = [], ask = null, a = null, n = 0;
+      if (lvJust) { ask = lvJust.ask; a = Math.max(lvJust.ask, lvJust.px); n = Math.floor((cfgP.sizeUsd || 50) / a); }
+      else { const b = book(await get(`/markets/${s.tk}/orderbook`)); asks = s.leader === 'yes' ? b.yesAsks : b.noAsks; ask = asks[0]?.[0]; }
+      if (ask == null || !(ask >= (c.mpMin ?? 0.85) - 1e-9 && ask < 0.965 - 1e-9 && ask <= (c.mpMax ?? MPX) + 1e-9) || edge(ask) < bar) continue;
+      if (!lvJust) { n = Math.floor((cfgP.sizeUsd || 50) / ask); a = walk(asks, n); } if (a == null || !(n > 0)) continue;
       fRows.push({ tk: s.tk, c: s.coin, at: now, close: s.close, side: s.leader, strike: s.strike, ask, px: +a.toFixed(4), n, z: v.z, lk: v.lk ?? null, mg: v.margin ?? null, e: +edge(ask).toFixed(2), left: +left.toFixed(1), ...(lo ? { lo: 1 } : {}), lad: asks.slice(0, 10).map(([p0, q0]) => [Math.round(p0 * 1000), Math.round(q0)]) }); fSave(etDay(s.close)); viewDirty = true;
       say(`${s.tk} ${s.leader.toUpperCase()} at ${(ask * 100).toFixed(1)}c <- Full Signal pick on paper: ${v.z} moves clear, check +${edge(ask).toFixed(1)}c, ${left.toFixed(1)} min left`); }
   }

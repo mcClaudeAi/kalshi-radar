@@ -2,6 +2,10 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.230 (Dec 14, 2026): paper follows a Full Signal pick live just bought
+- [fixed] When live bought a Full Signal pick, paper often logged nothing: it read the order book after live's orders had taken the cheap offers, and that price failed the Check. Paper now uses the price Main read and counts itself at Main's fill, with paper's own settings still deciding.
+- [fixed] The card for a live-only trade said "Paper took it, second look, bought with 0 min left" when paper did not hold it.
+
 ## 1.3.229 (Dec 14, 2026): the tracker stops redoing the Labs lines on every look
 - [fixed] A paper Buy or Sell press took about 7 seconds to answer, and a live one pressed after it waited behind it. Building the paper view ran every Labs line over the whole record each time; they are now run again only when a trade, a reading or a setting has changed.
 - [improved] The same saving applies each time the tracker refreshes the dashboard, so its 10-second looks are no longer held up behind it.
