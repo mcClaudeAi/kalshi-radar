@@ -2,6 +2,9 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.226 (Dec 14, 2026): paper's chart of the day in the top bar
+- [new] With live on, the Paper today tile in the top bar shows paper's running result for the day as a small line, beside the live one.
+
 ## 1.3.225 (Dec 14, 2026): Check bar out of the paper replay
 - [fixed] 1.3.222 made Replay drop past Full Signal picks whose Check edge was under today's bar, which removed picks taken while the bar was lower and cut the paper balance. The Check bar no longer rewrites past picks; the early cushion still replays.
 
