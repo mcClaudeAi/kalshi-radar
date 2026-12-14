@@ -2,6 +2,10 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.227 (Dec 14, 2026): all-new leads tagged
+- [new] A trade bought when the coin was on the other side of its target 20 minutes before gets a "Lead: all new" chip in its At the buy row.
+- [new] Live analytics has a New-lead trades tile: how many of those orders won and what they made, for the range and account shown.
+
 ## 1.3.226 (Dec 14, 2026): paper's chart of the day in the top bar
 - [new] With live on, the Paper today tile in the top bar shows paper's running result for the day as a small line, beside the live one.
 
