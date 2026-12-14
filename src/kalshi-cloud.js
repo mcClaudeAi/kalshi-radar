@@ -457,7 +457,8 @@ export const passCat = (x, v) => { const s = String(x.skipped || ''); v = x.fl |
   if (/whole lead is new/.test(s)) return 'sw'; if (/likely line/.test(s)) return 'lk'; if (/usual moves from its target/.test(s)) return 'z'; if (/wrong side of its target in the last 30/.test(s)) return 'dip';
   if (/only buys under/.test(s)) return 'px'; if (/straight/.test(s)) return 'path'; return 'other'; };
 export const passHist = (rows, size, resOf, volOf, now = Date.now()) => { const out = {}, P = rows.filter(x => x.skipped && x.strat && !(x.fill > 0) && x.at > now - 30 * 864e5);
-  for (const [k, days] of [['d7', 7], ['d30', 30]]) { const g = {}, all = []; for (const x of P) { if (x.at <= now - days * 864e5) continue; const r = resOf(x.tk) || x.mr; if (r !== 'yes' && r !== 'no') continue; const z = [x.paperPx, r === x.side]; all.push(z); (g[passCat(x, volOf?.(x.tk))] ||= []).push(z); }
+  const dNow = etDay(now);   // MC 2026-12-14 d1: today's passes alone (ET day), asked for to see which settings are saving the day
+  for (const [k, days] of [['d1', 0], ['d7', 7], ['d30', 30]]) { const g = {}, all = []; for (const x of P) { if (days ? x.at <= now - days * 864e5 : etDay(x.at) !== dNow) continue; const r = resOf(x.tk) || x.mr; if (r !== 'yes' && r !== 'no') continue; const z = [x.paperPx, r === x.side]; all.push(z); (g[passCat(x, volOf?.(x.tk))] ||= []).push(z); }
     const S = A => [A.filter(z => z[1]).length, A.filter(z => !z[1]).length, passNet(A, size) ?? 0]; out[k] = { t: S(all), by: Object.fromEntries(Object.entries(g).map(([c, A]) => [c, S(A)])) }; }
   return out; };
 const passNet = (rows, size) => { let net = 0, n = 0; for (const [px, won] of rows) { if (!(px > 0 && px < 1) || !(size > 0)) continue; const c = Math.floor(size / px); if (c < 1) continue; net += (won ? c * (1 - px) : -c * px) - fee(px, c); n++; } return n ? +net.toFixed(2) : null; };
@@ -827,7 +828,7 @@ export function createKalshi(state, env, keep) {
   }
 
   // ---------- live account ----------
-  let phC = null; const passH = () => { const now = Date.now(); if (!phC || now - phC.at > 600000) phC = { at: now, v: passHist([...L.values()], ctl().sizeUsd, tk => rec.get(tk)?.result, tk => rec.get(tk)?.vol, now) }; return phC.v; };   // passHist above
+  let phC = null; const passH = () => { const now = Date.now(); if (!phC || now - phC.at > 120000) phC = { at: now, v: passHist([...L.values()], ctl().sizeUsd, tk => rec.get(tk)?.result, tk => rec.get(tk)?.vol, now) }; return phC.v; };   // passHist above
   const todayL = () => { const d = etDay(Date.now()); return [...L.values()].filter(x => etDay(x.at) === d); };
   const realized = l => l.reduce((a, x) => a + (x.pnl ?? 0), 0);
   // MC 2026-12-02 request 17 (Steven): "give me the ability to stop trading if I hit an overall target across all accounts,

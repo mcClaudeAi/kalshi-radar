@@ -197,8 +197,8 @@ export function createBooks(D) {
   }
   async function breq(b, m, p, body) { for (let a = 0; a < 4; a++) { const r = await breq1(b, m, p, body); if (r?.status !== 429 || a === 3) return r; await new Promise(z => setTimeout(z, 700 * (a + 1))); } }
 
-  // the 7 and 30 day sums of what the passed trades would have made, by rule (kalshi-cloud.js passHist), kept 10 minutes an account
-  const phC = {}, passH = b => { if (!D.passHist || !D.resOf) return null; const now = Date.now(), k = phC[b.id]; if (!k || now - k.at > 600000) phC[b.id] = { at: now, v: D.passHist([...(L[b.id]?.values() || [])], b.size, D.resOf, D.volOf, now) }; return phC[b.id].v; };
+  // the 7 and 30 day sums of what the passed trades would have made, by rule (kalshi-cloud.js passHist), kept 2 minutes an account (10 until today's column was added)
+  const phC = {}, passH = b => { if (!D.passHist || !D.resOf) return null; const now = Date.now(), k = phC[b.id]; if (!k || now - k.at > 120000) phC[b.id] = { at: now, v: D.passHist([...(L[b.id]?.values() || [])], b.size, D.resOf, D.volOf, now) }; return phC[b.id].v; };
   const today = b => { const d = D.etDay(Date.now()); return [...L[b.id].values()].filter(x => D.etDay(x.at) === d); };
   const realized = l => l.reduce((a, x) => a + (x.pnl ?? 0), 0);
   async function balance(b, force) {

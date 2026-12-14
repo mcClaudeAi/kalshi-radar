@@ -2,6 +2,9 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.231 (Dec 14, 2026): passed, if taken, for today
+- [new] The Passed, if taken table on the live Today card has a Today column beside 7 and 30 days, so each rule shows what it saved or left on the table today. The table now refreshes every 2 minutes.
+
 ## 1.3.230 (Dec 14, 2026): paper follows a Full Signal pick live just bought
 - [fixed] When live bought a Full Signal pick, paper often logged nothing: it read the order book after live's orders had taken the cheap offers, and that price failed the Check. Paper now uses the price Main read and counts itself at Main's fill, with paper's own settings still deciding.
 - [fixed] The card for a live-only trade said "Paper took it, second look, bought with 0 min left" when paper did not hold it.
