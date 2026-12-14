@@ -2,6 +2,9 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.224 (Dec 14, 2026): which settings differ
+- [improved] The paper banner names the settings where live differs, with paper's value and live's, instead of only counting them.
+
 ## 1.3.223 (Dec 14, 2026): early Full Signal picks kept on record for paper
 - [improved] Paper now writes down early Full Signal picks (before the trade check) whether or not early buys are on, so turning early buys on or off, or moving the early cushion, redraws the paper record with Replay on. Picks from before this version were never written down and cannot be brought back.
 
