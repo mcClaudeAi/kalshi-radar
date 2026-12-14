@@ -2,6 +2,10 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.218 (Dec 13, 2026): where an order's seconds go
+- [fixed] An order's "seconds after the price was read" was counted from the start of the trade check. It now counts from the moment the order book was read, and says how long of it was spent waiting for the coin's Coinbase reading.
+- [improved] The price-fell check reads every coin's order book at once instead of one after another, so orders go out a little sooner.
+
 ## 1.3.217 (Dec 13, 2026): Full Signal settings on paper
 - [new] Paper settings have their own Full Signal group: Check, cushion, swing limit, likely line, price band, picks a window, blackout, early buys and timing. Until one is saved, paper uses live's, as before.
 - [improved] Copy live's rules brings live's Full Signal settings across to paper, and the paper bank redraws with them (the whole record when Replay is on). Copy paper's rules sends paper's to live.

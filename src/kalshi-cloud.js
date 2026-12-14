@@ -973,11 +973,11 @@ export function createKalshi(state, env, keep) {
     const body = r.side === 'yes'
       ? { ticker: r.ticker, side: 'bid', count: String(n), price: down(maxPx).toFixed(4), time_in_force: 'immediate_or_cancel', self_trade_prevention_type: 'taker_at_cross', client_order_id: `cr-${r.ticker}${r.cidx || ''}` }
       : { ticker: r.ticker, side: 'ask', count: String(n), price: up(1 - maxPx).toFixed(4), time_in_force: 'immediate_or_cancel', self_trade_prevention_type: 'taker_at_cross', client_order_id: `cr-${r.ticker}${r.cidx || ''}` };
-    const row = { tk: r.ticker, coin: cn, side: r.side, at: Date.now(), close: r.close, paperPx: r.avgN || r.ask, ask: r.ask, read: r.at, want: n, limit: maxPx, limWhy: lim.why, size: sizeUsd, fill: 0, strat: lab?.id || 'rule', pend: 1, fl: flOf(r) };
+    const row = { tk: r.ticker, coin: cn, side: r.side, at: Date.now(), close: r.close, paperPx: r.avgN || r.ask, ask: r.ask, read: r.at, bookAt: r.bookAt ?? null, volMs: r.volMs ?? null, want: n, limit: maxPx, limWhy: lim.why, size: sizeUsd, fill: 0, strat: lab?.id || 'rule', pend: 1, fl: flOf(r) };
     L.set(r.ticker, row); saveL(row); resv += sizeUsd;
     const send = async () => {
       // sent: ms from reading the price to sending the order; rtt: how long Kalshi took to answer
-      const t0 = Date.now(); row.sent = t0 - (r.at || t0);
+      const t0 = Date.now(); row.sent = t0 - (r.at || t0); if (r.bookAt) row.sentB = t0 - r.bookAt;
       let res; try { res = await kreq('POST', '/portfolio/events/orders', body); } finally { delete row.pend; resv = Math.max(0, resv - sizeUsd); }
       row.rtt = Date.now() - t0;
       // MC 2026-12-04 a 409 "already exists" after a resend to the second host: use the order Kalshi already took (books.js adoptOrder)
@@ -1198,7 +1198,7 @@ export function createKalshi(state, env, keep) {
       // MC 2026-11-14 with the order's limit, the ask it was based on, how fast it went out, what a miss saw after, the fees, and
       // the minute-10 check from the paper record of the same market (m10: sale price, best bid, trend direction, share of lead kept)
       recent: all.slice(0, 150).map(x => { const rr = rec.get(x.tk), e = rr?.exit || (rr?.m10 ? { ...rr.m10, dir: null } : null); return { fl: x.fl || flOf(rr) || null, tk: x.tk, coin: x.coin, side: x.side, at: x.at, close: x.close, want: x.want ?? null, fill: x.fill ?? 0, px: x.px ?? null, paperPx: x.paperPx, cost: x.cost ?? null, result: x.result || null, won: x.won ?? null, pnl: x.pnl ?? null, err: x.err || null, skipped: x.skipped || null, mres: rr?.result === 'yes' || rr?.result === 'no' ? rr.result : x.mr || null, sold: x.sold || null, strat: x.strat || null, hand: x.hand || null, late: x.late || null, was: x.was || null, strike: x.strike ?? rr?.strike ?? rec4?.get(x.tk)?.strike ?? null, title: x.title || null, final: x.final ?? null,
-        ask: x.ask ?? null, limit: x.limit ?? null, limWhy: x.limWhy || null, size: x.size ?? null, fees: x.fees ?? null, sent: x.sent ?? null, rtt: x.rtt ?? null, again: x.again || 0, missAsk: x.missAsk ?? null, missQty: x.missQty ?? null, m10: e ? [e.px ?? null, e.best ?? null, e.dir, e.keep ?? null, e.pct] : null }; }),
+        ask: x.ask ?? null, limit: x.limit ?? null, limWhy: x.limWhy || null, size: x.size ?? null, fees: x.fees ?? null, sent: x.sent ?? null, sentB: x.sentB ?? null, volMs: x.volMs ?? null, rtt: x.rtt ?? null, again: x.again || 0, missAsk: x.missAsk ?? null, missQty: x.missQty ?? null, m10: e ? [e.px ?? null, e.best ?? null, e.dir, e.keep ?? null, e.pct] : null }; }),
       playbook: { id: stratAt(c.strat, Date.now()), since: stratSince(c.strat, Date.now()), log: (c.strat || []).slice(-12) }, books: books.view(), idx: idxInfo(), api: apiV, vault: vault.view(), logos: Object.fromEntries(Object.entries(klogos).map(([k, x]) => [k, x.at])) };
   }
 
@@ -1229,7 +1229,7 @@ export function createKalshi(state, env, keep) {
         if (rec.has(m.ticker) || left > MIN_LEFT + 0.4 || left < MIN_LEFT - 1) continue;
         let tell = null; const sideP = new Promise(z => { tell = z; }), det = detail(m), vP = volAt(coin(s), det.strike, sideP);
         try {
-        const b = book(await get(`/markets/${m.ticker}/orderbook`));
+        const b = book(await get(`/markets/${m.ticker}/orderbook`)), bookAt = Date.now();
         const ya = b.yesAsks[0]?.[0], na = b.noAsks[0]?.[0]; if (ya == null || na == null) continue;
         const side = ya >= na ? 'yes' : 'no', asks = side === 'yes' ? b.yesAsks : b.noAsks, ask = asks[0][0];
         if (ask < KEEP_LO) continue;
@@ -1242,7 +1242,10 @@ export function createKalshi(state, env, keep) {
         // order size can be priced afterwards, in dollars, without guessing from three fixed sizes.
         const dp = n => { const a = walk(asks, n); return a == null ? null : +a.toFixed(4); };
         const r = { a250: dp(250), a500: dp(500), a1000: dp(1000), lad: asks.slice(0, 10).map(([p, q]) => [Math.round(p * 1000), Math.round(q)]), ticker: m.ticker, series: s, at: now, close, left: +left.toFixed(2), side, ask, depthAtAsk: asks[0][1], avgN: avgN == null ? null : +avgN.toFixed(4), ...det, ya, na, depth: asks.reduce((a, x) => a + x[1], 0), src: 'cloud' };
-        const v = await vP; if (v) r.vol = v;
+        // MC 2026-12-13 a DOGE miss said the order went 4.76 s after the price was read, but "read" was the mark itself (r.at = now),
+        // not the moment the order book answered. bookAt is that moment and volMs how long this coin then waited for its Coinbase
+        // reading, so a card can say where the seconds went.
+        const v = await vP; if (v) r.vol = v; r.bookAt = bookAt; r.volMs = Date.now() - bookAt;
         got.push(r);
         } finally { tell(null); }
       }
@@ -1285,6 +1288,9 @@ export function createKalshi(state, env, keep) {
       // MC 2026-11-09 schedule: hours (ET, by entry time) picked as off are skipped (MC 2026-11-14 live's own off hours now)
       const sl = slotOf(now, etHour), offNow = offAt(cfgL, now, etHour);   // MC 2026-11-21 in half hours
       hitsL.sort((a, b) => (b.vol?.z ?? -9) - (a.vol?.z ?? -9));   // clearest first, so profit protection gives them the room
+      // MC 2026-12-13 the price-fell check read each coin's book one after another inside the loop below; asked for all of them at
+      // once here, the loop finds them in askNow's shared 1.5 s store. Nothing about which trades go or their prices changes.
+      if ((cfgL.dropC ?? 2) > 0 && !offNow) for (const r of hitsL) askNow(r.ticker, r.side).catch(() => null);
       for (const r of hitsL) {
         if (offNow) { skipLive(r, holOff(cfgL, now, etHour) ? `sitting out ${holName(now, etHour)} (holidays off, Settings, Schedule)` : `off schedule (${slotName(sl)} ET half hour)`); continue; }
         if (kS) { r.kf = kOf(kS, r.avgN || r.ask).kf; r.win = hitsL.length; }
