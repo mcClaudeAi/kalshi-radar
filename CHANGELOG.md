@@ -2,6 +2,9 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.225 (Dec 14, 2026): Check bar out of the paper replay
+- [fixed] 1.3.222 made Replay drop past Full Signal picks whose Check edge was under today's bar, which removed picks taken while the bar was lower and cut the paper balance. The Check bar no longer rewrites past picks; the early cushion still replays.
+
 ## 1.3.224 (Dec 14, 2026): which settings differ
 - [improved] The paper banner names the settings where live differs, with paper's value and live's, instead of only counting them.
 
