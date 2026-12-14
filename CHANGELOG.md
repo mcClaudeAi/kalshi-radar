@@ -2,6 +2,9 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.221 (Dec 14, 2026): likely line pass wording
+- [fixed] A pass could read "lands 0.55% clear and your trade check wants at least 0.55%" when the reading was a hair under the bar and rounded up to it. It now says "just under 0.55%".
+
 ## 1.3.220 (Dec 14, 2026): live settings layout
 - [fixed] On a wide screen the live settings groups after Full Signal picks fell out of their column: Schedule sat squeezed into the menu column beside Sounds. A leftover closing tag from 1.3.217 did it.
 
