@@ -2,6 +2,11 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.217 (Dec 13, 2026): Full Signal settings on paper
+- [new] Paper settings have their own Full Signal group: Check, cushion, swing limit, likely line, price band, picks a window, blackout, early buys and timing. Until one is saved, paper uses live's, as before.
+- [improved] Copy live's rules brings live's Full Signal settings across to paper, and the paper bank redraws with them (the whole record when Replay is on). Copy paper's rules sends paper's to live.
+- [improved] Paper and live compare the Full Signal settings again, so the banners show a Full Signal difference.
+
 ## 1.3.216 (Dec 13, 2026): paper and live compare the same settings
 - [fixed] After a Full Signal change on live, the paper banner said live differs while Copy live's rules said paper already matches. Full Signal settings and the order-only switches have no paper copy (paper's Full Signal record reads live's), so they are no longer counted as a difference.
 - [fixed] Copy paper's rules to live no longer resets live's Full Signal settings, price room or price-fell skip to the defaults.
