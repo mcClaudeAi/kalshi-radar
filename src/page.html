@@ -2830,7 +2830,7 @@ function toastP(title,sub){const box=document.createElement('div');box.className
   const set=(cls,t,s)=>{if(!box.isConnected&&box._g)return;box.className='tst t-'+cls;box.querySelector('.tt').textContent=t;box.querySelector('.ts').textContent=s||'';box.querySelector('.ic').textContent=cls==='ok'?'✓':cls==='err'?'!':''};
   set('pend',title,sub);$('#toasts').appendChild(box);
   const end=ms=>setTimeout(()=>{if(box._g)return;box.style.opacity='0';box.style.transition='opacity .3s';setTimeout(()=>box.remove(),320)},ms);
-  return {upd:s=>set('pend',title,s),ok:(t,s)=>{set('ok',t,s);end(6000)},err:(t,s)=>{set('err',t,s);end(9000)}}}
+  return {upd:s=>set('pend',title,s),ok:(t,s)=>{set('ok',t,s);end(6000)},err:(t,s)=>{set('err',t,s);end(9000)},gone:()=>gone(0)}}
 function toast(t){const x=toastP(t,'');x.ok(t,'')}
 // modal
 function modal(html){const mb=$('#mbox');mb.style.marginTop=mb.style.maxHeight='';mb.innerHTML=html;$('#modal').classList.add('on');$('#mbox').scrollTop=0;try{window.kxNudge?.()}catch{}setTimeout(()=>$('#mbox').querySelector('[autofocus]')?.focus(),30)}
@@ -4333,8 +4333,11 @@ function kxCoinView(tk){const row=()=>(KX.live?.scan||[]).find(z=>z.tk===tk),s0=
 function kxAcctRow(A,verb,lockMain){KX.hsel={};const U=A.filter(x=>x.ok);for(const x of U)KX.hsel[x.id]=true;
   return `<div class="kx-apick">${A.map(x=>`<label class="${x.ok?'':'off'}"><input type="checkbox" ${x.ok?'checked':'disabled'} ${x.ok&&x.id==='main'&&lockMain?'disabled':''} onchange="KX.hsel['${x.id}']=this.checked"><span><b>${esc(x.name)}</b>${x.ok?(x.size!=null?` · $${n0(x.size)}`:x.left!=null?` · ${x.left} to sell`:''):` · ${esc(x.why||'not available')}`}</span></label>`).join('')}</div>`}
 const kxAcctSel=()=>Object.keys(KX.hsel||{}).filter(k=>KX.hsel[k]);
+// MC 2026-12-14 a Buy press showed nothing until Kalshi's price came back, so a slow answer read as a dead button. It says it is
+// reading the price at once, and a second press while the first is still out is ignored.
 async function kxBuyOne(tk,side,paper){if(!paper&&!ST.me.control){unlockFlow();return}
-  let q=null;try{const r=await fetch(`/api/kbuyq?tk=${encodeURIComponent(tk)}&side=${side}${paper?'&book=paper':''}`,{credentials:'same-origin',cache:'no-store'});q=r.ok?await r.json():null}catch{}
+  if(KX.buyQ)return;KX.buyQ=1;const tp=toastP(`Reading the ${String(side).toUpperCase()} price`,'asking Kalshi');
+  let q=null;try{const r=await fetch(`/api/kbuyq?tk=${encodeURIComponent(tk)}&side=${side}${paper?'&book=paper':''}`,{credentials:'same-origin',cache:'no-store'});q=r.ok?await r.json():null}catch{}finally{KX.buyQ=0;tp.gone()}
   if(!q?.ok){toast(q?.msg||'Could not read the market. Try again.');return}const S=q.side.toUpperCase(),left=Math.max(0,Math.round((q.close-Date.now())/1000));
   if(paper){const ok=await confirmBox({title:`Buy ${q.coin} ${S} on paper?`,summary:[['Buying',`${q.est} ${S} contract${q.est===1?'':'s'}, your $${q.size} paper size`],['Sellers ask now',`<b>${kxC(q.best)}</b> best, about ${kxC(q.avg)} across all of them`],['Costs the paper bank',`about $${q.cost.toFixed(2)}`],['If '+S+' wins',`<b class="pos">${usd(q.ifWin)}</b>`],['If it loses',`<b class="neg">${usd(q.ifLose)}</b>`],['Settles',`${tm2s(q.close)}, in ${Math.floor(left/60)}:${String(left%60).padStart(2,'0')}`]],
       warn:`Practice money only. Nothing is sent to Kalshi. It goes into the paper book past your paper rules${q.notes?.length?` (${q.notes.map(esc).join('; ')})`:''}, at the price the book shows right now.`,confirm:'Buy on paper'});
@@ -7078,7 +7081,7 @@ function kxAutoUpd(){let repo='';try{repo=localStorage.getItem('kr-repo')||''}ca
     try{localStorage.setItem('kr-repo',r)}catch{}window.open(`https://github.com/${r}/new/main?filename=${encodeURIComponent('.github/workflows/update.yml')}&value=${encodeURIComponent(KR_WF)}`,'_blank','noopener');closeModal()}}
 // MC 2026-11-08 version and update check. Each copy updates itself once a day from the stable branch (GitHub Action in the repo);
 // this only tells the owner whether a newer release is out and when it will arrive.
-const KR_VERSION='1.3.227',KR_DATE='Dec 14, 2026';
+const KR_VERSION='1.3.228',KR_DATE='Dec 14, 2026';
 async function kxVerCheck(){const e=$('#kxver');if(!e)return;try{const r=await fetch('https://raw.githubusercontent.com/mcClaudeAi/kalshi-radar/stable/VERSION',{cache:'no-store'});if(!r.ok)return;const v=(await r.text()).trim();
   const cmp=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)-(y[i]||0)}return 0};
   e.innerHTML=cmp(v,KR_VERSION)>0?`<span class="warn">Version ${esc(v)} is out.</span> It installs on its own within the hour. <a href="#" onclick="kxUpdNow();return false">Update now</a>`:`released ${KR_DATE} · up to date`}catch{}}

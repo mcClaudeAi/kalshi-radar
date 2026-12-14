@@ -511,6 +511,17 @@ const needPx = px => px + 0.07 * px * (1 - px) + 0.01;
 const nextMark = t => Math.floor((t - 5 * 60000) / Q) * Q + Q + 5 * 60000;   // :05, :20, :35, :50 (10 minutes before each close)
 const thin = p => !p || p.length <= 72 ? (p || null) : p.filter((x, i) => i % Math.ceil(p.length / 72) === 0 || i === p.length - 1);
 
+// MC 2026-12-14 a hand buy's quote sat for seconds two minutes after a trade check ("wouldnt let me hit buy no, it was extremly
+// slow to open"). get() waits 0.8 s, then 1.6 s, then 2.4 s when Kalshi answers 429 or 5xx, and has no time limit of its own, so
+// a quote could take five seconds or hang. getQ is for a person waiting on a button: 2.5 s limit a try, and it tries again
+// after a quarter and then half a second.
+async function getQ(p) {
+  for (let i = 0; i < 3; i++) {
+    try { const r = await fetch(BASE + p, { headers: { accept: 'application/json' }, signal: AbortSignal.timeout(2500) }); if (r.status === 429 || r.status >= 500) { await sleep(250 * (i + 1)); continue; } return r.ok ? await r.json() : null; }
+    catch { await sleep(250 * (i + 1)); }
+  }
+  return null;
+}
 async function get(p) {
   for (let i = 0; i < 3; i++) {
     try { const r = await fetch(BASE + p, { headers: { accept: 'application/json' } }); if (r.status === 429 || r.status >= 500) { await sleep(800 * (i + 1)); continue; } return r.ok ? await r.json() : null; }
@@ -1120,7 +1131,8 @@ export function createKalshi(state, env, keep) {
     // quote still comes back if a book could take it, with mainHeld set, so a position can be added to the books afterwards.
     await books.load(); let bkL = books.handList(tk, cfgL, null, side);
     const c = ctl(), g = handGate(c, tk, side); let mainHeld = !!g?.startsWith(HELD) && bkL.some(b => b.ok); if (g && !mainHeld) return { ok: false, msg: g };
-    let m, ob; try { [m, ob] = await Promise.all([get(`/markets/${tk}`), get(`/markets/${tk}/orderbook`)]); m = m?.market || m; } catch { return { ok: false, msg: 'Could not read the market. Try again.' }; }
+    let m, ob; try { [m, ob] = await Promise.all([getQ(`/markets/${tk}`), getQ(`/markets/${tk}/orderbook`)]); m = m?.market || m; } catch { return { ok: false, msg: 'Could not read the market. Try again.' }; }
+    if (!m || !ob) return { ok: false, msg: 'Kalshi did not answer in time. Try again.' };
     const now = Date.now(), close = Date.parse(m?.close_time); if (!(close > now + 20000)) return { ok: false, msg: 'That market is about to close, too late to buy.' };
     bkL = books.handList(tk, cfgL, close, side);   // again with the window known, so the protected room counts what rides on it
     const mine = book(ob)[side === 'yes' ? 'yesAsks' : 'noAsks'], best = mine[0]?.[0] ?? null; if (best == null) return { ok: false, msg: `Nobody is selling ${side.toUpperCase()} right now.` };

@@ -2,6 +2,9 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.228 (Dec 14, 2026): hand buy answers faster
+- [fixed] Pressing Buy could sit for several seconds with nothing on screen when Kalshi was slow to answer. The price read for a hand buy now gives up on a slow try after 2.5 seconds and tries again sooner, and the button says it is reading the price the moment it is pressed.
+
 ## 1.3.227 (Dec 14, 2026): all-new leads tagged
 - [new] A trade bought when the coin was on the other side of its target 20 minutes before gets a "Lead: all new" chip in its At the buy row.
 - [new] Live analytics has a New-lead trades tile: how many of those orders won and what they made, for the range and account shown.
