@@ -1552,9 +1552,9 @@ export function createKalshi(state, env, keep) {
   function bcView() { const d0 = etDay(Date.now()), done = bRows.filter(r => r.res === 'yes' || r.res === 'no'), S = h => ({ n: h.length, won: h.filter(r => r.won).length, net: +h.reduce((x, r) => x + bcPnl(r), 0).toFixed(2) });
     return { today: { ...S(done.filter(r => etDay(r.close) === d0)), open: bRows.filter(r => !r.res).length }, all: S(done), since: bRows[0]?.at || null, rule: BC,
       rows: bRows.slice(-60).reverse().map(r => ({ tk: r.tk, at: r.at, close: r.close, side: r.side, px: r.px, n: r.n, z: r.z, oth: r.oth, left: r.left, res: r.res || null, won: r.won ?? null, pnl: r.res === 'yes' || r.res === 'no' ? bcPnl(r) : null })) }; }
-  function fsView() { const d0 = etDay(Date.now()), done = fRows.filter(r => r.res === 'yes' || r.res === 'no'), S = h => ({ n: h.length, won: h.filter(r => r.won).length, net: +h.reduce((x, r) => x + bcPnl(r), 0).toFixed(2) }), c = fsC();
-    return { on: cfgP.fsPaper === 1 ? 1 : 0, today: { ...S(done.filter(r => etDay(r.close) === d0)), open: fRows.filter(r => !r.res).length }, all: S(done), own: FS_KEYS.some(k => cfgP[k] != null) ? 1 : 0, use: { edge: c.mpEdge ?? MPE, z: c.mpZ ?? MPZ, dp: c.mpDp ?? MPD, lk: c.mpLk ?? MPLK, min: c.mpMin ?? 0.85, max: c.mpMax ?? MPX, cap: c.mpCap ?? 2, end: c.mpEnd ?? 4, after: c.mpAfter ?? 8, pre: c.mpNoPre === 1 ? 0 : 1, preZ: c.mpPreZ ?? 2, news: c.mpNews === 0 ? 0 : 1 },
-      rows: fRows.slice(-60).reverse().map(r => ({ tk: r.tk, c: r.c, at: r.at, close: r.close, side: r.side, px: r.px, n: r.n, z: r.z, lk: r.lk ?? null, e: r.e, left: r.left, res: r.res || null, won: r.won ?? null, pnl: r.res === 'yes' || r.res === 'no' ? bcPnl(r) : null })) }; }
+  function fsView() { const c0 = fsC(), fK = fsOne(fRows.filter(r => fsKeep(r, c0))), d0 = etDay(Date.now()), done = fK.filter(r => r.res === 'yes' || r.res === 'no'), S = h => ({ n: h.length, won: h.filter(r => r.won).length, net: +h.reduce((x, r) => x + bcPnl(r), 0).toFixed(2) }), c = fsC();
+    return { on: cfgP.fsPaper === 1 ? 1 : 0, today: { ...S(done.filter(r => etDay(r.close) === d0)), open: fK.filter(r => !r.res).length }, all: S(done), own: FS_KEYS.some(k => cfgP[k] != null) ? 1 : 0, use: { edge: c.mpEdge ?? MPE, z: c.mpZ ?? MPZ, dp: c.mpDp ?? MPD, lk: c.mpLk ?? MPLK, min: c.mpMin ?? 0.85, max: c.mpMax ?? MPX, cap: c.mpCap ?? 2, end: c.mpEnd ?? 4, after: c.mpAfter ?? 8, pre: c.mpNoPre === 1 ? 0 : 1, preZ: c.mpPreZ ?? 2, news: c.mpNews === 0 ? 0 : 1 },
+      rows: fK.slice(-60).reverse().map(r => ({ tk: r.tk, c: r.c, at: r.at, close: r.close, side: r.side, px: r.px, n: r.n, z: r.z, lk: r.lk ?? null, e: r.e, left: r.left, res: r.res || null, won: r.won ?? null, pnl: r.res === 'yes' || r.res === 'no' ? bcPnl(r) : null })) }; }
   // MC 2026-11-22 Mitchell asked for a switch that buys a Full Signal pick (the scanner's purple glow) with real money, on top of the
   // playbook the account runs. Off unless turned on (live setting mpBuy; a book with its own rules has its own). The rule, the
   // one backtested the same day: leader at 85c to under 96.5c, 13 down to 2 minutes left, cushion 1 or more, likely line on
@@ -1684,21 +1684,31 @@ export function createKalshi(state, env, keep) {
   // book already holds. It looks once a minute, and every 10 seconds while live is looking too, on the reading live just
   // took (it takes none of its own then, so Coinbase is asked no more often). The paper book takes these rows as later buys
   // (kalshiView); a market the playbook took at the trade check keeps the playbook's buy.
+  // MC 2026-12-14 turning early buys on or off for paper did not change the past record ("it doesnt change the past analytics like
+  // it does for other settings"). Paper only ever logged the picks its settings let through, so with early buys off there were
+  // no early picks on record to bring back. Early picks are now logged either way, down to a 1.5 cushion: one the settings of
+  // the moment would not have taken is marked lo and stays out of the book until the early settings allow it (fsKeep). A market
+  // can hold an early lo row and the later pick the settings did take; the book uses the first one the settings allow.
+  // Picks from before today are still missing: nothing was written down for them.
+  const fsKeep = (r, c) => !(r.left != null && r.left > 10 && (c.mpNoPre === 1 || (r.z != null && r.z < (c.mpPreZ ?? 2) - 1e-9)));
+  const fsOne = rows => { const seen = new Set(); return [...rows].sort((a, b) => a.at - b.at).filter(r => !seen.has(r.tk) && seen.add(r.tk)); };
   const fsC = () => { const o = { ...(cfgL || {}) }; for (const k of FS_KEYS) if (cfgP[k] != null) o[k] = cfgP[k]; return o; };
   async function fsPaper(out, now, fast = false) {
     if (cfgP.fsPaper !== 1) return; const c = fsC(), W = out.filter(s => s.leader && s.lask != null && s.strike > 0), mine = new Set(activeSeries().map(coin)); let reads = 0;
     for (const s of W) { const left = (s.close - now) / 60000, el = now - s.open; if (left < 2 || left > 13 || (!fast && el > 285000 && el < 345000)) continue;
-      if (!mine.has(s.coin) || fRows.some(r => r.tk === s.tk) || !(s.lask >= 0.85 && s.lask < 0.965 - 1e-9)) continue;
+      const had = fRows.filter(r => r.tk === s.tk); if (!mine.has(s.coin) || had.some(r => !r.lo) || (left > 10 && had.length) || !(s.lask >= 0.85 && s.lask < 0.965 - 1e-9)) continue;
       if (W.filter(o => o.close === s.close && o.leader === s.leader).length < 7) continue;
-      if (fRows.filter(r => r.close === s.close).length >= (c.mpCap ?? 2)) break;
+      if (fRows.filter(r => r.close === s.close && !r.lo).length >= (c.mpCap ?? 2)) break;
       if ((pnT || []).some(t => t.mk === s.tk && !t.capped) || (cfgP.bcPaper === 1 && bRows.some(r => r.tk === s.tk))) continue;
-      if (left < (c.mpEnd ?? 4) || (left < 10 && left >= (c.mpAfter ?? 8)) || (left > 10 && c.mpNoPre === 1) || (newsAt(s.close) && c.mpNews !== 0)) continue;
+      if (left < (c.mpEnd ?? 4) || (left < 10 && left >= (c.mpAfter ?? 8)) || (newsAt(s.close) && c.mpNews !== 0)) continue;
+      if (left > 10 && fRows.filter(r => r.close === s.close).length >= (c.mpCap ?? 2)) continue;   // early picks, kept or only on record, stay inside the window's cap
       let v = null; { const m = mpRead.get(s.tk + s.leader); if (m && now - m.at < 8000) v = m.v; else { if (fast || ++reads > 4) continue; v = await volAt(s.coin, s.strike, s.leader).catch(() => null); mpRead.set(s.tk + s.leader, { at: now, v }); } }
-      if (!v || v.src === 'stale' || v.z == null || v.z < (c.mpZ ?? MPZ) - 1e-9 || ((c.mpDp ?? MPD) > 0 && v.dp != null && v.dp <= -(c.mpDp ?? MPD)) || !(v.lk > 0) || ((c.mpLk ?? MPLK) > 0 && v.lk < (c.mpLk ?? MPLK) / 100 - 1e-12) || (left > 10 && v.z < (c.mpPreZ ?? 2) - 1e-9)) continue;
+      if (!v || v.src === 'stale' || v.z == null || v.z < (c.mpZ ?? MPZ) - 1e-9 || ((c.mpDp ?? MPD) > 0 && v.dp != null && v.dp <= -(c.mpDp ?? MPD)) || !(v.lk > 0) || ((c.mpLk ?? MPLK) > 0 && v.lk < (c.mpLk ?? MPLK) / 100 - 1e-12) || (left > 10 && v.z < Math.min(c.mpPreZ ?? 2, 1.5) - 1e-9)) continue;
+      const lo = left > 10 && (c.mpNoPre === 1 || v.z < (c.mpPreZ ?? 2) - 1e-9) ? 1 : 0;
       const edge = a => hcEdge({ ask: a, z: v.z, dp: v.dp ?? null, pv: v.pv ?? null, spr: s.ya != null && s.yb != null ? (s.ya - s.yb) * 100 : null, left }), bar = (c.mpEdge ?? MPE) - 1e-9; if (edge(s.lask) < bar) continue;
       const b = book(await get(`/markets/${s.tk}/orderbook`)), asks = s.leader === 'yes' ? b.yesAsks : b.noAsks, ask = asks[0]?.[0]; if (ask == null || !(ask >= (c.mpMin ?? 0.85) - 1e-9 && ask < 0.965 - 1e-9 && ask <= (c.mpMax ?? MPX) + 1e-9) || edge(ask) < bar) continue;
       const n = Math.floor((cfgP.sizeUsd || 50) / ask), a = walk(asks, n); if (a == null || !(n > 0)) continue;
-      fRows.push({ tk: s.tk, c: s.coin, at: now, close: s.close, side: s.leader, strike: s.strike, ask, px: +a.toFixed(4), n, z: v.z, lk: v.lk ?? null, mg: v.margin ?? null, e: +edge(ask).toFixed(2), left: +left.toFixed(1), lad: asks.slice(0, 10).map(([p0, q0]) => [Math.round(p0 * 1000), Math.round(q0)]) }); fSave(etDay(s.close)); viewDirty = true;
+      fRows.push({ tk: s.tk, c: s.coin, at: now, close: s.close, side: s.leader, strike: s.strike, ask, px: +a.toFixed(4), n, z: v.z, lk: v.lk ?? null, mg: v.margin ?? null, e: +edge(ask).toFixed(2), left: +left.toFixed(1), ...(lo ? { lo: 1 } : {}), lad: asks.slice(0, 10).map(([p0, q0]) => [Math.round(p0 * 1000), Math.round(q0)]) }); fSave(etDay(s.close)); viewDirty = true;
       say(`${s.tk} ${s.leader.toUpperCase()} at ${(ask * 100).toFixed(1)}c <- Full Signal pick on paper: ${v.z} moves clear, check +${edge(ask).toFixed(1)}c, ${left.toFixed(1)} min left`); }
   }
   const fastWant = now => { if (!mpWanted() || !scan.length) return false; const s = scan.find(x => x.close > now); if (!s) return false; const left = (s.close - now) / 60000, el = now - s.open; return left <= 13.2 && left >= 1.9 && !(el > 255000 && el < 330000); };
@@ -2386,7 +2396,7 @@ export function createKalshi(state, env, keep) {
     }
   }
   // the open paper position in a market, from the last book run: the rule's trade, a second look, or a hand buy
-  const paperPos = tk => { const t = (pnT || []).find(t => t.mk === tk && !t.capped && !t.done); return t ? { t, r: t.hand ? loadH().get(tk) : t.mp ? fRows.find(r => r.tk === tk) : t.bc ? bRows.find(r => r.tk === tk) : t.late ? (t.hc ? rec5.get(tk) : t.lw ? rec4.get(tk) : rec2.get(tk)) : rec.get(tk), save: t.hand ? saveH : t.mp ? r => fSave(etDay(r.close)) : t.bc ? r => bSave(etDay(r.close)) : t.late ? (t.lw ? saveRec4 : saveRec2) : saveRec } : null; };
+  const paperPos = tk => { const t = (pnT || []).find(t => t.mk === tk && !t.capped && !t.done); return t ? { t, r: t.hand ? loadH().get(tk) : t.mp ? (fRows.find(r => r.tk === tk && fsKeep(r, fsC())) || fRows.find(r => r.tk === tk)) : t.bc ? bRows.find(r => r.tk === tk) : t.late ? (t.hc ? rec5.get(tk) : t.lw ? rec4.get(tk) : rec2.get(tk)) : rec.get(tk), save: t.hand ? saveH : t.mp ? r => fSave(etDay(r.close)) : t.bc ? r => bSave(etDay(r.close)) : t.late ? (t.lw ? saveRec4 : saveRec2) : saveRec } : null; };
   async function paperBuyQuote(tk, side) {
     tk = String(tk || ''); const s = handMkt(tk, side); if (!s) return { ok: false, msg: 'Unknown market.' };
     kalshiView(); if (loadH().has(tk) || (pnT || []).some(t => t.mk === tk && !t.capped)) return { ok: false, msg: 'Paper already holds this market.' };
@@ -2612,7 +2622,7 @@ export function createKalshi(state, env, keep) {
       // MC 2026-12-14 a change to the early-buy cushion on paper did not redraw the paper record: the replay checked the price band, cushion,
       // timing and likely line but not the early cushion (mpPreZ) or the Check bar (mpEdge). Both are on every logged pick, so both replay now.
       const Lc = fsC(), fsOk = r => !RP || ((r.px ?? 0) >= (Lc.mpMin ?? 0.85) - 1e-9 && (r.px ?? 1) <= (Lc.mpMax ?? MPX) + 1e-9 && !(r.z != null && r.z < (Lc.mpZ ?? MPZ) - 1e-9) && !(r.left != null && (r.left > (Lc.mpNoPre === 1 ? (Lc.mpAfter ?? 8) : 15) + 0.05 || r.left < (Lc.mpEnd ?? 4) - 0.05)) && !((Lc.mpLk ?? MPLK) > 0 && r.lk != null && r.lk < (Lc.mpLk ?? MPLK) / 100 - 1e-12) && !(r.left != null && r.left > 10 && r.z != null && r.z < (Lc.mpPreZ ?? 2) - 1e-9) && !(r.e != null && r.e < (Lc.mpEdge ?? MPE) - 1e-9));
-      const ex = [...(K.fsPaper === 1 ? fRows.filter(r => r.res !== 'void' && (RP || r.at >= (K.fsPaperAt || 0)) && fsOk(r) && !took(r)).map(r => xr(r, 'mp')) : []), ...(K.bcPaper === 1 ? bRows.filter(r => r.res !== 'void' && r.at >= (K.bcPaperAt || 0) && !took(r)).map(r => xr(r, 'bc')) : [])];
+      const ex = [...(K.fsPaper === 1 ? fsOne(fRows.filter(r => r.res !== 'void' && (RP || r.at >= (K.fsPaperAt || 0)) && fsOk(r) && fsKeep(r, Lc))).filter(r => !took(r)).map(r => xr(r, 'mp')) : []), ...(K.bcPaper === 1 ? bRows.filter(r => r.res !== 'void' && r.at >= (K.bcPaperAt || 0) && !took(r)).map(r => xr(r, 'bc')) : [])];
       if (ex.length) { const all = [...lates, ...ex].sort((a, b) => a.at - b.at), seen = new Set(); lates.length = 0; for (const r of all) { if (seen.has(r.ticker)) continue; seen.add(r.ticker); lates.push(r); } } }
     const hands = [...loadH().values()].filter(r => r.result !== 'void');
     const K0 = K, kMul = A => ({ ...K0, sizeUsd: K0.sizeUsd * A, dailyLossUsd: K0.dailyLossUsd * A, dailyWinUsd: (K0.dailyWinUsd || 0) * A, giveBackMin: (K0.giveBackMin ?? 25) * A, lockAt: (K0.lockAt || 0) * A, lockAt2: (K0.lockAt2 || 0) * A, lockAt3: (K0.lockAt3 || 0) * A, ratchetAdd: (K0.ratchetAdd ?? 10) * A, ratchetEvery: (K0.ratchetEvery ?? 200) * A }), KA = { 1: K0 };   // paper as several accounts (note at multiPx)
@@ -2825,7 +2835,7 @@ export function createKalshi(state, env, keep) {
       if (Lc.lateBuy === 1) { const zb = Lc.lateZ ?? 1, mb = Lc.lateM ?? 0.2, cr = Lc.lateCrowd !== 0;
         for (const t of xT.filter(t => t.x === 'm' || t.x === 'y').sort((a, b) => a.t - b.t)) { if (got.has(t.tk) || !(t.z >= zb - 1e-9) || !lateMOk({ z: t.z, dp: t.dp, r2: t.r2 }, mb) || (cr && t.cz > XC_Z)) continue; got.add(t.tk); own.push({ ...t, x: 'q' }); } }
       if (Lc.mpBuy === 1) { const mn = Lc.mpMin ?? 0.85, mx = Lc.mpMax ?? MPX, mz = Lc.mpZ ?? MPZ, aft = Lc.mpNoPre === 1 ? (Lc.mpAfter ?? 8) : 15, end = Lc.mpEnd ?? 4, ml = Math.max(0, +(Lc.mpLk ?? MPLK) || 0) / 100;   // ml: live's likely line floor for picks; a pick whose likely line is not known yet is kept
-        for (const r of [...fRows].sort((a, b) => a.at - b.at)) { if (r.res === 'void' || r.px == null || got.has(r.tk) || r.px < mn - 1e-9 || r.px > mx + 1e-9 || (r.z != null && r.z < mz - 1e-9) || (ml > 0 && r.lk != null && r.lk < ml - 1e-12) || (r.left != null && (r.left > aft + 0.05 || r.left < end - 0.05))) continue; got.add(r.tk);
+        for (const r of [...fRows].sort((a, b) => a.at - b.at)) { if (r.res === 'void' || r.px == null || got.has(r.tk) || r.px < mn - 1e-9 || r.px > mx + 1e-9 || (r.z != null && r.z < mz - 1e-9) || (ml > 0 && r.lk != null && r.lk < ml - 1e-12) || (r.left != null && (r.left > aft + 0.05 || r.left < end - 0.05)) || !fsKeep(r, Lc)) continue; got.add(r.tk);
           own.push({ x: 'q', fs: 1, lad: null, cz: null, dp: null, r2: null, tk: r.tk, t: r.at, close: r.close, coin: r.c, side: r.side, px: +(+r.px).toFixed(3), done: r.res === 'yes' || r.res === 'no', won: !!r.won, z: r.z ?? null, win: 1, same: 1, off: false }); } }
       const pc = x => (x * 100).toFixed(0) + 'c';
       LABS.push({ id: 'mine', name: 'Your live setup', x: 'q', _own: own, color: '#FF4D8D', filter: t => t.x ? true : chk(t),

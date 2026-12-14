@@ -2,6 +2,9 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.223 (Dec 14, 2026): early Full Signal picks kept on record for paper
+- [improved] Paper now writes down early Full Signal picks (before the trade check) whether or not early buys are on, so turning early buys on or off, or moving the early cushion, redraws the paper record with Replay on. Picks from before this version were never written down and cannot be brought back.
+
 ## 1.3.222 (Dec 14, 2026): paper replays the early cushion and the Check bar
 - [fixed] With Replay on, changing the Full Signal early-buy cushion or the Check bar on paper did not redraw the paper record. Both are replayed now, like the price band, cushion, timing and likely line.
 
