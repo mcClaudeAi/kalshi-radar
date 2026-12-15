@@ -2,6 +2,9 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.235 (Dec 15, 2026): passed, if taken, on paper
+- [new] The paper Today card has the same Passed, if taken table as live: what each rule's passes would have made today, over 7 days and over 30 days, under paper's own settings.
+
 ## 1.3.234 (Dec 15, 2026): trade-check orders stop waiting on the balance read
 - [fixed] Orders at the trade check went out 4.5 to 9 seconds after the price was read. They were waiting on the account balances, which Kalshi was slow to answer in the burst of calls at the check. The balances are now read 12 seconds before the check, so the orders go as soon as the coins are read.
 
