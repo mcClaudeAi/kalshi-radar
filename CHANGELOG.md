@@ -2,6 +2,9 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.233 (Dec 14, 2026): paper rows with no size
+- [fixed] A paper trade that Protect profit sized down to no contracts showed as a $0.00 result, as if it had been bought. It now reads "no room" and is hidden with the other skipped rows.
+
 ## 1.3.232 (Dec 14, 2026): hide skipped rows in the paper trades
 - [new] The paper trades list has the same Hide skipped button as live. It hides the rows the paper book passed on, shows how many, and remembers the choice on this device.
 
