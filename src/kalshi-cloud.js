@@ -858,11 +858,12 @@ export function createKalshi(state, env, keep) {
   async function mainPayRead() { if (!mainPay) return; if (!mainWait()) { mainPay = null; return; } st.balAt = 0; try { await balance(); } catch { } if (st.bal != null && mainPay.was != null && st.bal >= mainPay.was + mainPay.exp / 2) mainPay = null; }
   async function balance(force) {
     if (Date.now() - st.balAt < (force ? 30000 : 60000)) return st.bal;
+    if (st.bal != null && Date.now() - (st.slowAt || 0) < 45000) return st.bal;   // MC 2026-12-15 just turned away by Kalshi (429): use the balance in hand, as the books do (books.js balance)
     // MC 2026-11-15 the per-shard reads below made every balance check three calls and Steven's copy ran into Cloudflare's cap
     // on calls per run. The split is read again only when the total changed, when balAt was set to 0 (fill, settle, transfer),
     // or after 10 minutes; otherwise the last split is kept. See books.js balance() for the same change.
     const stale = !st.balAt, was = st.bal, keep = st.shard;
-    const r = await kreq('GET', '/portfolio/balance');
+    const r = await kreq('GET', '/portfolio/balance'); if (r?.status === 429) st.slowAt = Date.now();
     if (r?.ok) { const j = r.j || {}; st.bal = j.balance_dollars != null ? +j.balance_dollars : j.balance != null ? j.balance / 100 : null; st.balAt = Date.now(); if (st.bal != null) { (st.hist = st.hist || []).push([st.balAt, st.bal]); if (st.hist.length > 14) st.hist.shift(); } st.keyOk = true; st.shard = {}; for (const b of j.balance_breakdown || []) st.shard[b.exchange_index] = +b.balance;
       // MC 2026-11-15 Steven's live orders were all refused and the top-up kept failing with "could not move $600.00 ... insufficient
       // balance" while his main account held $420.76, after he put money into subaccounts. The top-up trusted balance_breakdown
@@ -2029,7 +2030,7 @@ export function createKalshi(state, env, keep) {
     // for Main and again for the books. The orders sat behind it. The balances are now read 12 seconds before the check, when
     // nothing else is calling, so at the check they are under 30 seconds old and nothing is asked. If this read fails the check
     // reads them as before.
-    { const nm = nextMark(now), left = nm - now; if (left <= 20000 && left >= 2500 && preMark !== nm) { preMark = nm; preRan = Date.now(); try { await Promise.all([ctl().enabled && hasKeys() ? balance(true).catch(() => { }) : null, books.warm().catch(() => { })]); } catch { } } }
+    { const nm = nextMark(now), left = nm - now; if (left <= 20000 && left >= 2500 && preMark !== nm) { preMark = nm; preRan = Date.now(); try { if (ctl().enabled && hasKeys()) await balance(true).catch(() => { }); await books.warm(true).catch(() => { }); } catch { } } }
     // MC 2026-11-22 an alarm that is only the 10-second look does that and goes back to sleep: the settle checks and the rest
     // below keep the pace they had (coreAt is when they were next due; unknown after a restart, so the full run happens)
     if (coreAt && now < coreAt - 1500) { try { await fastLook(now); } catch (e) { say('Full Signal pick look error: ' + e.message); } await state.storage.setAlarm(nextAlarm(Date.now())); if (viewDirty) await publish(true); return; }

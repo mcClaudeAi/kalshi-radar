@@ -203,6 +203,12 @@ export function createBooks(D) {
   const realized = l => l.reduce((a, x) => a + (x.pnl ?? 0), 0);
   async function balance(b, force) {
     const s = S[b.id]; if (Date.now() - s.balAt < (force ? 30000 : 60000)) return s.bal;
+    // MC 2026-12-15 the wait before trade-check orders was this read. Timed on a 10:05 order: the tracker's own work done at 0.34 s,
+    // Main's balance 16 s old (so not asked), the early read run 13 s before, and still the balances "in" at 4.57 s. A book whose
+    // early read Kalshi turned away (429) was asked again at the check, turned away again, and breq waited 0.7, 1.4 and 2.1 s
+    // between tries: 4.2 s with every order behind it. A book that was just turned away now answers with the balance it has for
+    // the next 45 seconds and is not asked again in that time. Reading them early (1.3.234) could not help while this retried.
+    if (s.bal != null && Date.now() - (s.slowAt || 0) < 45000) return s.bal;
     // MC 2026-11-15 Steven's second book showed "balance check failed: 0 Too many subrequests by single Worker invocation".
     // Cloudflare caps the outside calls one run may make (50 on the free plan), and the per-shard reads added today turned
     // every balance check into three calls, for the main account and for each book, every minute. The split is now read
@@ -224,7 +230,7 @@ export function createBooks(D) {
         if (v0 != null && vx != null) { s.shard = { 0: v0, [D.XI]: vx }; s.shAt = Date.now(); } else if (keep && Object.keys(keep).length) s.shard = keep; } } }
     // MC 2026-11-15 Steven's book showed "balance check failed: 429 too many requests". Kalshi turning a read away for a moment
     // is not a fault with the book, so it is handled like running out of calls: last figures kept, tried again next minute.
-    else if (/subrequest/i.test(errOf(r) || '') || r?.status === 429) D.say(`BOOK ${b.name}: ${r?.status === 429 ? 'Kalshi asked to slow down' : 'out of calls this run'}, balance kept`);
+    else if (/subrequest/i.test(errOf(r) || '') || r?.status === 429) { s.slowAt = Date.now(); D.say(`BOOK ${b.name}: ${r?.status === 429 ? 'Kalshi asked to slow down' : 'out of calls this run'}, balance kept`); }
     else { s.keyOk = r?.status === 401 || r?.status === 403 ? false : s.keyOk; fail(b, `balance check failed: ${r?.status} ${errOf(r)}`); }
     if (r?.ok && s.bal != null && (b.lastBal !== s.bal || b.lastCx !== (s.shard[D.XI] ?? null))) { b.lastBal = s.bal; b.lastCx = s.shard[D.XI] ?? null; try { await saveList(); } catch { } }
     return s.bal;
@@ -414,7 +420,10 @@ export function createBooks(D) {
     }));
   }
   // read every live book's balance ahead of the orders (called while the coins are being scanned)
-  async function warm() { await load(); await Promise.all(list.filter(b => b.on).map(b => balance(b, true).catch(() => { }))); }
+  // MC 2026-12-15 seq: one book after another, a sixth of a second apart, for the read 12 seconds before a trade check. All of
+  // them at once (with Main's and each one's two shard reads) is the burst Kalshi turns away.
+  async function warm(seq) { await load(); if (!seq) { await Promise.all(list.filter(b => b.on).map(b => balance(b, true).catch(() => { }))); return; }
+    for (const b of list.filter(b => b.on)) { try { await balance(b, true); } catch { } await new Promise(z => setTimeout(z, 160)); } }
   // MC 2026-11-14 live cash out at minute 10, each book on its own key, same terms as the main book (kalshi-cloud.js cashLive)
   // MC 2026-11-15 want(cfg) is the cash out rule read with the book's own settings (or Main's when it follows Main)
   async function cashOut(r, best, want = null, main = null) {

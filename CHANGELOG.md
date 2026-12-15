@@ -2,6 +2,9 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.237 (Dec 15, 2026): orders no longer wait behind a balance Kalshi turned away
+- [fixed] The 4 to 9 second wait before trade-check orders was a subaccount's balance read: Kalshi turned it away in the burst of calls, and the tracker waited 4.2 seconds retrying with every order behind it. An account that was just turned away now uses the balance it has, and the early read asks the accounts one at a time so they are not turned away to begin with.
+
 ## 1.3.236 (Dec 15, 2026): the order wait split further
 - [improved] An order's Full details now also says how long the tracker's own work took after the coins were read, when the balances were in, how old Main's balance was and whether the early balance read ran. The early read alone did not end the wait before orders go out.
 
