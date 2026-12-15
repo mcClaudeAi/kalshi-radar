@@ -876,7 +876,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
 .an-k span{display:block;font-size:11.5px;color:var(--mute);font-weight:600}/* MC 2026-11-11 on narrower desktop windows the bigger amounts here were cut ("-$727.…"); the figure now scales down to fit its box */
 .an-k{container-type:inline-size}.an-k b{display:block;font-size:clamp(13px,17cqi,19px);font-weight:700;margin-top:5px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .an-k small{display:block;font-size:11px;color:var(--faint);margin-top:3px;line-height:1.35}
-.an-card{margin-top:14px}.an-row{margin-top:0}.an-eqc{position:relative;height:300px;touch-action:pan-y}.an-ax{fill:var(--faint);font:500 10.5px 'JetBrains Mono',monospace}
+.an-card{margin-top:14px}.an-row{margin-top:0}.an-eqd{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}.an-eqh{display:flex;gap:12px;align-items:center;flex-wrap:wrap;font-size:13px}.an-eqh .r{margin-left:auto;display:flex;gap:6px}.an-eqt td small{display:block;color:var(--faint);font-size:10.5px}.an-eqt td:nth-child(5),.an-eqt th:nth-child(5),.an-eqt td:nth-child(2),.an-eqt th:nth-child(2){text-align:left}.an-eqt td:nth-child(5){color:var(--mute);font-size:12px}.an-eqc{position:relative;height:300px;touch-action:pan-y}.an-ax{fill:var(--faint);font:500 10.5px 'JetBrains Mono',monospace}
 .an-tip{top:10px}
 .an-cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}.an-cw{font-size:10.5px;color:var(--faint);text-align:center;font-weight:600;padding-bottom:2px}
 .an-cd{position:relative;aspect-ratio:1/1;border-radius:9px;border:1px solid var(--line);display:flex;flex-direction:column;justify-content:space-between;padding:5px 6px;min-width:0}
@@ -3284,7 +3284,7 @@ function kxAnAcc(){const O=kxAnAccOpts();if(!O)return 'main';const v=KXSEG.anAcc
 // The page only keeps the last few dozen paper trades in full (16 settled ones when this was first tried), so paper's whole
 // record is fetched once for these tables (/api/kpaper, the same rows the paper export uses) and kept for 5 minutes.
 const KXFNP={rows:null,at:0,busy:0};
-async function kxFinLoad(){if(KXFNP.busy||(KXFNP.rows&&Date.now()-KXFNP.at<300000))return;KXFNP.busy=1;try{const r=await fetch('/api/kpaper',{cache:'no-cache',credentials:'same-origin'});if(r.ok){const j=await r.json();KXFNP.rows=Array.isArray(j)?j:(j.rows||[]);KXFNP.at=Date.now();if(ST.tab==='kanr')render()}}catch{}finally{KXFNP.busy=0}}
+async function kxFinLoad(){if(KXFNP.busy||(KXFNP.rows&&Date.now()-KXFNP.at<300000))return;KXFNP.busy=1;try{const r=await fetch('/api/kpaper',{cache:'no-cache',credentials:'same-origin'});if(r.ok){const j=await r.json();KXFNP.rows=Array.isArray(j)?j:(j.rows||[]);KXFNP.at=Date.now();if(ST.tab==='kanr'||ST.tab==='kan')render()}}catch{}finally{KXFNP.busy=0}}
 function kxFinPaper(){kxFinLoad();if(!KXFNP.rows)return '<div class="card an-card an-row"><div class="empty">Loading how the paper trades finished…</div></div>';
   return kxFinish(KXFNP.rows.filter(t=>(t.result==='yes'||t.result==='no')&&!t.hand&&!t.sold&&t.strike>0&&t.final>0).map(t=>({mg:(t.side==='yes'?t.final-t.strike:t.strike-t.final)/t.strike*100,won:!!t.won,z:t.v?.z??null,px:t.px,coin:t.coin})),'paper trades')}
 function kxFinish(rows,src){const T=rows.filter(t=>t.mg!=null&&isFinite(t.mg));if(T.length<8)return '';
@@ -3392,7 +3392,7 @@ function kxAnalyticsV(D,mode){const K=D.kalshi;if(!K)return `<div class="card"><
     <div class="an-wr"><i style="width:${(S.wr*100).toFixed(1)}%"></i>${beP!=null?`<em style="left:${(beP*100).toFixed(1)}%"></em>`:''}</div></div>
    <div class="an-kg">${k('Win rate',pct(S.wr),beP!=null?`needs ${pct(beP)} to break even`:'',wrC)}${k('Per trade',usd(S.exp),'average result',cls(S.exp))}${k('Avg win',usd(S.avgW),`${n0(S.wins)} wins`,'pos')}${k('Avg loss',usd(S.avgL),`${n0(S.losses)} losses`,'neg')}
     ${k('Profit factor',S.pf==null?'–':S.pf.toFixed(2),'won $ per $1 lost',S.pf==null?'':S.pf>=1?'pos':'neg')}${k('Max drawdown',usd(S.dd),'peak to trough',S.dd<0?'neg':'')}${k('Streak',S.cur>0?`${S.cur}W`:`${-S.cur}L`,`longest ${S.lw} wins, ${S.ll} losses`,S.cur>0?'pos':'neg')}${k('Green days',`${S.green}/${S.dayList.length}`,`${S.perfect} without a loss`)}${dayK('Best day',S.best)}${dayK('Worst day',S.worst)}${hiLo(1)}${hiLo(0)}${balHL||''}${nlK}</div></section>`;
-  const eqLab=eqV==='d'?'today':eqV==='w'?'last 7 days':eqV==='m'?'last 30 days':'all time',eq=`<div class="card an-card an-e"><h3>Equity<span class="r">${kxSeg('anEq',[['d','Day'],['w','Week'],['m','Month'],['a','All']],1)}</span></h3><div class="an-eqs">${eqS.n?`<b class="${cls(eqS.net)}">${usd(eqS.net)}</b> ${eqLab} · ${n0(eqS.n)} trade${eqS.n===1?'':'s'}, ${n0(eqS.won)} won${eqS.dd<0?` · drawdown ${usd(eqS.dd)}`:''}`:`No settled trades ${eqLab} yet`} · hover for detail</div><div class="an-eqc" id="aneq"></div></div>`;
+  const eqLab=eqV==='d'?'today':eqV==='w'?'last 7 days':eqV==='m'?'last 30 days':'all time',eq=`<div class="card an-card an-e"><h3>Equity<span class="r">${kxSeg('anEq',[['d','Day'],['w','Week'],['m','Month'],['a','All']],1)}</span></h3><div class="an-eqs">${eqS.n?`<b class="${cls(eqS.net)}">${usd(eqS.net)}</b> ${eqLab} · ${n0(eqS.n)} trade${eqS.n===1?'':'s'}, ${n0(eqS.won)} won${eqS.dd<0?` · drawdown ${usd(eqS.dd)}`:''}`:`No settled trades ${eqLab} yet`} · hover for detail, click for that day's trades</div><div class="an-eqc" id="aneq"></div><div id="aneqd">${kxEqDay(seg)}</div></div>`;
   const best=S.best?`<div class="an-bw"><div><span>Best day</span><b class="pos">${usd(S.best[1].net)}</b><small>${new Date(S.best[0]+'T12:00:00Z').toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})} · ${S.best[1].n} trades</small></div><div><span>Worst day</span><b class="neg">${usd(S.worst[1].net)}</b><small>${new Date(S.worst[0]+'T12:00:00Z').toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})} · ${S.worst[1].n} trades</small></div></div>`:'';
   // MC 2026-11-29 "i need a way to see weekly P/L too". The Daily P&L card has a Day / Week switch. Week adds the days up Monday to
   // Sunday (Eastern), a bar a week and under it the same weeks as a list, newest first, because a bar's figure only shows on a
@@ -3425,6 +3425,25 @@ function kxCal(days){const keys=Object.keys(days).sort();if(!keys.length)return 
     h+=`<div class="an-cd${x?'':' e'}" style="background:${bg}" title="${d.toLocaleDateString('en-US',{timeZone:'UTC',weekday:'short',month:'short',day:'numeric'})}${x?`: ${usd(x.net)}, ${x.n} trades, ${x.won} won`:': no trades'}"><i>${d.getUTCDate()}</i>${x?`<b>${Math.abs(x.net)>=1000?(x.net/1000).toFixed(1)+'k':Math.round(x.net)}</b>`:''}</div>`}
   return h+'</div>'}
 // equity curve with an underwater (drawdown) strip, hover readout
+// MC 2026-12-15 click the equity chart for that day's trades ("any way in analytics to click into the chart to see what lost and what
+// the time/stats were? for paper and live"). The panel under the chart lists the day's losses with the close time, price, result,
+// the readings at the buy and how far the coin finished from its target; the winners sit behind a button. Readings come from the
+// full paper record (kxFinLoad) for paper and from each account's last 150 orders for live, so an older live day has none.
+const KXEQP={seg:null,t:0,all:0};
+function kxEqPick(seg,t){KXEQP.seg=seg;KXEQP.t=t;KXEQP.all=0;const el=$('#aneqd');if(el)el.innerHTML=kxEqDay(seg)}
+function kxEqAll(){KXEQP.all=KXEQP.all?0:1;const el=$('#aneqd');if(el)el.innerHTML=kxEqDay(KXEQP.seg)}
+function kxEqShut(){KXEQP.seg=null;const el=$('#aneqd');if(el)el.innerHTML=''}
+function kxEqDay(seg){if(KXEQP.seg!==seg||!KXEQP.t)return '';const live=seg==='live',dayOf=live?kxDayL:kxDay,dk=dayOf(KXEQP.t),R=kxRowsOf(seg).filter(r=>(r.dk||dayOf(r.t))===dk);
+  if(!R.length)return `<div class="an-eqd"><div class="note">No settled trades on that day.</div></div>`;
+  const G=new Map();for(const r of R){const k=r.t+'|'+r.coin+'|'+r.side;const g=G.get(k)||{t:r.t,coin:r.coin,side:r.side,px:0,n:0,pnl:0,k:0,won:r.won,hand:r.hand};g.px+=r.px;g.k++;g.n+=r.n;g.pnl+=r.pnl;g.won=g.won&&r.won;G.set(k,g)}
+  const D=new Map();if(live){for(const x of kxLiveRecent())if(x.fill>0&&!D.has(x.close+'|'+x.coin))D.set(x.close+'|'+x.coin,{at:x.at,z:x.fl?.z,lk:x.fl?.lk,sw:x.fl?.sw,strike:x.strike,final:x.final})}
+  else{kxFinLoad();for(const x of KXFNP.rows||[])D.set(x.close+'|'+x.coin,{at:x.at,z:x.v?.z,lk:x.v?.lk,sw:x.v?.sw,strike:x.strike,final:x.final})}
+  const T=[...G.values()].sort((a,b)=>a.t-b.t),L=T.filter(g=>!g.won),W=T.filter(g=>g.won),net=T.reduce((a,g)=>a+g.pnl,0),tm=t=>new Date(t).toLocaleTimeString('en-US',{timeZone:'America/New_York',hour:'numeric',minute:'2-digit'});
+  const row=g=>{const d=D.get(g.t+'|'+g.coin)||{},mg=d.strike>0&&d.final>0?(g.side==='yes'?d.final-d.strike:d.strike-d.final)/d.strike*100:null,rd=[d.z!=null?`cushion ${(+d.z).toFixed(2)}`:'',d.lk!=null?`likely line ${(d.lk*100).toFixed(2)}%`:'',d.sw!=null&&d.sw>1?'lead all new':''].filter(Boolean).join(' · ');
+    return `<tr><td>${tm(g.t)}${d.at?`<small>bought ${tm(d.at)}</small>`:''}</td><td><b>${esc(g.coin)}</b> ${g.side.toUpperCase()}${g.hand?' <small>by hand</small>':''}${g.k>1?`<small>${g.k} accounts</small>`:''}</td><td class="n">${(g.px/g.k*100).toFixed(1)}¢</td><td class="n"><b class="${cls(g.pnl)}">${usd(g.pnl)}</b></td><td>${rd||'<small>no readings kept</small>'}</td><td class="n">${mg==null?'–':`<span class="${mg<0?'neg':mg<0.1?'':'pos'}">${mg>=0?'+':''}${mg.toFixed(2)}%</span>`}</td></tr>`};
+  const head='<thead><tr><th>Closed</th><th>Trade</th><th>Price</th><th>Result</th><th>At the buy</th><th>Finished vs target</th></tr></thead>';
+  return `<div class="an-eqd"><div class="an-eqh"><b>${new Date(KXEQP.t).toLocaleDateString('en-US',{timeZone:'America/New_York',weekday:'short',month:'short',day:'numeric'})}</b><span>${T.length} market${T.length===1?'':'s'} · ${W.length} won · <b class="${L.length?'neg':''}">${L.length} lost</b> · <b class="${cls(net)}">${usd(net)}</b></span><span class="r"><button class="btn sm" onclick="kxEqAll()">${KXEQP.all?'Losses only':`Show the ${W.length} winner${W.length===1?'':'s'} too`}</button><button class="btn sm" onclick="kxEqShut()">Close</button></span></div>
+   ${(KXEQP.all?T:L).length?`<div class="tblwrap"><table class="kx-smt an-eqt">${head}<tbody>${(KXEQP.all?T:L).map(row).join('')}</tbody></table></div>`:'<div class="note">No losses that day.</div>'}${!live&&!KXFNP.rows?'<div class="note">Loading the readings…</div>':''}</div>`}
 function kxEqChart(el,eq,seg){if(!el)return;if(!eq||eq.length<2){el.innerHTML='<div class="empty">Needs a few more trades.</div>';return}
   const W=Math.max(300,el.clientWidth||800),H=el.clientHeight||280,P={l:52,r:14,t:14,b:26},ddH=Math.round((H-P.t-P.b)*.24),gap=10,ih=H-P.t-P.b-ddH-gap,iw=W-P.l-P.r;
   const pts=[[eq[0][0]-60000,0,0],...eq],x0=pts[0][0],x1=pts.at(-1)[0]||x0+1,ys=pts.map(p=>p[1]),lo=Math.min(0,...ys),hi=Math.max(0,...ys),pad=(hi-lo)*.08||1,ddLo=Math.min(-1,...pts.map(p=>p[2]));
@@ -3440,7 +3459,7 @@ function kxEqChart(el,eq,seg){if(!el)return;if(!eq||eq.length<2){el.innerHTML='<
     <path d="${d}" fill="none" stroke="${c}" stroke-width="2" stroke-linejoin="round"/><circle cx="${X(x1).toFixed(1)}" cy="${Y(last).toFixed(1)}" r="4" fill="${c}"/>
     <text x="${P.l}" y="${(P.t+ih+gap-2).toFixed(1)}" class="an-ax" style="fill:var(--faint)">drawdown</text><path d="${dd}" fill="color-mix(in srgb,var(--bad) 30%,transparent)" stroke="var(--bad)" stroke-width="1" stroke-opacity=".7"/><text x="${P.l-8}" y="${(YD(ddLo)+3).toFixed(1)}" text-anchor="end" class="an-ax">${ddLo<0?'-':''}$${Math.abs(ddLo)>=1000?(Math.abs(ddLo)/1000).toFixed(1)+'k':Math.abs(ddLo).toFixed(0)}</text>
     ${xl}<line class="an-x" x1="0" x2="0" y1="${P.t}" y2="${P.t+ih+gap+ddH}" stroke="var(--kx)" stroke-dasharray="3 3" style="display:none"/><circle class="an-xd" r="4.5" fill="var(--kx)" stroke="var(--s1)" stroke-width="2" style="display:none"/></svg><div class="kx-rtip an-tip"></div>`;
-  el._eq={pts,X,Y,W,P,iw};if(el._eqB)return;el._eqB=1;
+  el._eq={pts,X,Y,W,P,iw};el._seg=seg;el.style.cursor='pointer';if(el._eqB)return;el._eqB=1;
   // (one a account), so the line ends in points that share one spot across the chart, and "nearest" kept the first of them, never
   // the last. And a pointer a pixel past the end of the line, in the margin, switched the readout off. Ties now go to the latest
   // point, and a pointer in the margin reads the first or last point. Same margin fix on the Labs and Backtest charts.
@@ -3450,7 +3469,8 @@ function kxEqChart(el,eq,seg){if(!el)return;if(!eq||eq.length<2){el.innerHTML='<
     tip.innerHTML=`<div class="kx-rtt">${new Date(best[0]).toLocaleString('en-US',{timeZone:'America/New_York',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})} ET</div><div class="kx-rtr"><span>Total</span><b class="${cls(best[1])}">${usd(best[1])}</b></div><div class="kx-rtr"><span>Below peak</span><b class="${best[2]<0?'neg':''}">${usd(best[2])}</b></div>`;
     tip.style.display='block';tip.style.maxWidth=(r.width-8)+'px';const left=S.X(best[0])/S.W*r.width,tw=tip.offsetWidth;tip.style.left=kxTipX(left,tw,r.width)+'px';tip.style.top='10px'};
   const lv=()=>{el.querySelectorAll('.an-x,.an-xd').forEach(x=>x.style.display='none');const t=el.querySelector('.an-tip');if(t)t.style.display='none'};
-  el.addEventListener('pointermove',mv);el.addEventListener('pointerdown',mv);el.addEventListener('pointerleave',lv)}
+  el.addEventListener('pointermove',mv);el.addEventListener('pointerdown',mv);el.addEventListener('pointerleave',lv);
+  el.addEventListener('click',e=>{const S=el._eq,r=el.getBoundingClientRect(),px=Math.min(S.P.l+S.iw,Math.max(S.P.l,(e.clientX-r.left)*S.W/r.width));let best=S.pts[0];for(const p of S.pts){if(Math.abs(S.X(p[0])-px)<=Math.abs(S.X(best[0])-px))best=p}kxEqPick(el._seg,best[0])})}
 
 // ===================== Cockpit =====================
 // MC 2026-11-08 built from the instrument-cluster mock: one coin at a time. Left dial is how fast the coin is moving ($ a second,
@@ -7113,7 +7133,7 @@ function kxAutoUpd(){let repo='';try{repo=localStorage.getItem('kr-repo')||''}ca
     try{localStorage.setItem('kr-repo',r)}catch{}window.open(`https://github.com/${r}/new/main?filename=${encodeURIComponent('.github/workflows/update.yml')}&value=${encodeURIComponent(KR_WF)}`,'_blank','noopener');closeModal()}}
 // MC 2026-11-08 version and update check. Each copy updates itself once a day from the stable branch (GitHub Action in the repo);
 // this only tells the owner whether a newer release is out and when it will arrive.
-const KR_VERSION='1.3.239',KR_DATE='Dec 15, 2026';
+const KR_VERSION='1.3.240',KR_DATE='Dec 15, 2026';
 async function kxVerCheck(){const e=$('#kxver');if(!e)return;try{const r=await fetch('https://raw.githubusercontent.com/mcClaudeAi/kalshi-radar/stable/VERSION',{cache:'no-store'});if(!r.ok)return;const v=(await r.text()).trim();
   const cmp=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)-(y[i]||0)}return 0};
   e.innerHTML=cmp(v,KR_VERSION)>0?`<span class="warn">Version ${esc(v)} is out.</span> It installs on its own within the hour. <a href="#" onclick="kxUpdNow();return false">Update now</a>`:`released ${KR_DATE} · up to date`}catch{}}

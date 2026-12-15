@@ -2,6 +2,9 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.240 (Dec 15, 2026): click the equity chart for that day's trades
+- [new] Analytics, paper and live: click a point on the Equity chart and the day's losses are listed under it, each with its close and buy time, price, result, cushion and likely line at the buy, and how far the coin finished from its target. A button adds the day's winners.
+
 ## 1.3.239 (Dec 15, 2026): how the trades finished
 - [new] Analytics has two tables for paper and for live: How it finished (lost, won close, won wide, by how far the coin settled from its target) and Before a close call (how often a close win or a loss came by cushion, price and coin at the buy).
 
