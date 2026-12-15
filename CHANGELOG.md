@@ -2,6 +2,9 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.241 (Dec 15, 2026): the cash floor skip says what was left
+- [fixed] A skip could read "cash was $169.62, under the $125 you chose to always keep". Money already going to other trades in the same window is taken off first; the reason now says how much that was and what it left.
+
 ## 1.3.240 (Dec 15, 2026): click the equity chart for that day's trades
 - [new] Analytics, paper and live: click a point on the Equity chart and the day's losses are listed under it, each with its close and buy time, price, result, cushion and likely line at the buy, and how far the coin finished from its target. A button adds the day's winners.
 

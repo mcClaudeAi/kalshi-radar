@@ -972,7 +972,10 @@ export function createKalshi(state, env, keep) {
     const bal = await balance(true);
     if (bal == null) { fail(`no order for ${r.ticker}: could not read the balance`); return; }
     // MC 2026-11-13 money brought back from the vault for a bank withdrawal is held: it does not count toward the cash floor
-    const held = vault.held() + resv, floor = c.minBank ?? HARD.minBank; if (bal - held < floor) return skip(`cash $${bal.toFixed(2)}${held ? ` ($${held.toFixed(2)} of it held for a withdrawal)` : ''} is under the $${floor} floor`);
+    const held = vault.held() + resv, floor = c.minBank ?? HARD.minBank; // MC 2026-12-15 a skip read "cash was $169.62, under the $125 you chose to always keep". The cash counted was less than that:
+    // money already going to other trades in the same window (resv) is taken off first, and the text called all of it "held for a
+    // withdrawal" and the page then dropped the bracket. The two amounts are named apart now and the page shows what was left.
+    if (bal - held < floor) { const vh = vault.held(); return skip(`cash $${bal.toFixed(2)}${vh ? ` ($${vh.toFixed(2)} of it held for a withdrawal)` : ''}${resv ? ` ($${resv.toFixed(2)} of it already going to other trades this window)` : ''} leaves $${(bal - held).toFixed(2)}, which is under the $${floor} floor`); }
     st.stopped = null;
     // MC 2026-11-08 a sizing playbook (5% of the Kalshi cash) stays inside the $5 to HARD.maxSize live band and the saved size is its ceiling
     let rS = null; if (lab?.size) { let run = 0, pk = 0; for (const x of [...L.values()].filter(x => x.pnl != null).sort((a, b) => a.at - b.at)) { run += x.pnl; pk = Math.max(pk, run); } rS = { peak: bal + (pk - run), start: bal - run }; }
