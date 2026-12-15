@@ -2,6 +2,9 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.232 (Dec 14, 2026): hide skipped rows in the paper trades
+- [new] The paper trades list has the same Hide skipped button as live. It hides the rows the paper book passed on, shows how many, and remembers the choice on this device.
+
 ## 1.3.231 (Dec 14, 2026): passed, if taken, for today
 - [new] The Passed, if taken table on the live Today card has a Today column beside 7 and 30 days, so each rule shows what it saved or left on the table today. The table now refreshes every 2 minutes.
 
