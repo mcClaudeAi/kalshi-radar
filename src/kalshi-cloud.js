@@ -1738,7 +1738,7 @@ export function createKalshi(state, env, keep) {
       say(`${s.tk} ${s.leader.toUpperCase()} at ${(ask * 100).toFixed(1)}c <- Full Signal pick on paper: ${v.z} moves clear, check +${edge(ask).toFixed(1)}c, ${left.toFixed(1)} min left`); }
   }
   const fastWant = now => { if (!mpWanted() || !scan.length) return false; const s = scan.find(x => x.close > now); if (!s) return false; const left = (s.close - now) / 60000, el = now - s.open; return left <= 13.2 && left >= 1.9 && !(el > 255000 && el < 330000); };
-  let fastBusy = false, coreAt = 0;
+  let fastBusy = false, coreAt = 0, preMark = 0;
   async function fastLook(now) {
     if (fastBusy || entryBusy || !fastWant(now)) return; fastBusy = true;
     try { const live = scan.filter(x => x.close > now); if (!live.length) return;
@@ -2000,6 +2000,7 @@ export function createKalshi(state, env, keep) {
   }
   function nextAlarm(now) {
     let t = nextMark(now + 1000);
+    { const at = t - 12000; if (now < at - 500) t = at; }   // the wake 12 seconds before a trade check that reads the balances (preMark, in alarm)
     { const c = Math.ceil((now + 1000) / Q) * Q, at = c - 30000; if (lsDone !== c && now < at) t = Math.min(t, at); }
     for (const r of rec.values()) {
       if (r.result || !ours(r) || now > r.close + 600000) continue;
@@ -2015,6 +2016,13 @@ export function createKalshi(state, env, keep) {
   async function alarm() {
     await load();
     const now = Date.now(), mk = nextMark(now) - Q;
+    // MC 2026-12-15 trade-check orders were going out 4.5 to 9 seconds after the price was read (the step timing added Dec 14:
+    // every coin in at 0.2 s, the order's turn at 4.6 s or 8.9 s). The wait was the balance read: it starts with the scan, Kalshi
+    // answers 429 to some of the burst of calls at the check, and kreq waits 0.7, 1.4 and 2.1 seconds between tries (4.2 s), once
+    // for Main and again for the books. The orders sat behind it. The balances are now read 12 seconds before the check, when
+    // nothing else is calling, so at the check they are under 30 seconds old and nothing is asked. If this read fails the check
+    // reads them as before.
+    { const nm = nextMark(now), left = nm - now; if (left <= 20000 && left >= 2500 && preMark !== nm) { preMark = nm; try { await Promise.all([ctl().enabled && hasKeys() ? balance(true).catch(() => { }) : null, books.warm().catch(() => { })]); } catch { } } }
     // MC 2026-11-22 an alarm that is only the 10-second look does that and goes back to sleep: the settle checks and the rest
     // below keep the pace they had (coreAt is when they were next due; unknown after a restart, so the full run happens)
     if (coreAt && now < coreAt - 1500) { try { await fastLook(now); } catch (e) { say('Full Signal pick look error: ' + e.message); } await state.storage.setAlarm(nextAlarm(Date.now())); if (viewDirty) await publish(true); return; }

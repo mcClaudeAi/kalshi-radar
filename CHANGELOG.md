@@ -2,6 +2,9 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.234 (Dec 15, 2026): trade-check orders stop waiting on the balance read
+- [fixed] Orders at the trade check went out 4.5 to 9 seconds after the price was read. They were waiting on the account balances, which Kalshi was slow to answer in the burst of calls at the check. The balances are now read 12 seconds before the check, so the orders go as soon as the coins are read.
+
 ## 1.3.233 (Dec 14, 2026): paper rows with no size
 - [fixed] A paper trade that Protect profit sized down to no contracts showed as a $0.00 result, as if it had been bought. It now reads "no room" and is hidden with the other skipped rows.
 
