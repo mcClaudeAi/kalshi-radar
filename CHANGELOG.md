@@ -2,6 +2,9 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.238 (Dec 15, 2026): off schedule gets its own row
+- [improved] Passed, if taken: trades passed because the half hour is switched off in Schedule now have their own row. They were under Other, and off-schedule later buys were under Later buy room inside the lines.
+
 ## 1.3.237 (Dec 15, 2026): orders no longer wait behind a balance Kalshi turned away
 - [fixed] The 4 to 9 second wait before trade-check orders was a subaccount's balance read: Kalshi turned it away in the burst of calls, and the tracker waited 4.2 seconds retrying with every order behind it. An account that was just turned away now uses the balance it has, and the early read asks the accounts one at a time so they are not turned away to begin with.
 

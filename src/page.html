@@ -6026,7 +6026,7 @@ function kxFsState(lv,T){if(!lv)return null;const A=[{name:'Main',main:1,on:lv.o
 function kxDayMk(sel){const A=kxAccts().filter(a=>sel==='all'||a.id===sel),day=kxToday(),M=new Set();for(const a of A)for(const r of a.hist||[])if(kxDayL(r[0])===day&&!r[8])M.add(r[0]+'|'+r[1]);return M.size}
 // the passed trades over 7 and 30 days, by the rule that passed them (kalshi-cloud.js passHist). For All accounts the accounts' sums
 // are added up. A plus is money the rule left on the table, a minus is money it saved.
-const KX_PCAT={z:'Trade check cushion',lk:'Likely line floor',sw:'Lead all new',dip:'Dipped too far',path:'Path too straight',px:'Price over the cap',lateZ:'Later buy cushion',lateM:'Later buy room inside the lines',drop:'Price fell since the read',fs:'Full Signal rules',news:'Release blackout',other:'Other'};
+const KX_PCAT={z:'Trade check cushion',lk:'Likely line floor',sw:'Lead all new',dip:'Dipped too far',path:'Path too straight',px:'Price over the cap',lateZ:'Later buy cushion',lateM:'Later buy room inside the lines',drop:'Price fell since the read',fs:'Full Signal rules',news:'Release blackout',off:'Off schedule (half hours sat out)',other:'Other'};
 // MC 2026-12-14 a Today column beside 7 and 30 days ("id like to see passed if taken TODAY to see what settings are saving the day")
 // MC 2026-12-15 the table on the paper Today card as well: phIn is paper's own sums (kalshi-cloud.js, today.ph on the paper view)
 function kxPassHist(sel,phIn){const A=phIn?[phIn]:kxAccts().filter(a=>sel==='all'||a.id===sel).map(a=>a.today?.ph).filter(Boolean);if(!A.length)return '';
@@ -7094,7 +7094,7 @@ function kxAutoUpd(){let repo='';try{repo=localStorage.getItem('kr-repo')||''}ca
     try{localStorage.setItem('kr-repo',r)}catch{}window.open(`https://github.com/${r}/new/main?filename=${encodeURIComponent('.github/workflows/update.yml')}&value=${encodeURIComponent(KR_WF)}`,'_blank','noopener');closeModal()}}
 // MC 2026-11-08 version and update check. Each copy updates itself once a day from the stable branch (GitHub Action in the repo);
 // this only tells the owner whether a newer release is out and when it will arrive.
-const KR_VERSION='1.3.237',KR_DATE='Dec 15, 2026';
+const KR_VERSION='1.3.238',KR_DATE='Dec 15, 2026';
 async function kxVerCheck(){const e=$('#kxver');if(!e)return;try{const r=await fetch('https://raw.githubusercontent.com/mcClaudeAi/kalshi-radar/stable/VERSION',{cache:'no-store'});if(!r.ok)return;const v=(await r.text()).trim();
   const cmp=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)-(y[i]||0)}return 0};
   e.innerHTML=cmp(v,KR_VERSION)>0?`<span class="warn">Version ${esc(v)} is out.</span> It installs on its own within the hour. <a href="#" onclick="kxUpdNow();return false">Update now</a>`:`released ${KR_DATE} · up to date`}catch{}}

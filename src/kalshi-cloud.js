@@ -451,6 +451,9 @@ export const wonL = x => x.result === 'sold' ? x.pnl > 0 : !!x.won;
 // wording (passCat). Passes worded "no likely-line reading" before 1.3.200 were mislabelled, so those go by the trade's saved
 // readings: a dip past 2, a path at 0.7 or straighter, otherwise the likely line. Worked out at most every 10 minutes an account.
 export const passCat = (x, v) => { const s = String(x.skipped || ''); v = x.fl || v || {};
+  // MC 2026-12-15 the Other row was nearly all schedule passes ("whats other? the fills?"), and a later buy passed for the schedule was
+  // being counted under Later buy room inside the lines. Both now have their own row.
+  if (/off schedule|^sitting out|later buy passed: sitting out/.test(s)) return 'off';
   if (/^the price fell/.test(s)) return 'drop'; if (/^later buy passed: cushion/.test(s)) return 'lateZ'; if (/^later buy passed/.test(s)) return 'lateM';
   if (/release blackout/.test(s)) return 'news'; if (/Full Signal/.test(s)) return 'fs';
   if (/no likely-line reading/.test(s)) return v.dp != null && v.dp <= -2 ? 'dip' : v.r2 != null && v.r2 >= 0.7 ? 'path' : 'lk';
