@@ -2,6 +2,9 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.239 (Dec 15, 2026): how the trades finished
+- [new] Analytics has two tables for paper and for live: How it finished (lost, won close, won wide, by how far the coin settled from its target) and Before a close call (how often a close win or a loss came by cushion, price and coin at the buy).
+
 ## 1.3.238 (Dec 15, 2026): off schedule gets its own row
 - [improved] Passed, if taken: trades passed because the half hour is switched off in Schedule now have their own row. They were under Other, and off-schedule later buys were under Later buy room inside the lines.
 
