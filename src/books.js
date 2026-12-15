@@ -422,8 +422,8 @@ export function createBooks(D) {
   // read every live book's balance ahead of the orders (called while the coins are being scanned)
   // MC 2026-12-15 seq: one book after another, a sixth of a second apart, for the read 12 seconds before a trade check. All of
   // them at once (with Main's and each one's two shard reads) is the burst Kalshi turns away.
-  async function warm(seq) { await load(); if (!seq) { await Promise.all(list.filter(b => b.on).map(b => balance(b, true).catch(() => { }))); return; }
-    for (const b of list.filter(b => b.on)) { try { await balance(b, true); } catch { } await new Promise(z => setTimeout(z, 160)); } }
+  async function warm(seq, until) { await load(); if (!seq) { await Promise.all(list.filter(b => b.on).map(b => balance(b, true).catch(() => { }))); return; }
+    for (const b of list.filter(b => b.on)) { if (until && Date.now() > until) break; try { await balance(b, true); } catch { } await new Promise(z => setTimeout(z, 160)); } }   // until: stop asking near the trade check (MC 2026-12-15)
   // MC 2026-11-14 live cash out at minute 10, each book on its own key, same terms as the main book (kalshi-cloud.js cashLive)
   // MC 2026-11-15 want(cfg) is the cash out rule read with the book's own settings (or Main's when it follows Main)
   async function cashOut(r, best, want = null, main = null) {

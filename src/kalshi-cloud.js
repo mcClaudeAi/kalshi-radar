@@ -2036,7 +2036,13 @@ export function createKalshi(state, env, keep) {
     // for Main and again for the books. The orders sat behind it. The balances are now read 12 seconds before the check, when
     // nothing else is calling, so at the check they are under 30 seconds old and nothing is asked. If this read fails the check
     // reads them as before.
-    { const nm = nextMark(now), left = nm - now; if (left <= 20000 && left >= 2500 && preMark !== nm) { preMark = nm; preRan = Date.now(); try { if (ctl().enabled && hasKeys()) await balance(true).catch(() => { }); await books.warm(true).catch(() => { }); } catch { } } }
+    // MC 2026-12-15 (later) the early read made a trade check late. A 3:50 PM check began at 3:50:10: this wake waited for every
+    // balance one after another (and a turned-away one retries for 4.2 s), then ran the rest of the alarm, and took 22 seconds, so
+    // the check's own wake came ten seconds after the mark. Four of six accounts then found nothing at their price. The read is
+    // now started and left to finish on its own, it stops asking 3 seconds before the mark, and this wake does nothing else.
+    { const nm = nextMark(now), left = nm - now; if (left <= 20000 && left >= 2500 && preMark !== nm) { preMark = nm; preRan = Date.now();
+        (async () => { try { if (ctl().enabled && hasKeys()) await balance(true).catch(() => { }); await books.warm(true, nm - 3000).catch(() => { }); } catch { } })();
+        await state.storage.setAlarm(nextAlarm(Date.now())); return; } }
     // MC 2026-11-22 an alarm that is only the 10-second look does that and goes back to sleep: the settle checks and the rest
     // below keep the pace they had (coreAt is when they were next due; unknown after a restart, so the full run happens)
     if (coreAt && now < coreAt - 1500) { try { await fastLook(now); } catch (e) { say('Full Signal pick look error: ' + e.message); } await state.storage.setAlarm(nextAlarm(Date.now())); if (viewDirty) await publish(true); return; }

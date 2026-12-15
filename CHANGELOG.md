@@ -2,6 +2,9 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.242 (Dec 15, 2026): the early balance read no longer delays the trade check
+- [fixed] A trade check started ten seconds late (3:50:10 PM for the 3:50 check) because the wake that reads the balances early waited for all of them and overran. The read now runs on its own and stops before the check, so the check starts on the mark.
+
 ## 1.3.241 (Dec 15, 2026): the cash floor skip says what was left
 - [fixed] A skip could read "cash was $169.62, under the $125 you chose to always keep". Money already going to other trades in the same window is taken off first; the reason now says how much that was and what it left.
 
