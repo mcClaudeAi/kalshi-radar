@@ -2,6 +2,11 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.243 (Dec 15, 2026): orders no longer wait on a slow balance read
+- [fixed] Trade check orders wait at most 0.6 s for the account balances and then go with the balances already read. A 5:35 PM order still went 4.6 s after the mark while a balance read waited out Kalshi's "slow down" answer.
+- [fixed] A balance read that Kalshi turns away is not asked again for 45 seconds; it used to try three more times first.
+- [improved] A no-fill card where the price came back to the limit now says the second tries for the other accounts can take those contracts first.
+
 ## 1.3.242 (Dec 15, 2026): the early balance read no longer delays the trade check
 - [fixed] A trade check started ten seconds late (3:50:10 PM for the 3:50 check) because the wake that reads the balances early waited for all of them and overran. The read now runs on its own and stops before the check, so the check starts on the mark.
 

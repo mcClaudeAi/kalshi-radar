@@ -866,7 +866,7 @@ export function createKalshi(state, env, keep) {
     // on calls per run. The split is read again only when the total changed, when balAt was set to 0 (fill, settle, transfer),
     // or after 10 minutes; otherwise the last split is kept. See books.js balance() for the same change.
     const stale = !st.balAt, was = st.bal, keep = st.shard;
-    const r = await kreq('GET', '/portfolio/balance'); if (r?.status === 429) st.slowAt = Date.now();
+    const r = await kreq1('GET', '/portfolio/balance'); if (r?.status === 429) st.slowAt = Date.now();   // MC 2026-12-15 one ask: kreq waited up to 4.2 s on a 429 before giving up (see books.js balance)
     if (r?.ok) { const j = r.j || {}; st.bal = j.balance_dollars != null ? +j.balance_dollars : j.balance != null ? j.balance / 100 : null; st.balAt = Date.now(); if (st.bal != null) { (st.hist = st.hist || []).push([st.balAt, st.bal]); if (st.hist.length > 14) st.hist.shift(); } st.keyOk = true; st.shard = {}; for (const b of j.balance_breakdown || []) st.shard[b.exchange_index] = +b.balance;
       // MC 2026-11-15 Steven's live orders were all refused and the top-up kept failing with "could not move $600.00 ... insufficient
       // balance" while his main account held $420.76, after he put money into subaccounts. The top-up trusted balance_breakdown
@@ -1315,7 +1315,11 @@ export function createKalshi(state, env, keep) {
     // clock), then the wait for the balances, with how old Main's balance was and how long ago the early read ran.
     const tm = { bal: st.balAt ? Date.now() - st.balAt : -1, pre: preRan ? Date.now() - preRan : -1 };
     await sleep(0); tm.cpu = Date.now() - t0;
-    await warm; tm.warm = Date.now() - t0;
+    // MC 2026-12-15 the 5:35 PM ZEC order still went at 4.6 s, all of it here (coins in at 0.20 s, warm 4.61 s), and the first
+    // orders on all six accounts missed: the NO ask was 92.5c at the read and over the 94.5c limit by the time they landed. The
+    // balances were read 12 s earlier and are at most a minute old, and Kalshi turns away an order the cash cannot cover, so
+    // the orders now wait at most 0.6 s for this read and go with the balances in hand. The read carries on behind them.
+    await Promise.race([warm, sleep(600)]); tm.warm = Date.now() - t0;
     for (const r of all.flat()) r.tm = tm;
     if (c.enabled && c.autoPause && hitsL.length) { for (const r of hitsL) skipLive(r, 'automatic buying is paused'); console.log(`entry: automatic buying is paused, ${hitsL.length} left alone`); }
     if (c.enabled && !c.autoPause && hitsL.length) {
@@ -3305,10 +3309,13 @@ export function createKalshi(state, env, keep) {
     return { own: 1, built: Date.now(), from: rows.length ? rows[0][0] * 60000 : null, to: rows.length ? rows[rows.length - 1][0] * 60000 : null, coins: cs, rows, m10: [] }; };
   // one stretch of settled trades (a day at most) with each one's minute prices and the coin's price at those minutes, for the
   // path export: [seconds, yes bid, yes ask, last] from the minute scan, and the Coinbase price from the saved second path
-  const pathsOf = async (from, to) => { await load(); to = Math.min(to, from + 86400000); const out = [];
+  const pathsOf = async (from, to, x = 0) => { await load(); to = Math.min(to, from + 86400000); const out = [];
     for (const r of rec.values()) { if (r.late || !(r.close >= from && r.close < to) || !r.path?.length || !(r.result === 'yes' || r.result === 'no')) continue;
       const cp = await pathOf(r.ticker); let k = 0; const lead = r.path.map(p => { if (!cp) return null; while (k + 1 < cp.length && cp[k + 1][0] <= p[0]) k++; return cp[k][0] <= p[0] ? cp[k][1] : null; });
-      out.push({ tk: r.ticker, coin: coin(r.series), side: r.side, at: r.at, close: r.close, ask: r.ask, px: r.avgN ?? r.ask, strike: r.strike ?? null, won: r.result === r.side ? 1 : 0, path: r.path, lead }); }
+      // MC 2026-12-15 with ?x=1 each market also carries what the trade check saw (the readings, the top ten asks with their sizes,
+      // the cost to fill $250/$500/$1000, minutes left) and where Kalshi settled it, for testing book depth and the other new ideas.
+      out.push({ tk: r.ticker, coin: coin(r.series), side: r.side, at: r.at, close: r.close, ask: r.ask, px: r.avgN ?? r.ask, strike: r.strike ?? null, won: r.result === r.side ? 1 : 0, path: r.path, lead,
+        ...(x ? { left: r.left ?? null, final: r.final ?? r.settle ?? null, dA: r.depthAtAsk ?? null, depth: r.depth ?? null, a250: r.a250 ?? null, a500: r.a500 ?? null, a1000: r.a1000 ?? null, lad: r.lad ?? null, v: r.vol ? { z: r.vol.z, lk: r.vol.lk, sw: r.vol.sw, dp: r.vol.dp, r2: r.vol.r2, tl: r.vol.tl, sigma: r.vol.sigma, sigma15: r.vol.sigma15, sigma10: r.vol.sigma10, margin: r.vol.margin, pv: r.vol.pv } : null } : {}) }); }
     return out.sort((a, b) => a.close - b.close); };
   // MC 2026-12-07 request 20: every settled paper trade in the book, in the same shape as liveAll, so the paper export under
   // Trades is the live export's twin and the two files compare column for column. A trade the book skipped (capped, stopped,

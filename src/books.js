@@ -216,7 +216,10 @@ export function createBooks(D) {
     // otherwise the last split is kept. Running out of calls is also no longer shown as an error on the book: the last
     // figures stay and the next run reads again.
     const stale = !s.balAt, was = s.bal, keep = s.shard;
-    const r = await breq(b, 'GET', '/portfolio/balance');
+    // MC 2026-12-15 one ask, no waiting it out. A 5:35 PM ZEC order still went 4.6 s after the mark with the balances the last
+    // thing in: a book's read was turned away (429) and breq sat 0.7, 1.4 and 2.1 s before asking again, and the 45 s rule above
+    // only starts once that has run out. A balance is not worth seconds before an order, so a 429 here is kept as slowAt at once.
+    const r = await breq1(b, 'GET', '/portfolio/balance'); if (r?.status === 429) s.slowAt = Date.now();
     if (r?.ok) { const j = r.j || {}; s.bal = j.balance_dollars != null ? +j.balance_dollars : j.balance != null ? j.balance / 100 : null; s.balAt = Date.now(); if (s.bal != null) { (s.hist = s.hist || []).push([s.balAt, s.bal]); if (s.hist.length > 14) s.hist.shift(); } s.keyOk = true; if (/^balance check failed/.test(s.err || '')) s.err = null; s.shard = {}; for (const x of j.balance_breakdown || []) s.shard[x.exchange_index] = +x.balance;
       // MC 2026-11-15 Kalshi leaves balance_breakdown out for a key locked to one subaccount, which is every book's key. With no
       // breakdown the book saw nothing on either shard, so it never moved money to the crypto shard and its orders had no cash
@@ -226,7 +229,7 @@ export function createBooks(D) {
       if (s.bal != null && (!(j.balance_breakdown || []).length || Math.abs(sum - s.bal) > 0.01)) {
         if (!stale && was === s.bal && keep && Object.keys(keep).length && Date.now() - (s.shAt || 0) < 600000) s.shard = keep; else {
         const val = q => q?.ok ? (q.j?.balance_dollars != null ? +q.j.balance_dollars : q.j?.balance != null ? q.j.balance / 100 : null) : null;
-        const [a0, ax] = await Promise.all([breq(b, 'GET', '/portfolio/balance?exchange_index=0'), breq(b, 'GET', `/portfolio/balance?exchange_index=${D.XI}`)]), v0 = val(a0), vx = val(ax);
+        const [a0, ax] = await Promise.all([breq1(b, 'GET', '/portfolio/balance?exchange_index=0'), breq1(b, 'GET', `/portfolio/balance?exchange_index=${D.XI}`)]), v0 = val(a0), vx = val(ax);
         if (v0 != null && vx != null) { s.shard = { 0: v0, [D.XI]: vx }; s.shAt = Date.now(); } else if (keep && Object.keys(keep).length) s.shard = keep; } } }
     // MC 2026-11-15 Steven's book showed "balance check failed: 429 too many requests". Kalshi turning a read away for a moment
     // is not a fault with the book, so it is handled like running out of calls: last figures kept, tried again next minute.
