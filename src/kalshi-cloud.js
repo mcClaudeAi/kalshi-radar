@@ -989,7 +989,7 @@ export function createKalshi(state, env, keep) {
     const body = r.side === 'yes'
       ? { ticker: r.ticker, side: 'bid', count: String(n), price: down(maxPx).toFixed(4), time_in_force: 'immediate_or_cancel', self_trade_prevention_type: 'taker_at_cross', client_order_id: `cr-${r.ticker}${r.cidx || ''}` }
       : { ticker: r.ticker, side: 'ask', count: String(n), price: up(1 - maxPx).toFixed(4), time_in_force: 'immediate_or_cancel', self_trade_prevention_type: 'taker_at_cross', client_order_id: `cr-${r.ticker}${r.cidx || ''}` };
-    const row = { tk: r.ticker, coin: cn, side: r.side, at: Date.now(), close: r.close, paperPx: r.avgN || r.ask, ask: r.ask, read: r.at, bookAt: r.bookAt ?? null, volMs: r.volMs ?? null, allMs: r.allMs ?? null, slow: r.slow ?? null, turnMs: r.t0 ? turnAt - r.t0 : null, readyMs: r.t0 ? Date.now() - r.t0 : null, want: n, limit: maxPx, limWhy: lim.why, size: sizeUsd, fill: 0, strat: lab?.id || 'rule', pend: 1, fl: flOf(r) };
+    const row = { tk: r.ticker, coin: cn, side: r.side, at: Date.now(), close: r.close, paperPx: r.avgN || r.ask, ask: r.ask, read: r.at, bookAt: r.bookAt ?? null, volMs: r.volMs ?? null, allMs: r.allMs ?? null, slow: r.slow ?? null, tm: r.tm ?? null, turnMs: r.t0 ? turnAt - r.t0 : null, readyMs: r.t0 ? Date.now() - r.t0 : null, want: n, limit: maxPx, limWhy: lim.why, size: sizeUsd, fill: 0, strat: lab?.id || 'rule', pend: 1, fl: flOf(r) };
     L.set(r.ticker, row); saveL(row); resv += sizeUsd;
     const send = async () => {
       // sent: ms from reading the price to sending the order; rtt: how long Kalshi took to answer
@@ -1215,7 +1215,7 @@ export function createKalshi(state, env, keep) {
       // MC 2026-11-14 with the order's limit, the ask it was based on, how fast it went out, what a miss saw after, the fees, and
       // the minute-10 check from the paper record of the same market (m10: sale price, best bid, trend direction, share of lead kept)
       recent: all.slice(0, 150).map(x => { const rr = rec.get(x.tk), e = rr?.exit || (rr?.m10 ? { ...rr.m10, dir: null } : null); return { fl: (f => f && f.sw === undefined && rr?.vol?.sw != null && rr.at && Math.abs((x.at || 0) - rr.at) <= 120000 ? { ...f, sw: rr.vol.sw } : f)(x.fl || flOf(rr) || null), tk: x.tk, coin: x.coin, side: x.side, at: x.at, close: x.close, want: x.want ?? null, fill: x.fill ?? 0, px: x.px ?? null, paperPx: x.paperPx, cost: x.cost ?? null, result: x.result || null, won: x.won ?? null, pnl: x.pnl ?? null, err: x.err || null, skipped: x.skipped || null, mres: rr?.result === 'yes' || rr?.result === 'no' ? rr.result : x.mr || null, sold: x.sold || null, strat: x.strat || null, hand: x.hand || null, late: x.late || null, was: x.was || null, strike: x.strike ?? rr?.strike ?? rec4?.get(x.tk)?.strike ?? null, title: x.title || null, final: x.final ?? null,
-        ask: x.ask ?? null, limit: x.limit ?? null, limWhy: x.limWhy || null, size: x.size ?? null, fees: x.fees ?? null, sent: x.sent ?? null, sentB: x.sentB ?? null, volMs: x.volMs ?? null, allMs: x.allMs ?? null, slow: x.slow ?? null, turnMs: x.turnMs ?? null, readyMs: x.readyMs ?? null, rtt: x.rtt ?? null, again: x.again || 0, missAsk: x.missAsk ?? null, missQty: x.missQty ?? null, m10: e ? [e.px ?? null, e.best ?? null, e.dir, e.keep ?? null, e.pct] : null }; }),
+        ask: x.ask ?? null, limit: x.limit ?? null, limWhy: x.limWhy || null, size: x.size ?? null, fees: x.fees ?? null, sent: x.sent ?? null, sentB: x.sentB ?? null, volMs: x.volMs ?? null, allMs: x.allMs ?? null, slow: x.slow ?? null, tm: x.tm ?? null, turnMs: x.turnMs ?? null, readyMs: x.readyMs ?? null, rtt: x.rtt ?? null, again: x.again || 0, missAsk: x.missAsk ?? null, missQty: x.missQty ?? null, m10: e ? [e.px ?? null, e.best ?? null, e.dir, e.keep ?? null, e.pct] : null }; }),
       playbook: { id: stratAt(c.strat, Date.now()), since: stratSince(c.strat, Date.now()), log: (c.strat || []).slice(-12) }, books: books.view(), idx: idxInfo(), api: apiV, vault: vault.view(), logos: Object.fromEntries(Object.entries(klogos).map(([k, x]) => [k, x.at])) };
   }
 
@@ -1302,7 +1302,14 @@ export function createKalshi(state, env, keep) {
     const gate = mkGate(cfgL, hitsL);
     const ownOf = cfg => { const H = seen.filter(r => (!cfg.coins?.length || cfg.coins.includes(coin(r.series))) && r.ask >= cfg.minAsk && r.ask <= (cfg.maxAsk ?? 0.99) + 1e-9).sort((a, b) => (b.vol?.z ?? -9) - (a.vol?.z ?? -9)); return { hits: H, gate: mkGate(cfg, H), cfg, bench: coldSet(now, cfg) }; };
     const c = ctl(), sends = [], missed = [];
-    await warm;
+    // MC 2026-12-15 reading the balances early (1.3.234) did not end the wait: a 9:20 order still had every coin in at 0.23 s and
+    // its turn at 6.82 s. The clock here only moves when something outside answers, so work done by the tracker itself shows up
+    // as a jump at the next wait. These marks split the gap: own work since the coins came in (a zero wait first, to move the
+    // clock), then the wait for the balances, with how old Main's balance was and how long ago the early read ran.
+    const tm = { bal: st.balAt ? Date.now() - st.balAt : -1, pre: preRan ? Date.now() - preRan : -1 };
+    await sleep(0); tm.cpu = Date.now() - t0;
+    await warm; tm.warm = Date.now() - t0;
+    for (const r of all.flat()) r.tm = tm;
     if (c.enabled && c.autoPause && hitsL.length) { for (const r of hitsL) skipLive(r, 'automatic buying is paused'); console.log(`entry: automatic buying is paused, ${hitsL.length} left alone`); }
     if (c.enabled && !c.autoPause && hitsL.length) {
       const sid = stratAt(c.strat, now), lab = labDefs(cfgL).find(l => l.id === sid);
@@ -1738,7 +1745,7 @@ export function createKalshi(state, env, keep) {
       say(`${s.tk} ${s.leader.toUpperCase()} at ${(ask * 100).toFixed(1)}c <- Full Signal pick on paper: ${v.z} moves clear, check +${edge(ask).toFixed(1)}c, ${left.toFixed(1)} min left`); }
   }
   const fastWant = now => { if (!mpWanted() || !scan.length) return false; const s = scan.find(x => x.close > now); if (!s) return false; const left = (s.close - now) / 60000, el = now - s.open; return left <= 13.2 && left >= 1.9 && !(el > 255000 && el < 330000); };
-  let fastBusy = false, coreAt = 0, preMark = 0;
+  let fastBusy = false, coreAt = 0, preMark = 0, preRan = 0;
   async function fastLook(now) {
     if (fastBusy || entryBusy || !fastWant(now)) return; fastBusy = true;
     try { const live = scan.filter(x => x.close > now); if (!live.length) return;
@@ -2022,7 +2029,7 @@ export function createKalshi(state, env, keep) {
     // for Main and again for the books. The orders sat behind it. The balances are now read 12 seconds before the check, when
     // nothing else is calling, so at the check they are under 30 seconds old and nothing is asked. If this read fails the check
     // reads them as before.
-    { const nm = nextMark(now), left = nm - now; if (left <= 20000 && left >= 2500 && preMark !== nm) { preMark = nm; try { await Promise.all([ctl().enabled && hasKeys() ? balance(true).catch(() => { }) : null, books.warm().catch(() => { })]); } catch { } } }
+    { const nm = nextMark(now), left = nm - now; if (left <= 20000 && left >= 2500 && preMark !== nm) { preMark = nm; preRan = Date.now(); try { await Promise.all([ctl().enabled && hasKeys() ? balance(true).catch(() => { }) : null, books.warm().catch(() => { })]); } catch { } } }
     // MC 2026-11-22 an alarm that is only the 10-second look does that and goes back to sleep: the settle checks and the rest
     // below keep the pace they had (coreAt is when they were next due; unknown after a restart, so the full run happens)
     if (coreAt && now < coreAt - 1500) { try { await fastLook(now); } catch (e) { say('Full Signal pick look error: ' + e.message); } await state.storage.setAlarm(nextAlarm(Date.now())); if (viewDirty) await publish(true); return; }

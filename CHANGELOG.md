@@ -2,6 +2,9 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.236 (Dec 15, 2026): the order wait split further
+- [improved] An order's Full details now also says how long the tracker's own work took after the coins were read, when the balances were in, how old Main's balance was and whether the early balance read ran. The early read alone did not end the wait before orders go out.
+
 ## 1.3.235 (Dec 15, 2026): passed, if taken, on paper
 - [new] The paper Today card has the same Passed, if taken table as live: what each rule's passes would have made today, over 7 days and over 30 days, under paper's own settings.
 
