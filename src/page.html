@@ -3452,13 +3452,15 @@ function kxEqGroups(rows){const G=new Map();for(const r of rows||[]){const k=r.t
   // a market split across accounts goes by its total; rows with no contracts (no room in the book) count for nothing
   return [...G.values()].filter(g=>g.n>0).map(g=>({...g,ok:g.pnl>0.005||(Math.abs(g.pnl)<=0.005&&g.won)}))}
 function kxEqReads(seg){const D=new Map();for(const [k,m] of KXEQL.mk)D.set(k,{at:null,v:m.v||{},strike:m.strike,final:m.final});kxFinLoad();
-  for(const x of KXFNP.rows||[])D.set(x.close+'|'+x.coin,{at:seg==='live'?null:x.at,v:x.v||{},strike:x.strike,final:x.final});
-  if(seg==='live')for(const x of kxLiveRecent())if(x.fill>0)D.set(x.close+'|'+x.coin,{at:x.at,v:x.fl||{},strike:x.strike,final:x.final});return D}
+  // each source fills what the one before it left out: the market record, then paper's, then the live row's own (kept at the buy)
+  const put=(k,o)=>{const d=D.get(k)||{v:{}},v={...d.v};for(const [a,b] of Object.entries(o.v||{}))if(b!=null)v[a]=b;D.set(k,{at:o.at??d.at??null,v,strike:o.strike??d.strike,final:o.final??d.final})};
+  for(const x of KXFNP.rows||[])put(x.close+'|'+x.coin,{at:seg==='live'?null:x.at,v:x.v||{},strike:x.strike,final:x.final});
+  if(seg==='live')for(const x of kxLiveRecent())if(x.fill>0)put(x.close+'|'+x.coin,{at:x.at,v:x.fl||{},strike:x.strike,final:x.final});return D}
 const kxEqMg=(g,d)=>d&&d.strike>0&&d.final>0?(g.side==='yes'?d.final-d.strike:d.strike-d.final)/d.strike*100:null;
 function kxEqNeed(G,D){const need=new Set();for(const g of G){const d=D.get(g.t+'|'+g.coin);if(!d||d.v?.z==null)need.add(Math.floor(g.t/86400000))}const nd=[...need].filter(d=>!KXEQL.days.has(d));if(nd.length)setTimeout(()=>kxEqFill(nd),0)}
 function kxEqRowH(g,D,full,seg){const id=g.t+'|'+g.coin+'|'+g.side;KXEQL.view[id]={...g,seg};const d=D.get(g.t+'|'+g.coin),v=d?.v||{},mg=kxEqMg(g,d);
   const when=new Date(g.t).toLocaleString('en-US',{timeZone:'America/New_York',...(full?{month:'short',day:'numeric'}:{}),hour:'numeric',minute:'2-digit'});
-  const sub=[v.z!=null?`cushion <b>${(+v.z).toFixed(2)}</b>`:'',v.lk!=null?`line <b>${(v.lk*100).toFixed(2)}%</b>`:'',mg!=null?`finished <b class="${mg<0?'neg':'pos'}">${mg>=0?'+':''}${mg.toFixed(2)}%</b>`:'',v.sw!=null&&v.sw>1?'<em>new lead</em>':''].filter(Boolean).join('<i>·</i>');
+  const sub=[v.z!=null?`cushion <b>${(+v.z).toFixed(2)}</b>`:'',v.lk!=null?`line <b>${(v.lk*100).toFixed(2)}%</b>`:'',mg!=null?`end <b class="${mg<0?'neg':'pos'}">${mg>=0?'+':''}${mg.toFixed(2)}%</b>`:'',v.sw!=null&&v.sw>1?'<em>new lead</em>':''].filter(Boolean).join('<i>·</i>');
   return `<button type="button" class="eqr ${g.ok?'w':'l'}" onclick="kxEqOpen('${esc(id)}')"><span class="eqa"><b>${esc(g.coin)} <span class="eqs ${g.side}">${g.side.toUpperCase()}</span></b><small>${when}${g.hand?' · by hand':''}${g.k>1?` · ${g.k} accounts`:''}</small></span><span class="eqb"><b class="${cls(g.pnl)}">${usd(g.pnl)}</b><small>${(g.px/g.k*100).toFixed(1)}¢</small></span><span class="eqc">${sub||'<small>readings loading…</small>'}</span><span class="eqx">›</span></button>`}
 function kxEqList(seg,rows,lab){if(seg!=='paper'&&seg!=='live')return '';KXEQL.seg=seg;KXEQL.rows=rows||[];KXEQL.lab=lab;
   const T=kxEqGroups(rows).sort((a,b)=>b.t-a.t),W=T.filter(g=>g.ok),L=T.filter(g=>!g.ok),P=KXEQL.tab==='w'?W:L,D=kxEqReads(seg),pg=P.slice(0,KXEQL.n);kxEqNeed(pg,D);
@@ -3478,7 +3480,7 @@ function kxEqDay(seg){if(KXEQP.seg!==seg||!KXEQP.t)return '';const live=seg==='l
 // the sheet behind a row: the trade, every reading the tracker kept at the buy, the target and the settle, and the minute path
 async function kxEqOpen(id){const g=KXEQL.view[id];if(!g)return;const day=Math.floor(g.t/86400000),key=g.t+'|'+g.coin;
   const show=()=>{const D=kxEqReads(g.seg),d=D.get(key)||{},v=d.v||{},m=KXEQL.mk.get(key),mg=kxEqMg(g,d),tm=t=>t?new Date(t).toLocaleString('en-US',{timeZone:'America/New_York',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'–';
-    const cell=(k,val,sub)=>`<div><span>${k}</span><b>${val}</b>${sub?`<small>${sub}</small>`:''}</div>`,num=(x,dg)=>x==null||!isFinite(x)?'–':(+x).toFixed(dg),pc=(x,dg=2)=>x==null||!isFinite(x)?'–':(x*100).toFixed(dg)+'%';
+    const cell=(k,val,sub)=>val==='–'?'':`<div><span>${k}</span><b>${val}</b>${sub?`<small>${sub}</small>`:''}</div>`,num=(x,dg)=>x==null||!isFinite(x)?'–':(+x).toFixed(dg),pc=(x,dg=2)=>x==null||!isFinite(x)?'–':(x*100).toFixed(dg)+'%';
     const chips=v.z!=null?kxFlChips({...v,ask:m?.ask??g.px/g.k,left:m?.left??10},g.side):'';
     const grid=`<div class="grid">${cell('Result',`<em class="${cls(g.pnl)}">${usd(g.pnl)}</em>`,g.ok?'won':'lost')}${cell('Price',(g.px/g.k*100).toFixed(1)+'¢',`${n0(g.n)} contracts${g.k>1?`, ${g.k} accounts`:''}`)}${cell('Bought',tm(d.at||m?.at),g.hand?'by hand':'')}${cell('Closed',tm(g.t))}
       ${cell('Target',d.strike?num(d.strike,d.strike<10?4:2):'–',g.side==='yes'?'YES at or above':'NO below')}${cell('Settled at',d.final?num(d.final,d.final<10?4:2):'–',mg==null?'':`${mg>=0?'+':''}${mg.toFixed(2)}% ${mg>=0?'on our side':'on the wrong side'}`)}
@@ -7189,7 +7191,7 @@ function kxAutoUpd(){let repo='';try{repo=localStorage.getItem('kr-repo')||''}ca
     try{localStorage.setItem('kr-repo',r)}catch{}window.open(`https://github.com/${r}/new/main?filename=${encodeURIComponent('.github/workflows/update.yml')}&value=${encodeURIComponent(KR_WF)}`,'_blank','noopener');closeModal()}}
 // MC 2026-11-08 version and update check. Each copy updates itself once a day from the stable branch (GitHub Action in the repo);
 // this only tells the owner whether a newer release is out and when it will arrive.
-const KR_VERSION='1.3.253',KR_DATE='Dec 15, 2026';
+const KR_VERSION='1.3.254',KR_DATE='Dec 15, 2026';
 async function kxVerCheck(){const e=$('#kxver');if(!e)return;try{const r=await fetch('https://raw.githubusercontent.com/mcClaudeAi/kalshi-radar/stable/VERSION',{cache:'no-store'});if(!r.ok)return;const v=(await r.text()).trim();
   const cmp=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)-(y[i]||0)}return 0};
   e.innerHTML=cmp(v,KR_VERSION)>0?`<span class="warn">Version ${esc(v)} is out.</span> It installs on its own within the hour. <a href="#" onclick="kxUpdNow();return false">Update now</a>`:`released ${KR_DATE} · up to date`}catch{}}
