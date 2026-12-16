@@ -2,6 +2,9 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.260 (Dec 16, 2026): BTC catch-up looks early only
+- [improved] BTC catch-up only looks with 7.5 to 8.5 minutes left (was 3 to 8). Of its logged picks, the early ones won 15 of 17; the later ones lost too often. The paper test, its card and the Labs line all follow the new rule, and the card still shows the old rule's record.
+
 ## 1.3.259 (Dec 16, 2026): first paint after opening
 - [fixed] Since 1.3.257 Home could open showing "$undefined a trade" and today at $0.00 until something changed. It paints again as soon as the live figures arrive.
 

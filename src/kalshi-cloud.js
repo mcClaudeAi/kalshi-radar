@@ -396,7 +396,7 @@ function labDefs(K) {
     // over-1 trades won 98%, so it is a Labs line to watch and not a rule. Same as Claude's pick, later watched, except a
     // trade-check buy also needs sw at 1 or less. Later buys untouched. Not mvsw above: that cuts at 1.5 on a different playbook.
     { id: 'cpsw', name: "Claude's pick, later watched, lead not new", x: 'y', desc: "A test, Labs only. Claude's pick, later watched, but a trade-check buy is passed when the whole lead is new: 20 minutes earlier the coin was on the other side of its target. Later buys are unchanged. On live trades Nov 3 to Dec 8 under today's rules, buys like that won 92.8% and about broke even, while the rest won 97.5%. The gap only showed in the second half of those weeks, so this line is here to see whether it lasts.", color: '#E0AAFF', filter: t => t.x ? true : (t.z == null || t.dp == null || t.r2 == null || t.sw == null ? null : t.z >= CZ - 1e-9 && LK(t) && t.px < 0.95 && t.dp > -2 && t.r2 < 0.7 && t.sw <= 1) },
-    { id: 'btcu', name: 'BTC catch-up', bc: true, desc: 'A test, Labs only. When five or more other coins are at 85¢ or better on one side and BTC leans the same way but is still 80¢ to under 85¢ (cushion 0.6 or more, 3 to 8 minutes left), it buys BTC. One buy a market. From Nov 25 it is priced at the real order book; before that the line is filled in from quoted prices, and before Nov 19 those quotes were estimated, so the early part flatters it. It needs about 84% to break even.', color: '#F7931A', filter: () => true },
+    { id: 'btcu', name: 'BTC catch-up', bc: true, desc: 'A test, Labs only. When five or more other coins are at 85¢ or better on one side and BTC leans the same way but is still 80¢ to under 85¢ (cushion 0.6 or more, 7.5 to 8.5 minutes left: from Dec 16, after the later picks lost too often; the whole line is on that rule), it buys BTC. One buy a market. From Nov 25 it is priced at the real order book; before that the line is filled in from quoted prices, and before Nov 19 those quotes were estimated, so the early part flatters it. It needs about 84% to break even.', color: '#F7931A', filter: () => true },
     { id: 'mv15', name: 'Margin vs volatility, 1.5 moves', desc: 'Margin vs volatility under 95¢ with a higher bar: the coin must be at least 1.5 normal 10-minute moves past its target, not 1. About 40% of the trades and half the profit in the history, but the worst day and the worst drop were both about half as deep, and the win rate went from 94.2% to 95.2%.', color: '#80FFDB', filter: t => t.z == null ? null : t.z >= 1.5 && t.px < 0.95 },
     // MC 2026-11-10 asked for a rule that is green every day. None exists in the history: of 251 candidate rules with enough trades,
     // none had a second half without a red day, because one loss costs about 15 wins. This is the steadiest that held up when
@@ -1585,10 +1585,16 @@ export function createKalshi(state, env, keep) {
   // 0 to 2 85.9%). The old days carry a made-up 1c spread and BTC was the best of nine coins looked at, so it is not traded:
   // this logs what it would have bought at the real order book for $50, one a market, the first minute it passes, in its own
   // table (kbc). It is not in the paper bank, the labs or live, and nothing reads it but the Paper header.
-  const BC = { lo: 0.8, hi: 0.85, z: 0.6, others: 5, usd: 50 };
+  // MC 2026-12-16 Mitchell asked to lift its win rate. Of the 38 picks logged at the real order book (Nov 24 to Dec 15) the ones
+  // bought with 7.5 minutes or more left won 15 of 17 (88.2%, +$3.11 each); the later ones 14 of 21 (-$9.97 each), and 7 of the 9
+  // losses were bought with 7.3 minutes or less left: when BTC still lags the others that late it often never catches up. The
+  // backtest seed agrees (95.9% early against 91.7% overall). A higher cushion, more coins agreeing, side and hour did not hold up
+  // in both. So it now looks only with 7.5 to 8.5 minutes left (the first look or two after the trade check); bOk keeps every
+  // count, the paper join and the Labs line on the same rule, and the older picks are shown apart (old).
+  const BC = { lo: 0.8, hi: 0.85, z: 0.6, others: 5, usd: 50, left: 7.5 }, bOk = r => (r.left ?? 9) >= BC.left - 1e-9;
   async function bcLook(out, now) {
     const s = out.find(x => x.coin === 'BTC' && x.leader && x.lask != null && x.strike > 0); if (!s) return;
-    const left = (s.close - now) / 60000; if (left < 3 || left > 8.5 || bRows.some(r => r.tk === s.tk)) return;
+    const left = (s.close - now) / 60000; if (left < BC.left || left > 8.5 || bRows.some(r => r.tk === s.tk)) return;
     if (!(s.lask >= BC.lo && s.lask < BC.hi - 1e-9)) return;
     const oth = out.filter(o => o !== s && o.close === s.close && o.leader === s.leader && o.lask >= 0.85).length; if (oth < BC.others) return;
     const v = await volAt('BTC', s.strike, s.leader).catch(() => null); if (!v || v.src === 'stale' || v.z == null || v.z < BC.z - 1e-9) return;
@@ -1607,9 +1613,9 @@ export function createKalshi(state, env, keep) {
       for (const d of days) save(d); if (days.size) viewDirty = true; }
   }
   const bcPnl = r => +((r.won ? r.n * (1 - r.px) : -r.n * r.px) - fee(r.px, r.n)).toFixed(2);
-  function bcView() { const d0 = etDay(Date.now()), done = bRows.filter(r => r.res === 'yes' || r.res === 'no'), S = h => ({ n: h.length, won: h.filter(r => r.won).length, net: +h.reduce((x, r) => x + bcPnl(r), 0).toFixed(2) });
-    return { today: { ...S(done.filter(r => etDay(r.close) === d0)), open: bRows.filter(r => !r.res).length }, all: S(done), since: bRows[0]?.at || null, rule: BC,
-      rows: bRows.slice(-60).reverse().map(r => ({ tk: r.tk, at: r.at, close: r.close, side: r.side, px: r.px, n: r.n, z: r.z, oth: r.oth, left: r.left, res: r.res || null, won: r.won ?? null, pnl: r.res === 'yes' || r.res === 'no' ? bcPnl(r) : null })) }; }
+  function bcView() { const d0 = etDay(Date.now()), done0 = bRows.filter(r => r.res === 'yes' || r.res === 'no'), done = done0.filter(bOk), S = h => ({ n: h.length, won: h.filter(r => r.won).length, net: +h.reduce((x, r) => x + bcPnl(r), 0).toFixed(2) });
+    return { today: { ...S(done.filter(r => etDay(r.close) === d0)), open: bRows.filter(r => !r.res).length }, all: S(done), old: S(done0), since: bRows[0]?.at || null, rule: BC,
+      rows: bRows.filter(bOk).slice(-60).reverse().map(r => ({ tk: r.tk, at: r.at, close: r.close, side: r.side, px: r.px, n: r.n, z: r.z, oth: r.oth, left: r.left, res: r.res || null, won: r.won ?? null, pnl: r.res === 'yes' || r.res === 'no' ? bcPnl(r) : null })) }; }
   function fsView() { const c0 = fsC(), fK = fsOne(fRows.filter(r => fsKeep(r, c0))), d0 = etDay(Date.now()), done = fK.filter(r => r.res === 'yes' || r.res === 'no'), S = h => ({ n: h.length, won: h.filter(r => r.won).length, net: +h.reduce((x, r) => x + bcPnl(r), 0).toFixed(2) }), c = fsC();
     return { on: cfgP.fsPaper === 1 ? 1 : 0, today: { ...S(done.filter(r => etDay(r.close) === d0)), open: fK.filter(r => !r.res).length }, all: S(done), own: FS_KEYS.some(k => cfgP[k] != null) ? 1 : 0, use: { edge: c.mpEdge ?? MPE, z: c.mpZ ?? MPZ, dp: c.mpDp ?? MPD, lk: c.mpLk ?? MPLK, min: c.mpMin ?? 0.85, max: c.mpMax ?? MPX, cap: c.mpCap ?? 2, end: c.mpEnd ?? 4, after: c.mpAfter ?? 8, pre: c.mpNoPre === 1 ? 0 : 1, preZ: c.mpPreZ ?? 2, news: c.mpNews === 0 ? 0 : 1 },
       rows: fK.slice(-60).reverse().map(r => ({ tk: r.tk, c: r.c, at: r.at, close: r.close, side: r.side, px: r.px, n: r.n, z: r.z, lk: r.lk ?? null, e: r.e, left: r.left, res: r.res || null, won: r.won ?? null, pnl: r.res === 'yes' || r.res === 'no' ? bcPnl(r) : null })) }; }
@@ -2742,7 +2748,7 @@ export function createKalshi(state, env, keep) {
       // MC 2026-12-14 a change to the early-buy cushion on paper did not redraw the paper record: the replay checked the price band, cushion,
       // timing and likely line but not the early cushion (mpPreZ) or the Check bar (mpEdge). Both are on every logged pick, so both replay now.
       const Lc = fsC(), fsOk = r => !RP || ((r.px ?? 0) >= (Lc.mpMin ?? 0.85) - 1e-9 && (r.px ?? 1) <= (Lc.mpMax ?? MPX) + 1e-9 && !(r.z != null && r.z < (Lc.mpZ ?? MPZ) - 1e-9) && !(r.left != null && (r.left > (Lc.mpNoPre === 1 ? (Lc.mpAfter ?? 8) : 15) + 0.05 || r.left < (Lc.mpEnd ?? 4) - 0.05)) && !((Lc.mpLk ?? MPLK) > 0 && r.lk != null && r.lk < (Lc.mpLk ?? MPLK) / 100 - 1e-12) && !(r.left != null && r.left > 10 && r.z != null && r.z < (Lc.mpPreZ ?? 2) - 1e-9));
-      const ex = [...(K.fsPaper === 1 ? fsOne(fRows.filter(r => r.res !== 'void' && (RP || r.at >= (K.fsPaperAt || 0)) && fsOk(r) && fsKeep(r, Lc))).filter(r => !took(r)).map(r => xr(r, 'mp')) : []), ...(K.bcPaper === 1 ? bRows.filter(r => r.res !== 'void' && r.at >= (K.bcPaperAt || 0) && !took(r)).map(r => xr(r, 'bc')) : [])];
+      const ex = [...(K.fsPaper === 1 ? fsOne(fRows.filter(r => r.res !== 'void' && (RP || r.at >= (K.fsPaperAt || 0)) && fsOk(r) && fsKeep(r, Lc))).filter(r => !took(r)).map(r => xr(r, 'mp')) : []), ...(K.bcPaper === 1 ? bRows.filter(r => r.res !== 'void' && bOk(r) && r.at >= (K.bcPaperAt || 0) && !took(r)).map(r => xr(r, 'bc')) : [])];
       if (ex.length) { const all = [...lates, ...ex].sort((a, b) => a.at - b.at), seen = new Set(); lates.length = 0; for (const r of all) { if (seen.has(r.ticker)) continue; seen.add(r.ticker); lates.push(r); } } }
     const hands = [...loadH().values()].filter(r => r.result !== 'void');
     const K0 = K, kMul = A => ({ ...K0, sizeUsd: K0.sizeUsd * A, dailyLossUsd: K0.dailyLossUsd * A, dailyWinUsd: (K0.dailyWinUsd || 0) * A, giveBackMin: (K0.giveBackMin ?? 25) * A, lockAt: (K0.lockAt || 0) * A, lockAt2: (K0.lockAt2 || 0) * A, lockAt3: (K0.lockAt3 || 0) * A, ratchetAdd: (K0.ratchetAdd ?? 10) * A, ratchetEvery: (K0.ratchetEvery ?? 200) * A }), KA = { 1: K0 };   // paper as several accounts (note at multiPx)
@@ -2852,7 +2858,7 @@ export function createKalshi(state, env, keep) {
     // MC 2026-11-25 Mitchell asked for the BTC catch-up test as a lab with its history filled in. Its line is the tracker's own
     // log (bRows, real order book) with the seed (btc-seed.js, quoted prices from Nov 2) for markets before the first logged one.
     const bFirst = bRows.length ? Math.min(...bRows.map(r => r.close)) : Infinity;
-    const bcT = [...BSEED.filter(r => r.close < bFirst).map(r => ({ ...r, res: 1 })), ...bRows.filter(r => r.res !== 'void')].map(r => ({ bc: 1, tk: r.tk, t: r.at, close: r.close, coin: 'BTC', side: r.side, px: +r.px.toFixed(3), done: !!r.res, won: !!r.won, z: r.z ?? null, win: 1, same: (r.oth || 0) + 1, off: offK.has(slotOf(r.at, etHour)) })).sort((a, b) => a.t - b.t);
+    const bcT = [...BSEED.filter(r => r.close < bFirst && bOk(r)).map(r => ({ ...r, res: 1 })), ...bRows.filter(r => r.res !== 'void' && bOk(r))].map(r => ({ bc: 1, tk: r.tk, t: r.at, close: r.close, coin: 'BTC', side: r.side, px: +r.px.toFixed(3), done: !!r.res, won: !!r.won, z: r.z ?? null, win: 1, same: (r.oth || 0) + 1, off: offK.has(slotOf(r.at, etHour)) })).sort((a, b) => a.t - b.t);
     // MC 2026-12-14 a paper Buy press took 7 seconds to answer and held up the live one behind it ("wouldnt let me hit buy no, it
     // was extremly slow to open"). Timed from outside, stage by stage: about 5 of the seconds were the Labs lines, every line run
     // four times over the whole record each time the view was built, and the view is built on every look. They are now run again
