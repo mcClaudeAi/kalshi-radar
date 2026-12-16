@@ -1225,7 +1225,7 @@ export function createKalshi(state, env, keep) {
       open: all.filter(x => x.fill > 0 && !x.result).map(x => ({ tk: x.tk, coin: x.coin, side: x.side, fill: x.fill, px: x.px, cost: x.cost, paperPx: x.paperPx, close: x.close, at: x.at })),
       lock: lockView(cfgL, dayRunL()),
       // MC 2026-11-08 every settled live trade in the paper history's compact shape, for the dashboard's Live analytics tab
-      hist: all.filter(x => x.fill > 0 && x.result).slice(0, 2000).map(x => [x.close, x.coin, x.side, x.px, x.fill, x.pnl, wonL(x) ? 1 : 0, 1, x.hand ? 1 : 0]),   // MC 2026-11-15 last flag: bought by hand, so Analytics can split hand buys from the tracker's own
+      hist: all.filter(x => x.fill > 0 && x.result).slice(0, 2000).map(x => [x.close, x.coin, x.side, x.px, x.fill, x.pnl, wonL(x) ? 1 : 0, 1, x.hand ? 1 : 0, x.strat === 'mp' ? 'mp' : x.strat === 'bc' ? 'bc' : x.late ? 'late' : x.hand ? 'hand' : 'chk']),   // MC 2026-12-16 column 9: how it was bought (chk trade check, late a later buy, mp Full Signal, bc BTC catch-up, hand), for the trade sheet. MC 2026-11-15 column 8: bought by hand, so Analytics can split hand buys from the tracker's own
       // MC 2026-11-14 limWhy: what set the order's top price (the room, or a cap that held it lower)
       // MC 2026-11-14 with the order's limit, the ask it was based on, how fast it went out, what a miss saw after, the fees, and
       // the minute-10 check from the paper record of the same market (m10: sale price, best bid, trend direction, share of lead kept)
@@ -2878,7 +2878,7 @@ export function createKalshi(state, env, keep) {
     // MC 2026-11-11 Analytics gets every paper trade, not just the current run, each flagged with whether it is in the run.
     // Settings always said earlier trades stay in Analytics, but this sent the run only, so starting a new run emptied the
     // daily P&L and the calendar of every day before it.
-    const all = doneAll.slice(-4000).map(t => [t.close, t.coin, t.side, t.px, t.n, t.pnl, t.won ? 1 : 0, t.run ? 1 : 0, t.hand ? 1 : 0]);   // MC 2026-12-15 hand flag (column 8, as live's rows have) so paper Analytics can leave hand buys out
+    const all = doneAll.slice(-4000).map(t => [t.close, t.coin, t.side, t.px, t.n, t.pnl, t.won ? 1 : 0, t.run ? 1 : 0, t.hand ? 1 : 0, t.hand ? 'hand' : t.mp ? 'mp' : t.bc ? 'bc' : t.late ? 'late' : 'chk']);   // MC 2026-12-16 column 9: how it was bought, for the trade sheet   // MC 2026-12-15 hand flag (column 8, as live's rows have) so paper Analytics can leave hand buys out
     tradesMem = trades;
     return {
       byHour, byHalf, bySide, byPx, bySame, sameMin, daily, roll, breakEven, halves, checks, all, live: { at: scanAt, scan, live: liveView() }, keys, wr300: +(wr300 * 100).toFixed(1), worstDay, dd: +(peak - bal).toFixed(2),

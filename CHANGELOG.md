@@ -2,6 +2,9 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.255 (Dec 16, 2026): how each trade was bought
+- [new] The win and loss list and the trade sheet say how each trade was bought: Claude's pick at the trade check, Claude's pick late (a later buy), a Full Signal pick, BTC catch-up, or by hand. A market bought two ways across accounts shows both.
+
 ## 1.3.254 (Dec 16, 2026): fuller trade sheet
 - [improved] The trade sheet combines every record of the market, so a live trade shows margin, volatility and trend too, and a reading that was not kept is left out instead of showing a dash.
 
