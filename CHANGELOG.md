@@ -2,6 +2,10 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.253 (Dec 16, 2026): tidier win and loss list, tap for the full trade
+- [improved] The win and loss list under the Equity chart, and a clicked day's list, show each trade as one compact row: coin and side, when, the result and price, then cushion, likely line and finish underneath. The averages sit in small tiles above.
+- [new] Tap a trade for a sheet with every reading kept at the buy (cushion, likely line, swing, lead age, path, margin, volatility, trend), the target and where it settled, and the minute-by-minute price and coin path to the close.
+
 ## 1.3.252 (Dec 15, 2026): paper hand buys really left out
 - [fixed] 1.3.251 could not tell paper's hand buys apart: the paper record sent to the page had no hand mark. It has one now.
 
