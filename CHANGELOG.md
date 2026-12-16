@@ -2,6 +2,9 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.252 (Dec 15, 2026): paper hand buys really left out
+- [fixed] 1.3.251 could not tell paper's hand buys apart: the paper record sent to the page had no hand mark. It has one now.
+
 ## 1.3.251 (Dec 15, 2026): paper Analytics without hand buys
 - [improved] Paper Analytics leaves out paper trades bought by hand, so its figures are the tracker's own picks. They still count in the paper bank and show under Trades.
 

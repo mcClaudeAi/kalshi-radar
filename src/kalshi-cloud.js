@@ -2878,7 +2878,7 @@ export function createKalshi(state, env, keep) {
     // MC 2026-11-11 Analytics gets every paper trade, not just the current run, each flagged with whether it is in the run.
     // Settings always said earlier trades stay in Analytics, but this sent the run only, so starting a new run emptied the
     // daily P&L and the calendar of every day before it.
-    const all = doneAll.slice(-4000).map(t => [t.close, t.coin, t.side, t.px, t.n, t.pnl, t.won ? 1 : 0, t.run ? 1 : 0]);
+    const all = doneAll.slice(-4000).map(t => [t.close, t.coin, t.side, t.px, t.n, t.pnl, t.won ? 1 : 0, t.run ? 1 : 0, t.hand ? 1 : 0]);   // MC 2026-12-15 hand flag (column 8, as live's rows have) so paper Analytics can leave hand buys out
     tradesMem = trades;
     return {
       byHour, byHalf, bySide, byPx, bySame, sameMin, daily, roll, breakEven, halves, checks, all, live: { at: scanAt, scan, live: liveView() }, keys, wr300: +(wr300 * 100).toFixed(1), worstDay, dd: +(peak - bal).toFixed(2),
