@@ -2,6 +2,9 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.263 (Dec 16, 2026): no replay of old wins on refresh
+- [fixed] Since 1.3.257 the last few settled live trades dropped in as "won" chips every time the page was refreshed. Only trades that settle while the page is open show now.
+
 ## 1.3.262 (Dec 16, 2026): Strong cushion card text
 - [fixed] The Strong cushion card on Paper home showed its text in capitals.
 
