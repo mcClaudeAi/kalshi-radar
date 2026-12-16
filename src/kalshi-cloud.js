@@ -218,7 +218,7 @@ const leadWhy = (cfg, c, margin) => { const f = leadFloor(cfg, c); if (!(f > 0))
 // the setting as sent by the page: {COIN: percent}; blanks and zeros drop out, and nothing set at all is saved as null
 const leadParse = a => { if (!a || typeof a !== 'object' || Array.isArray(a)) return null; const o = {}; for (const c of COINS) { const v = Number(a[c]); if (a[c] == null || a[c] === '' || !isFinite(v) || !(v > 0)) continue; o[c] = Math.min(LEAD_MAX, Math.round(v * 100) / 100); } return Object.keys(o).length ? o : null; };
 const leadTxt = v => v ? Object.entries(v).map(([c, x]) => `${c} ${x}%`).join(', ') : 'off';
-const BOUNDS = { sizeUsd: [5, 500], dailyLossUsd: [25, 2000], minAsk: [0.85, 0.98], maxAsk: [0.86, 0.99], coldDays: [0, 90], startUsd: [100, 1000000], mixSame: [1, 9], mixSameMax: [1, 9], mixMaxPx: [0.91, 1], mixVol: [0, 1], mixPct: [1, 10], giveBackPct: [0, 90], giveBackMin: [5, 1000], dailyWinUsd: [0, 5000], bankDdPct: [0, 50], ratchetAdd: [1, 100], ratchetEvery: [25, 5000], lockOff: [0, 1], lockAt: [0, 5000], lockKeep: [0, 90], lockAt2: [0, 5000], lockKeep2: [0, 90], lockAt3: [0, 5000], lockKeep3: [0, 90], lossTaper: [0, 1], trendExit: [0, 1], trendKeep: [5, 95], winCap: [1, 9], slipC: [0, 3], dropC: [0, 10], capPb: [0, 1], retryFill: [0, 1], lateBuy: [0, 1], mpBuy: [0, 1], mpPreZ: [1, 3], mpNoPre: [0, 1], mpNews: [0, 1], mpCap: [1, 9], mpEdge: [1, 5], mpEnd: [2, 8], mpAfter: [5, 10], lateZ: [1, 3], chkZ: [1, 3], chkLk: [0, 2], labAccts: [1, 4], lateCrowd: [0, 1], chkSw: [0, 1], lateM: [0, 0.3], fsPaper: [0, 1], bcPaper: [0, 1], paperAccts: [1, 10], replay: [0, 1], hol: [0, 1], mpZ: [1.3, 3], mpDp: [0, 6], mpLk: [0, 2], mpMin: [0.85, 0.94], mpMax: [0.9, 0.965] };
+const BOUNDS = { sizeUsd: [5, 500], dailyLossUsd: [25, 2000], minAsk: [0.85, 0.98], maxAsk: [0.86, 0.99], coldDays: [0, 90], startUsd: [100, 1000000], mixSame: [1, 9], mixSameMax: [1, 9], mixMaxPx: [0.91, 1], mixVol: [0, 1], mixPct: [1, 10], giveBackPct: [0, 90], giveBackMin: [5, 1000], dailyWinUsd: [0, 5000], bankDdPct: [0, 50], ratchetAdd: [1, 100], ratchetEvery: [25, 5000], lockOff: [0, 1], lockAt: [0, 5000], lockKeep: [0, 90], lockAt2: [0, 5000], lockKeep2: [0, 90], lockAt3: [0, 5000], lockKeep3: [0, 90], lossTaper: [0, 1], trendExit: [0, 1], trendKeep: [5, 95], winCap: [1, 9], slipC: [0, 3], dropC: [0, 10], capPb: [0, 1], retryFill: [0, 1], lateBuy: [0, 1], mpBuy: [0, 1], mpPreZ: [1, 3], mpNoPre: [0, 1], mpNews: [0, 1], mpCap: [1, 9], mpEdge: [1, 5], mpEnd: [2, 8], mpAfter: [5, 10], lateZ: [1, 3], chkZ: [1, 3], chkLk: [0, 2], labAccts: [1, 6], labSize: [0, 500], lateCrowd: [0, 1], chkSw: [0, 1], lateM: [0, 0.3], fsPaper: [0, 1], bcPaper: [0, 1], paperAccts: [1, 10], replay: [0, 1], hol: [0, 1], mpZ: [1.3, 3], mpDp: [0, 6], mpLk: [0, 2], mpMin: [0.85, 0.94], mpMax: [0.9, 0.965] };
 // MC 2026-11-08 the lab definitions live here so the paper book and the live gate can run any of them as the active playbook.
 // filter(t) gets {px, win, z}: true take, false skip, null can't tell (no volatility reading). size(bank) only for sizing labs.
 function mixDesc(K) { const p = [], sz = K.mixSize || 'fixed';
@@ -349,7 +349,7 @@ function labDefs(K) {
     // 164 buys won 85.4% at 79.8c, +$3.42 each, positive in each third of the month and with 2c more charged for the fill. Where
     // the margin had shrunk: 511 buys won 73.8%, -$4.05 each. One reading a minute and a thin sample, so Labs only. The rows are
     // built from the saved paths once a market settles (dipFill) and go back as far as the paths do.
-    { id: 'dip8', name: 'Dip buy, coin holding', ep: true, dip: true, desc: `After the trade check, a leader that was ${cts(K.minAsk ?? 0.9)}¢ to ${cts(K.maxAsk ?? 0.96)}¢ at the check is bought when its price has dropped 8¢ or more with 3 minutes or more left, but only if the coin still has at least 80% of the margin over its target that it had at the check: the price dipped and the coin did not. Bought at the dipped ask plus 1¢ and held to the close. Read once a minute from the saved price paths, so the real fill could differ. Labs only.`, color: '#FFD166', filter: t => t.a0 >= (K.minAsk ?? 0.9) - 1e-9 && t.a0 <= (K.maxAsk ?? 0.99) + 1e-9 },
+    { id: 'dip8', name: 'Dip buy, coin holding', ep: true, dip: true, desc: `After the trade check, a leader that was ${cts(K.minAsk ?? 0.9)}¢ to ${cts(K.maxAsk ?? 0.96)}¢ at the check is bought when its price has dropped 8¢ or more with 3 minutes or more left, but only if the coin still has at least 80% of the margin over its target that it had at the check: the price dipped and the coin did not. Bought at the dipped ask plus 1¢ and held to the close. Read once a minute from the saved price paths, so the real fill could differ. Labs only.`, color: '#00F5D4', filter: t => t.a0 >= (K.minAsk ?? 0.9) - 1e-9 && t.a0 <= (K.maxAsk ?? 0.99) + 1e-9 },
     // MC 2026-11-18 asked for both after two 90-day pulls on the public repo (research/early.mjs, every market's leader and
     // Claude's pick's readings minute by minute, quoted prices, $50, fees in). Early buy: buying the first minute Claude's pick
     // passed did worse than waiting (5,981 trades, +$0.52 each, against 3,579 at +$0.95 at the check), because coins that
@@ -2922,6 +2922,9 @@ export function createKalshi(state, env, keep) {
   }
   function runLabs(tradesIn, K, lateT = [], m10T = [], epT = [], lsT = [], xT = [], bcT = [], dpT = []) {
     labRowsMem = {};
+    // MC 2026-12-15 asked for Labs' own dollars a trade, as paper has. labSize (a paper setting, 0 or under $5 = use the paper
+    // size) replaces the size for every line here and nowhere else; the paper book keeps its own.
+    if (K.labSize >= 5) K = { ...K, sizeUsd: Math.round(K.labSize) };
     const lockOn = lockTiers(K).length > 0;   // MC 2026-11-21 protect profit tiers or the progressive stop (see sim)
     const LABS = labDefs(K), plain = tradesIn.filter(t => !t.late).map(t => t.px1 != null ? { ...t, px: t.px1 } : t), withLate = lateT.length ? [...plain, ...lateT].sort((a, b) => a.t - b.t) : plain;
     // the two Claude's pick labs: the trade-check trades plus their own rows; a coin bought early is not bought again at the check
@@ -2960,9 +2963,13 @@ export function createKalshi(state, env, keep) {
     // trade as that many accounts buying together: the average price across all of them, from the order book kept with the
     // trade. The ten best offers are kept (lad) since Nov 17; before that the 100, 250 and 500 contract prices are used; a trade
     // with neither keeps its own price. Results stay per account, so multiply by the number of accounts for the total.
-    const AC = Math.min(4, Math.max(1, Math.round(K.labAccts || 1)));
+    // MC 2026-12-15 Mitchell trades six accounts at $60 and Labs stopped at four and only ran at the paper size. Up to six now.
+    const AC = Math.min(6, Math.max(1, Math.round(K.labAccts || 1)));
     const ladPx = (lad, need) => { let left = need, cost = 0, last = null; for (const [p, q] of lad) { const g = Math.min(left, q); cost += g * p / 1000; left -= g; last = p / 1000; if (!left) break; } if (left) cost += left * Math.min(0.99, (last ?? 0.98) + 0.01); return cost / need; };
-    const acctPx = (t, A, size) => { const need = A * Math.floor(size / t.px), key = t.mk || t.tk, r = t.lad ? t : t.x ? null : t.late ? (rec4.get(key) || rec2.get(key)) : rec.get(key); if (!r || need < 1) return t.px;
+    // MC 2026-12-15 a Dip buy row (t.dip) keeps its own price: the order book saved for its market is the trade check's, minutes
+    // before the dip, and pricing several accounts from it put the dip buys back at the check's 92c or so. Its first numbers
+    // (28 buys, -$272 with Labs on 4 accounts) were that.
+    const acctPx = (t, A, size) => { const need = A * Math.floor(size / t.px), key = t.mk || t.tk, r = t.lad ? t : t.x || t.dip ? null : t.late ? (rec4.get(key) || rec2.get(key)) : rec.get(key); if (!r || need < 1) return t.px;
       let p = null; if (r.lad?.length) p = ladPx(r.lad, need);
       else { const P = [[100, r.avgN], [250, r.a250], [500, r.a500], [1000, r.a1000]].filter(x => x[1] != null); if (P.length > 1 && need > P[0][0]) { let i = 0; while (i < P.length - 2 && need > P[i + 1][0]) i++; const [n0, a0] = P[i], [n1, a1] = P[i + 1]; p = a0 + (a1 - a0) * Math.min(1, (need - n0) / (n1 - n0)); } }
       return p == null ? t.px : Math.min(0.99, Math.max(t.px, +p.toFixed(4))); };

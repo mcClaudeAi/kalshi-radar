@@ -2,6 +2,11 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.247 (Dec 15, 2026): Labs at your own size, up to six accounts
+- [new] Labs has its own Dollars a trade. Leave it blank to follow the paper size.
+- [improved] Accounts buying at once in Labs goes up to 6.
+- [fixed] The Dip buy line was priced from the trade check's order book whenever Labs was set to more than one account, which put its buys back at the pre-dip price. It keeps its own dipped price now, and has its own colour.
+
 ## 1.3.246 (Dec 15, 2026): a Labs line for buying the dip
 - [new] Labs has "Dip buy, coin holding": after the trade check, a leader whose price drops 8¢ or more is bought if the coin still has most of its margin over the target. Built from the saved price paths, so it fills back as far as they go (about a month) over the first half hour. Labs only; nothing buys on it.
 
