@@ -2,6 +2,9 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.245 (Dec 15, 2026): a history of Full Signal looks
+- [new] The tracker keeps every change of answer from its Full Signal look through a window, with the price at that moment, for about a day. A History button beside a coin's Auto-buy note and a button in a live trade's details list them. It records only; buying is unchanged.
+
 ## 1.3.244 (Dec 15, 2026): payouts show until they land
 - [fixed] Sub account cash could sit at its pre-payout figure after a win. 1.3.243 stopped all balance reads from trying again when Kalshi said slow down; now only the reads on the way to an order skip the retries.
 - [improved] "Paying out" stays on the home screen until each account's cash shows the winnings, up to 15 minutes, instead of disappearing after 2.
