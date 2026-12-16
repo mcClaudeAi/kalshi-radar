@@ -2,6 +2,9 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.262 (Dec 16, 2026): Strong cushion card text
+- [fixed] The Strong cushion card on Paper home showed its text in capitals.
+
 ## 1.3.261 (Dec 16, 2026): Strong cushion, later buy
 - [new] A new stand-beside rule: a coin whose cushion at the trade check was 2.0 or more is bought the first minute its price sits at 90¢ to 96¢ with 2.5 to 7.5 minutes left. In the 30 days to Dec 16 it won 126 of 126 on the saved minute prices, about 4 a day. Too few to call 100%; expect 97 to 99%.
 - [new] Paper home has a Strong cushion card beside BTC catch-up: its log at real order-book prices, how much of it overlaps Full Signal, and a switch to add it to the paper bank.
