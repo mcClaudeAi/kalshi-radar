@@ -3298,7 +3298,6 @@ function kxFinish(rows,src){const T=rows.filter(t=>t.mg!=null&&isFinite(t.mg));i
 function kxLiveRecent(){const lv=kxLv(),a=kxAnAcc();if(a==='main')return lv?.recent||[];const B=kbBooks();return a==='all'?[...(lv?.recent||[]),...B.flatMap(b=>b.recent||[])]:(B.find(b=>b.id===a)?.recent||[])}
 function kxLiveCash(){const a=kxAnAcc(),A=kxAnAccts();if(a==='main')return kxLv()?.bal;const P=a==='all'?A:A.filter(x=>x.id===a);return P.some(x=>x.bal!=null)?P.reduce((t,x)=>t+(+x.bal||0),0):null}
 function kxLiveHist(){const a=kxAnAcc(),A=kxAnAccts();return a==='all'?A.flatMap(x=>x.hist):(A.find(x=>x.id===a)||A[0]||{hist:[]}).hist}
-function kxRowsOf(seg){const src=seg==='lab'?(KXLR.rows[KXLR.id]||[]):seg==='live'?kxLiveHist():(ST.D?.kalshi?.all||[]);let rows=src.map(r=>({t:r[0],dk:seg==='live'?kxDayL(r[0]):kxDay(r[0]),coin:r[1],side:r[2],px:+r[3],n:+r[4],pnl:+r[5],won:!!r[6],run:r[7]==null?true:!!r[7],hand:!!r[8]})).filter(r=>r.t&&isFinite(r.pnl));if(seg==='paper'&&KXSEG.anRun==='run')rows=rows.filter(r=>r.run);return rows.sort((a,b)=>a.t-b.t)}
 function kxPxB(p){return p<.92?'90-92':p<.95?'92-95':p<.97?'95-97':'97-99'}
 // MC 2026-11-13 asked for the day's result, what the stops cost and what the losses cost in one chart, easy to read. One bar per
 // day: solid is what happened, the amber marker is where the day would have ended with no stops (paper; the stops are the daily
@@ -7167,7 +7166,7 @@ function kxAutoUpd(){let repo='';try{repo=localStorage.getItem('kr-repo')||''}ca
     try{localStorage.setItem('kr-repo',r)}catch{}window.open(`https://github.com/${r}/new/main?filename=${encodeURIComponent('.github/workflows/update.yml')}&value=${encodeURIComponent(KR_WF)}`,'_blank','noopener');closeModal()}}
 // MC 2026-11-08 version and update check. Each copy updates itself once a day from the stable branch (GitHub Action in the repo);
 // this only tells the owner whether a newer release is out and when it will arrive.
-const KR_VERSION='1.3.250',KR_DATE='Dec 15, 2026';
+const KR_VERSION='1.3.251',KR_DATE='Dec 15, 2026';
 async function kxVerCheck(){const e=$('#kxver');if(!e)return;try{const r=await fetch('https://raw.githubusercontent.com/mcClaudeAi/kalshi-radar/stable/VERSION',{cache:'no-store'});if(!r.ok)return;const v=(await r.text()).trim();
   const cmp=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)-(y[i]||0)}return 0};
   e.innerHTML=cmp(v,KR_VERSION)>0?`<span class="warn">Version ${esc(v)} is out.</span> It installs on its own within the hour. <a href="#" onclick="kxUpdNow();return false">Update now</a>`:`released ${KR_DATE} · up to date`}catch{}}

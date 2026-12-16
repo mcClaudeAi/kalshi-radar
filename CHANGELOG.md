@@ -2,6 +2,9 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.251 (Dec 15, 2026): paper Analytics without hand buys
+- [improved] Paper Analytics leaves out paper trades bought by hand, so its figures are the tracker's own picks. They still count in the paper bank and show under Trades.
+
 ## 1.3.250 (Dec 15, 2026): readings for every live trade in the list
 - [improved] A live trade in the win and loss list that paper did not take now shows the tracker's readings from its record of every trade-check market, looked up for the rows on screen.
 
