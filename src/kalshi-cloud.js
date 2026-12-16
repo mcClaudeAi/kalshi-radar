@@ -349,7 +349,7 @@ function labDefs(K) {
     // 164 buys won 85.4% at 79.8c, +$3.42 each, positive in each third of the month and with 2c more charged for the fill. Where
     // the margin had shrunk: 511 buys won 73.8%, -$4.05 each. One reading a minute and a thin sample, so Labs only. The rows are
     // built from the saved paths once a market settles (dipFill) and go back as far as the paths do.
-    { id: 'dip8', name: 'Dip buy, coin holding', ep: true, dip: true, desc: `After the trade check, a leader that was ${cts(K.minAsk ?? 0.9)}¢ to ${cts(K.maxAsk ?? 0.96)}¢ at the check is bought when its price has dropped 8¢ or more with 3 minutes or more left, but only if the coin still has at least 80% of the margin over its target that it had at the check: the price dipped and the coin did not. Bought at the dipped ask plus 1¢ and held to the close. Read once a minute from the saved price paths, so the real fill could differ. Labs only.`, color: '#00F5D4', filter: t => t.a0 >= (K.minAsk ?? 0.9) - 1e-9 && t.a0 <= (K.maxAsk ?? 0.99) + 1e-9 },
+    { id: 'dip8', name: 'Dip buy, coin holding', ep: true, dip: true, desc: `After the trade check, a leader that was ${cts(K.minAsk ?? 0.9)}¢ to ${cts(K.maxAsk ?? 0.96)}¢ at the check is bought when its price has dropped 8¢ or more with 3 minutes or more left, but only if the coin still has at least 80% of the margin over its target that it had at the check: the price dipped and the coin did not. Bought at the dipped ask plus 1¢ and held to the close. Read once a minute from the saved price paths, so the real fill could differ. Priced at the dip whatever the accounts setting: there is no order book saved for the moment of a dip, and several accounts buying a fast dip would likely pay a little more. Labs only.`, color: '#00F5D4', filter: t => t.a0 >= (K.minAsk ?? 0.9) - 1e-9 && t.a0 <= (K.maxAsk ?? 0.99) + 1e-9 },
     // MC 2026-11-18 asked for both after two 90-day pulls on the public repo (research/early.mjs, every market's leader and
     // Claude's pick's readings minute by minute, quoted prices, $50, fees in). Early buy: buying the first minute Claude's pick
     // passed did worse than waiting (5,981 trades, +$0.52 each, against 3,579 at +$0.95 at the check), because coins that
@@ -700,7 +700,12 @@ export function createKalshi(state, env, keep) {
   const st = { bal: null, balAt: 0, lastErr: null, errAt: 0, host: 0, sellAllDone: 0, stopped: null, keyOk: null, shard: {}, xferAt: 0, lastXfer: null, lastMark: 0 };
   const logs = [];
   // MC 2026-11-09 log lines also go to console so `wrangler tail` can confirm entries without the dashboard
-  const say = s => { logs.push(`${new Date().toISOString().slice(11, 19)} ${s}`); if (logs.length > 60) logs.shift(); console.log('kx ' + s); };
+  // MC 2026-12-16 audit item 9: about a hundred quiet catches meant a failure showed nowhere unless someone went looking (three
+  // sub accounts sat on old cash for two hours on Dec 15). Anything said that reads like a problem is also kept, the last 50 with
+  // the time, saved across restarts (kerrs) and sent with klive for the Problems card on the Live account page.
+  const errs = []; let errDirty = false;
+  const say = s => { logs.push(`${new Date().toISOString().slice(11, 19)} ${s}`); if (logs.length > 60) logs.shift(); console.log('kx ' + s);
+    if (/error|fail|refus|reject|could not|couldn't|slow down|429|timed? ?out|not paid|stuck|missing/i.test(s)) { errs.push([Date.now(), String(s).slice(0, 300)]); if (errs.length > 50) errs.shift(); errDirty = true; } };
   async function load() {
     if (rec) return;
     rec = loadT('kt'); rec2 = loadT('k2'); rec3 = loadT('k3'); rec4 = loadT('k4'); rec5 = loadT('k5');
@@ -715,6 +720,7 @@ export function createKalshi(state, env, keep) {
     { const l = await kv.get('kcfgL'); if (l) cfgL = { ...pickL(PAPER_DEF), ...l }; else { cfgL = pickL(cfgP); await kv.put('kcfgL', cfgL); } }
     ctlL = { enabled: false, sizeUsd: 10, dailyLossUsd: 100, sellAllAt: 0, ...((await kv.get('kctl')) || {}) };
     apiV = (await kv.get('kapi')) || null;
+    { const e = await kv.get('kerrs'); if (Array.isArray(e)) errs.unshift(...e.slice(-50)); }
     kmoney = (await kv.get('kmoney')) || null;
     klogos = (await kv.get('klogos')) || {};
     const s = (await kv.get('kst')) || {}; st.sellAllDone = s.sellAllDone || 0;
@@ -1069,7 +1075,11 @@ export function createKalshi(state, env, keep) {
     const short = () => missed.filter(m => m.retry && m.again && m.row.want - m.row.fill >= 1 && m.row.close - Date.now() > 240000);
     for (let k = 1; k <= 2 && short().length; k++) {
       if (k > 1) { await new Promise(r => setTimeout(r, 4000)); try { await read(short()); } catch { } }
-      for (const m of short()) { const a = m.row.missAsk; if (a == null || a > m.row.limit + 1e-9 || a < m.floor - 1e-9) continue;
+      // MC 2026-12-16 audit item 4: the second tries go one account after another, so when the contracts at the limit run short the
+      // last ones in line miss, and the line was always the same (Porsche Fund and The Chosen One had the most misses that week).
+      // The starting account now moves round by one each window.
+      const sh = short(), o = sh.length > 1 ? Math.floor((sh[0].row.close || 0) / 900000) % sh.length : 0;
+      for (const m of [...sh.slice(o), ...sh.slice(0, o)]) { const a = m.row.missAsk; if (a == null || a > m.row.limit + 1e-9 || a < m.floor - 1e-9) continue;
         try { const got = await m.again(k); m.row.tries = k; if (got) say(`LIVE second try ${m.row.coin}: ${got} more, now ${m.row.fill}/${m.row.want} at ${(m.row.px * 100).toFixed(1)}c`); } catch (e) { say('second try error: ' + e.message); } }
     }
     for (const m of missed) { try { m.save(); } catch { } }
@@ -1198,7 +1208,7 @@ export function createKalshi(state, env, keep) {
     st.balAt = 0;
   }
   // MC 2026-11-07 150 recent live orders (was 40) so the dashboard day filter can page back through them
-  let apiV = null, labRowsMem = null, tradesMem = null, labsMemo = null;
+  let apiTry = 0, apiV = null, labRowsMem = null, tradesMem = null, labsMemo = null;
   // MC 2026-11-17 a picture for each account's badge in place of the M, 1, 2. The page crops and shrinks it to a small square
   // before sending, and only a plain picture is accepted here (png, jpeg or webp as a data address, 40,000 characters at most),
   // so nothing that could carry a script is ever stored or served. Kept under its own key, apart from the settings and out of
@@ -1210,6 +1220,10 @@ export function createKalshi(state, env, keep) {
     if (typeof d !== 'string' || d.length > 40000 || !/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+=*$/.test(d)) return { ok: false, msg: 'That picture could not be used. Try another one.' };
     klogos[id] = { at: Date.now(), d }; await kv.put('klogos', klogos); viewDirty = true; return { ok: true, msg: 'Picture saved.', at: klogos[id].at }; };
   const logoOf = async id => { await load(); const x = klogos[String(id || '')]; if (!x) return null; const m = /^data:(image\/[a-z]+);base64,(.+)$/.exec(x.d); return m ? { type: m[1], b64: m[2] } : null; };
+  // MC 2026-12-16 audit item 8: the paper snapshot (/data, every 10 seconds) carried the whole live view too, 787 KB of its 1.2 MB,
+  // which /api/klive already sends every 4 seconds. It now carries only what the page needs before klive answers (on, cfg,
+  // playbook); the page grafts klive's full view in (kxGraft). slim marks it so nothing mistakes it for the full one.
+  function liveSlim() { const v = liveView(); return { slim: 1, on: v.on, hidden: v.hidden, cfg: v.cfg, playbook: v.playbook, books: [], recent: [], hist: [] }; }
   function liveView() {
     const c = ctl(), t = todayL().filter(x => x.fill > 0), done = t.filter(x => x.result), all = [...L.values()].sort((a, b) => b.at - a.at);
     return { pend: pendOf(L.values(), mainWait() ? mainPay.exp : 0, st.hist, st.bal), news: newsNext(Date.now()), newsEnd: NEWS[NEWS.length - 1][0], on: c.enabled, autoPause: c.autoPause, pauseToday: c.pauseToday, paused: c.paused, pauseTo: c.paused ? c.pauseTo : 0, pauseTxt: c.paused ? pauseText(c.pauseTo) : null, money: (kmoney?.list?.length ? kmoney.list : Array.isArray(ctlL.money) ? ctlL.money : []).filter(x => !(ctlL.moneyHide || []).includes(x.id)), moneyOut: kmoney?.list?.length ? kmoney.list.filter(x => (ctlL.moneyHide || []).includes(x.id)) : [], moneySrc: kmoney?.list?.length ? 'kalshi' : 'manual', moneyHand: Array.isArray(ctlL.money) ? ctlL.money : [], moneyAt: kmoney?.at || null, moneyErr: kmoney?.err || null, moneyPend: kmoney?.pend || 0, size: c.sizeUsd, dailyLossUsd: c.dailyLossUsd, allWinUsd: c.allWinUsd, since: c.at || null, keys: hasKeys(), keyOk: st.keyOk, bal: st.bal, balAt: st.balAt || null, shard: st.shard, crypto: st.shard[XI] ?? null, xfer: st.lastXfer, err: st.lastErr && Date.now() - st.errAt < 3600000 ? st.lastErr : null, stopped: st.stopped && (!st.stoppedTo || Date.now() < st.stoppedTo) ? st.stopped : null, stoppedDay: !!st.stoppedDay,
@@ -1833,6 +1847,9 @@ export function createKalshi(state, env, keep) {
       if (cbOk) try { await volRepair(now, PAID ? 400 : 40); } catch (e) { say('repair error: ' + e.message); } }
     await settleSome(now, false);
     try { await lsSettle(now); } catch (e) { say('last look settle error: ' + e.message); }
+    // MC 2026-12-16 audit item 7: the Kalshi API tier and limits were read only when the button was pressed (last Nov 30). Read once
+    // a day on their own now; failures leave the old reading and try again the next day.
+    if (hasKeys() && now - (apiV?.at || 0) > 86400000 && now - (apiTry || 0) > 3600000) { apiTry = now; try { const [l, v] = await Promise.all([kreq('GET', '/account/limits'), kreq('GET', '/account/api_usage_level/volume_progress')]); if (l?.ok) { const o = { at: now, ok: true, limits: l.j, err: null, vol: v?.ok ? (v.j?.volume_progress || [])[0] || null : apiV?.vol || null }; await kv.put('kapi', o); apiV = o; } } catch (e) { say('api tier read error: ' + e.message); } }
     try { await dipFill(now); } catch (e) { say('dip lab error: ' + e.message); }
     try { await xSettle(now); } catch (e) { say('early/late lab settle error: ' + e.message); }
     try { await bSettle(now); } catch (e) { say('BTC catch-up settle error: ' + e.message); }
@@ -2151,9 +2168,13 @@ export function createKalshi(state, env, keep) {
       const px = r.avgN || r.ask, n = Math.floor(K.sizeUsd / px), lp = rec.get(r.ticker)?.path?.at(-1), i = open.findIndex(o => o.tk === r.ticker), o = { late: 1, lw: r.lw || 0, hc: r.hc || 0, left: r.left, tk: r.ticker, coin: coin(r.series), side: r.side, px: +px.toFixed(4), ask: r.ask, n, cost: +(n * px + fee(px, n)).toFixed(2), at: r.at, close: r.close, strike: r.strike ?? null, title: r.title || null, yb: lp?.[1] ?? null, ya: lp?.[2] ?? null, last: lp?.[3] ?? null, path: rec.get(r.ticker)?.path || [], z: r.vol?.z ?? null, z2: r.vol?.z2 ?? null, z10: r.vol?.z10 ?? null, pl: null, fl: flOf(r) || flTk(r.ticker) || null };
       if (i >= 0) open[i] = o; else open.push(o);
     } }
-    return { at: Math.max(scanAt, ...scan.map(z => z.q || 0)) || now, open, scan: scan.map(({ pbV, ...z }) => z), scanPb: scanPbOf, size: K.sizeUsd, minAsk: K.minAsk, live: liveView(), where: 'cloud' };
+    // MC 2026-12-16 audit item 3: a ZEC at 9:32 AM showed "would take" in a half hour Mitchell has switched off. Whether this
+    // window's trade check falls in an off half hour (schedule, day or holiday), for live and for paper, so the card can say so.
+    const chkT = Math.floor(now / 900000) * 900000 + 300000, offL = !!cfgL && offAt(cfgL, chkT, etHour), offP = offAt(K, chkT, etHour);
+    return { problems: errs.slice(-50), offL, offP, at: Math.max(scanAt, ...scan.map(z => z.q || 0)) || now, open, scan: scan.map(({ pbV, ...z }) => z), scanPb: scanPbOf, size: K.sizeUsd, minAsk: K.minAsk, live: liveView(), where: 'cloud' };
   }
   async function publish(save) {
+    if (errDirty) { errDirty = false; try { await kv.put('kerrs', errs.slice(-50)); } catch { } }
     const kl = JSON.stringify(kliveBody());
     if (viewDirty || !view || Date.now() - viewAt > 120000) { view = JSON.stringify(kalshiView()); viewDirty = false; viewAt = Date.now(); }
     await keep({ klive: kl, kview: view }, false);
@@ -2862,9 +2883,12 @@ export function createKalshi(state, env, keep) {
     const dayMap = {}; for (const t of trades) { if (t.capped && !t.halted && t.ifPnl == null) continue; const k = etDay(t.close); const d = dayMap[k] = dayMap[k] || { d: k, n: 0, won: 0, net: 0, low: 0, run: 0, halted: false, skipped: 0, stopN: 0, stopNet: 0 }; if (t.ifPnl != null && t.run) { d.stopN++; d.stopNet = +(d.stopNet + t.ifPnl).toFixed(2); } if (t.capped && !t.halted) continue; if (t.halted) { d.halted = true; d.haltWhy = d.haltWhy || t.haltWhy || 'daily'; d.skipped++; continue; } if (!t.done) continue; d.n++; if (t.won) d.won++; d.run = +(d.run + t.pnl).toFixed(2); d.net = d.run; d.low = Math.min(d.low, d.run); }
     const daily = Object.values(dayMap).sort((a, b) => a.d < b.d ? -1 : 1).slice(-21).map(({ run, ...d }) => ({ ...d, ifNet: d.stopN ? +(d.net + d.stopNet).toFixed(2) : null }));
     const roll = []; for (let i = 0; i < done.length; i++) { if (i % 5 && i !== done.length - 1) continue; const w = done.slice(Math.max(0, i - 99), i + 1); roll.push([done[i].close, +(w.filter(t => t.won).length / w.length).toFixed(4)]); }
-    const breakEven = done.length ? +(done.reduce((a, t) => a + t.cost / t.n, 0) / done.length).toFixed(4) : 0.93;
+    // MC 2026-12-16 audit item 2: a paper row the book had no room for has n 0, and cost / 0 made the break-even NaN, which the
+    // Live account page showed as "Win rate NaN%+". Only rows with contracts count here and in the last-300 rate.
+    const doneN = done.filter(t => t.n > 0);
+    const breakEven = doneN.length ? +(doneN.reduce((a, t) => a + t.cost / t.n, 0) / doneN.length).toFixed(4) : 0.93;
     const h2 = done.length >> 1, halves = { a: { n: h2, net: sum(done.slice(0, h2)) }, b: { n: done.length - h2, net: sum(done.slice(h2)) } };
-    const last300 = done.slice(-300), wr300 = last300.length ? last300.filter(t => t.won).length / last300.length : 0;
+    const last300 = doneN.slice(-300), wr300 = last300.length ? last300.filter(t => t.won).length / last300.length : 0;
     const worstDay = daily.length ? Math.min(...daily.map(d => d.low)) : 0, stopsWeek = daily.slice(-7).filter(d => d.halted).length;
     const firstT = done[0]?.close || Date.now(), daysOn = (Date.now() - firstT) / 86400000, keys = hasKeys();
     const checks = [
@@ -2881,7 +2905,7 @@ export function createKalshi(state, env, keep) {
     const all = doneAll.slice(-4000).map(t => [t.close, t.coin, t.side, t.px, t.n, t.pnl, t.won ? 1 : 0, t.run ? 1 : 0, t.hand ? 1 : 0, t.hand ? 'hand' : t.mp ? 'mp' : t.bc ? 'bc' : t.late ? 'late' : 'chk']);   // MC 2026-12-16 column 9: how it was bought, for the trade sheet   // MC 2026-12-15 hand flag (column 8, as live's rows have) so paper Analytics can leave hand buys out
     tradesMem = trades;
     return {
-      byHour, byHalf, bySide, byPx, bySame, sameMin, daily, roll, breakEven, halves, checks, all, live: { at: scanAt, scan, live: liveView() }, keys, wr300: +(wr300 * 100).toFixed(1), worstDay, dd: +(peak - bal).toFixed(2),
+      byHour, byHalf, bySide, byPx, bySame, sameMin, daily, roll, breakEven, halves, checks, all, live: { at: scanAt, scan, live: liveSlim() }, keys, wr300: +(wr300 * 100).toFixed(1), worstDay, dd: +(peak - bal).toFixed(2),
       bounds: BOUNDS, coinsAll: COINS, cfg: K, balance: +bal.toFixed(2), net: +(bal - K.startUsd).toFixed(2), inPlay: +open.toFixed(2), maxDd: +maxDd.toFixed(2),
       popen: trades.filter(t => !t.capped && !t.done && t.close > Date.now()).map(t => ({ tk: t.mk, coin: t.coin, side: t.side, px: t.px, n: t.n, cost: t.cost, hand: t.hand || 0 })),
       // MC 2026-11-25 Mitchell asked for the Paper header to tell the playbook's trade-check buys from its later buys and from

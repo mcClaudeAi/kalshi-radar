@@ -226,7 +226,7 @@ body{padding:0}
 .lockchip.on .lk{background:var(--good);box-shadow:0 0 0 3px color-mix(in srgb,var(--good) 25%,transparent)}
 main.wrap{max-width:1320px;padding:20px 22px 40px}
 .bnav{display:none}
-@media (max-width:1099px){
+@media (max-width:899px){
  .app{grid-template-columns:minmax(0,1fr)}.side{display:none}
  .top .mb{display:flex}.top h1{display:none}
  .top .in{padding:0 14px;gap:8px;min-height:54px}
@@ -243,7 +243,7 @@ main.wrap{max-width:1320px;padding:20px 22px 40px}
  .top .btn{padding:0 10px}
 }
 @media (max-width:480px){.top #ago{display:none}.top .mb{font-size:14px}}
-@media (min-width:1100px){.kstrip{display:none}.hide-d{display:none!important}}
+@media (min-width:900px){.kstrip{display:none}.hide-d{display:none!important}}
 .kstrip{gap:6px;overflow-x:auto;scrollbar-width:none}.kstrip::-webkit-scrollbar{display:none}
 /* row actions */
 .ract{display:flex;gap:6px;justify-content:flex-end}
@@ -296,7 +296,7 @@ main.wrap{max-width:1320px;padding:20px 22px 40px}
 .hold.go .fill{transition:transform .9s linear;transform:scaleX(1)}
 /* toasts */
 .toasts{position:fixed;right:18px;bottom:18px;z-index:90;display:grid;gap:8px;width:min(380px,calc(100% - 32px))}
-@media (max-width:1099px){.toasts{right:16px;bottom:calc(76px + env(safe-area-inset-bottom))}}
+@media (max-width:899px){.toasts{right:16px;bottom:calc(76px + env(safe-area-inset-bottom))}}
 .toasts{pointer-events:none}.tst{pointer-events:auto;cursor:pointer;touch-action:pan-y;user-select:none;-webkit-user-select:none;position:relative;padding-right:34px!important}.tst .tx{position:absolute;top:4px;right:4px;width:28px;height:28px;border:0;background:transparent;color:var(--faint);font-size:18px;line-height:1;cursor:pointer;border-radius:8px}.tst .tx:hover{color:var(--ink);background:color-mix(in srgb,var(--ink) 8%,transparent)}
 .tst{display:flex;gap:10px;align-items:flex-start;background:var(--s1);border:1px solid var(--line2);border-radius:12px;padding:11px 12px;box-shadow:var(--sh2);font-size:13px;animation:pop .16s ease-out}
 .tst .ic{width:18px;height:18px;flex:none;margin-top:1px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:800}
@@ -694,7 +694,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
 .kp b{font-weight:700}
 .dot{background:var(--good)}
 /* dock */
-@media (max-width:1099px){
+@media (max-width:899px){
  .bnav{background:color-mix(in srgb,var(--s1) 78%,transparent);backdrop-filter:blur(22px) saturate(150%);-webkit-backdrop-filter:blur(22px) saturate(150%);border-top:1px solid var(--line);padding:8px 10px calc(8px + env(safe-area-inset-bottom));grid-template-columns:repeat(5,1fr);gap:4px}
  .bnav button{border-radius:12px;font-weight:600;font-size:10.5px;padding:7px 0;gap:4px;transition:background .15s}
  .bnav button[aria-current="page"]{background:color-mix(in srgb,var(--kx) 14%,transparent);color:var(--ink)}
@@ -884,6 +884,22 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
 .eqs{font-size:10.5px;font-weight:700;letter-spacing:.06em;padding:1px 6px;border-radius:6px;vertical-align:2px;background:color-mix(in srgb,var(--kx) 18%,transparent);color:var(--kx)}.eqhow{font-size:10.5px;font-weight:650;padding:1px 6px;border-radius:6px;margin-left:5px;vertical-align:2px;color:var(--c);border:1px solid color-mix(in srgb,var(--c) 45%,transparent);white-space:nowrap}.eqhw{margin-top:6px!important;font-size:12.5px!important;line-height:1.7}.eqs.no{background:color-mix(in srgb,#9D4EDD 22%,transparent);color:#C792EA}.eqm{margin-top:8px}
 .eqsh .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0}.eqsh .grid>div{border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-width:0}.eqsh .grid span{display:block;font-size:11px;color:var(--mute)}.eqsh .grid b{font-size:15px;font-variant-numeric:tabular-nums}.eqsh .grid em{font-style:normal}.eqsh .grid small{display:block;font-size:11px;color:var(--mute)}.eqh3{font-size:13px;margin:14px 0 6px}
 .eqp{border:1px solid var(--line);border-radius:12px;padding:10px}.eqp svg{width:100%;height:120px;display:block}.eqpl{display:flex;gap:14px;font-size:11.5px;color:var(--mute);margin-bottom:4px}.eqpl i{display:inline-block;width:10px;height:3px;border-radius:2px;margin-right:5px;vertical-align:2px}.eqpx{display:flex;justify-content:space-between;font-size:10.5px;color:var(--mute)}.eqpt{display:flex;gap:6px;overflow-x:auto;margin-top:8px;padding-bottom:2px}.eqpt span{flex:none;border:1px solid var(--line);border-radius:8px;padding:4px 7px;text-align:center}.eqpt b{display:block;font-size:12.5px;font-variant-numeric:tabular-nums}.eqpt small{font-size:10px;color:var(--mute);white-space:nowrap}
+/* MC 2026-12-16 audit items 11-18 (phone and desktop): the sidebar now shows from 900px wide, not 1100 (an iPad in landscape and a
+   half-screen browser got the phone layout); a floor of 11px for text on phones (about 100 labels on Home and Analytics were
+   under 10.5px); 36px taps for the settings chips and steppers; the locked bar on settings is one slim line on a phone; the top
+   strip folds away while scrolling down a phone (kxTopFold) and comes back on the way up; wide tables stop at a reading width. */
+@media (max-width:899px){
+ #main :is(.rl-tag,.kx-rd>i,.kx-hc>span,.kx-side,.kx-rd>b,.an-cd>i,.an-cd>b,.kx-ex>b,.kx-br>small,.kr-st,.an-cw,.c>small,.kx-ml,.kx-sbc>span,.kx-q,.kx-ssub>b,.kx-pill,.kx-chip>small,.kx-sbh>span,.kx-sndl>span,.kx-ef-k,.kx-ef-c>small,.kx-ef-s>small,.lh-acc>span,.kx-holl>small,.kx-wl,.eqc>small,.kx-cd>small,.kx-atchk>small,.kx-dfd,.ka-cols>span,.eqa small,.eqb small,.kx-hh .kx-hp small){font-size:11px}
+ .kx-hp,.kx-sch button,.kx-step button,.kx-setw .seg button,.kx-setw .kx-chip{min-height:36px;min-width:36px}
+ .kx-savebar.locked{padding:8px 12px;gap:8px}.kx-savebar.locked>div>span{display:none}.kx-savebar.locked b{font-size:13px}
+ .top .kstrip{transition:max-height .22s ease,opacity .18s ease,padding .22s ease;max-height:240px;overflow:hidden}
+ .top.fold .kstrip{max-height:0;opacity:0;padding-top:0;padding-bottom:0}
+}
+@media (min-width:1400px){#main table.tbl,#main table.kx-t,#main .kx-smt{max-width:1240px}}
+.kx-lall{display:block;width:100%;font-size:12px;color:var(--mute);margin-top:2px}   /* MC 2026-12-16 audit item 19: Labs' total across the accounts set, under each card's per-account net */
+.lh-acc.stl b{opacity:.5}.lh-stl{font-size:11px;color:var(--warn);font-style:normal}
+.kx-gap summary{cursor:pointer;list-style:none;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}.kx-gap summary::-webkit-details-marker{display:none}.kx-gap .tot td{border-top:1px solid var(--line)}
+.kx-prob summary{cursor:pointer;list-style:none;display:flex;gap:10px;align-items:baseline}.kx-prob summary::-webkit-details-marker{display:none}.kx-probl{margin-top:10px;max-height:320px;overflow:auto;display:flex;flex-direction:column;gap:4px;font-size:12.5px}.kx-probl>div{display:grid;grid-template-columns:110px 1fr;gap:10px;padding:5px 0;border-top:1px solid var(--line)}.kx-probl>div>span:first-child{color:var(--mute);white-space:nowrap}
 .an-card{margin-top:14px}.an-row{margin-top:0}.an-eqd{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}.an-eqh{display:flex;gap:12px;align-items:center;flex-wrap:wrap;font-size:13px}.an-eqh .r{margin-left:auto;display:flex;gap:6px}.an-eqt td small{display:block;color:var(--faint);font-size:10.5px}.an-eqt td:nth-child(5),.an-eqt th:nth-child(5),.an-eqt td:nth-child(2),.an-eqt th:nth-child(2){text-align:left}.an-eqt td:nth-child(5){color:var(--mute);font-size:12px}.an-eqc{position:relative;height:300px;touch-action:pan-y}.an-ax{fill:var(--faint);font:500 10.5px 'JetBrains Mono',monospace}
 .an-tip{top:10px}
 .an-cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}.an-cw{font-size:10.5px;color:var(--faint);text-align:center;font-weight:600;padding-bottom:2px}
@@ -1812,7 +1828,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}.kx-bkr td,.kx-bkr td *
 .kx-hero2 .kx-hd{text-shadow:0 1px 12px color-mix(in srgb,var(--bg) 85%,transparent)}
 /* MC 2026-11-16 on an iPad (701 to 1099px) the header tiles were still the sideways strip, each as wide as its text, and Cash sat
    on top of "Live today" in the narrow one. Two across there too, as on the phone. */
-@media(max-width:1099px){
+@media(max-width:899px){
  .kstrip{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));overflow:visible}
  .kstrip .kp{min-width:0;flex:initial}.kstrip .kp b,.kstrip .kp span{white-space:normal;overflow-wrap:anywhere}
 }
@@ -2157,7 +2173,6 @@ const kolLine=(t,w)=>t==='kol'&&KN(w)?`<div class="tk">★ ${esc(KN(w))}</div>`:
 const wh=w=>w?`<a href="#" class="wh" data-whist="${esc(w)}" title="All trades for this wallet">${KN(w)?'★ '+esc(KN(w)):sh(w)}</a>`:'';
 const links=(m,w)=>`<a href="https://dexscreener.com/solana/${esc(m)}" target="_blank" rel="noopener">Chart</a> · <a href="https://pump.fun/coin/${esc(m)}" target="_blank" rel="noopener">pump.fun</a>`;
 const wlink=w=>`<a href="https://gmgn.ai/sol/address/${esc(w)}" target="_blank" rel="noopener">GMGN</a> · <a href="https://solscan.io/account/${esc(w)}" target="_blank" rel="noopener">Solscan</a>`;
-function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(e._t);e._t=setTimeout(()=>e.style.display='none',2200)}
 
 // ---------- charts (plain SVG, crosshair + tooltip) ----------
 function lineChart(el,series,{h=240,fmtY=usd,fmtX=dt}={}){
@@ -2218,14 +2233,17 @@ function barChart(el,rows,{h=200,fmt=usd,lines=[]}={}){ // rows: [{label, v, col
 function kxArch(K){if(!K?.labs)return K;const lv=K.live?.live,keep=new Set([K.playbook?.id,lv?.playbook?.id,...(lv?.books||[]).map(b=>b.playbook?.id)]);K.labsAll=K.labs;K.labs=K.labs.filter(l=>!l.arch||keep.has(l.id));return K}
 async function load(auto){
   // MC 2026-11-11 looking at a friend's dashboard: the same snapshot shape, fetched through this worker from theirs
-  const fv=ST.fv;try{const r=await fetch(fv?'/api/friends/view?id='+encodeURIComponent(fv.id):'/data',{cache:fv?'no-store':'no-cache',credentials:'same-origin'});if(r.status===401){kxAuthLost();return}
+  const fv=ST.fv;try{const r=await fetch(fv?'/api/friends/view?id='+encodeURIComponent(fv.id):ST.mem?'/data?k=1':'/data',{cache:fv?'no-store':'no-cache',credentials:'same-origin'});if(r.status===401){kxAuthLost();return}
     if(fv&&!r.ok){const e=await r.json().catch(()=>({}));if(ST.fv!==fv)return;toast(e.msg||'Could not open that dashboard.');frBack();return}
     { const dh=r.headers.get('date'),sk=dh?Date.parse(dh)+500-Date.now():0;ST.skew=isFinite(sk)&&Math.abs(sk)>1500&&Math.abs(sk)<3600000?sk:0 }   // the server's clock, for the window bar, when this device is off by more than 1.5s
     const raw=await r.text(),j=JSON.parse(raw);if(ST.fv!==fv)return;if(!j.lite&&!j.kx){ST.err++;beat();return}if(!FR.list)frSync();
     // MC 2026-11-14 the banner kept the live-sharing state from when the dashboard was opened; it now follows what the friend's
     // dashboard actually sends on every refresh
     const lvS=!!(j.kx?.live?.live&&!j.kx.live.live.hidden);if(fv&&j.kx&&lvS!==!!fv.live){fv.live=lvS;try{sessionStorage.setItem('fr-fv',JSON.stringify(fv))}catch{}}
-    const D={...(j.heavy||{}),...(j.lite||{})};if(j.kx)D.kalshi=kxArch(j.kx);if(D.edition==='kalshi')D.at=Date.now();   // the edition stamps the reply time, and a 304 hands back the earlier stamp
+    // MC 2026-12-16 audit item 8: after the first answer the snapshot comes without the memecoin archive (k1), kept here from the
+    // first one; and the live view in it is a stub that klive's full one replaces (kxGraft)
+    if(!fv&&(j.heavy||j.lite))ST.mem={heavy:j.heavy,lite:j.lite};const H=j.k1?ST.mem?.heavy:j.heavy,Li=j.k1?ST.mem?.lite:j.lite;
+    const D={...(H||{}),...(Li||{})};if(j.kx)D.kalshi=kxArch(j.kx);kxGraft(D);if(D.edition==='kalshi')D.at=Date.now();   // the edition stamps the reply time, and a 304 hands back the earlier stamp
     ST.D=D;ST.last=D.at;ST.err=0;carWatch(D);try{kxSndCheck()}catch{}sndPump();if(ST.pane?.kind==='coin'&&$('#drawer').classList.contains('on')){paintChrome();coinPane(ST.pane.id,ST.pane.tid)}else if(!kxSetHold())renderNew(raw,auto===1);else paintChrome();carPump();}
   catch(e){ST.err++;}
   beat();
@@ -2242,9 +2260,12 @@ function renderNew(raw,auto){const i=raw.indexOf('"kx":'),k=i<0?raw:raw.slice(i)
   if(auto&&kt&&k===RD.raw&&RD.tab===ST.tab&&now-RD.at<60000&&$('#main')?.firstChild){paintChrome();return}
   const run=()=>{if(rdBusy()&&Date.now()-RD.due<15000){RD.pend=setTimeout(run,250);return}RD.pend=null;RD.raw=k;RD.tab=ST.tab;RD.at=Date.now();render()};
   if(RD.pend){clearTimeout(RD.pend)}else RD.due=now;run()}
-function beat(){const d=$('#dot'),a=$('#ago');if(!ST.last){a.textContent=ST.err?'no data yet':'connecting';d.className='dot stale';return}
-  const s=(Date.now()-ST.last)/1000;a.textContent='updated '+(s<60?Math.round(s)+'s':Math.round(s/60)+'m')+' ago';d.className='dot'+(s>300?' dead':s>45?' stale':'');
-  if(s>300)a.textContent='bot offline · last update '+Math.round(s/60)+'m ago';const a2=$('#ago2');if(a2)a2.textContent=a.textContent}
+// MC 2026-12-16 audit item 1: the dot and "bot offline · last update 55809m ago" were the old memecoin bot's heartbeat (D.at, its
+// last snapshot, Nov 7), so the dot beside the name had been red for weeks. It now follows the Kalshi tracker: the time of its
+// last scan (KX.live.at, every 10 to 60 seconds), stale after 3 minutes, down after 10.
+function beat(){const d=$('#dot'),a=$('#ago');const t=Math.max(KX.live?.at||0,ST.D?.kalshi?.live?.at||0);if(!t){a.textContent=ST.err?'no data yet':'connecting';d.className='dot stale';return}
+  const s=(Date.now()-t)/1000;a.textContent='tracker checked '+(s<60?Math.round(s)+'s':Math.round(s/60)+'m')+' ago';d.className='dot'+(s>600?' dead':s>180?' stale':'');
+  if(s>600)a.textContent='tracker quiet · last check '+Math.round(s/60)+'m ago';const a2=$('#ago2');if(a2)a2.textContent=a.textContent}
 
 // ---------- views ----------
 function tabsHtml(){paintChrome()}
@@ -2334,8 +2355,9 @@ function krlList(){const L=KRL.list||[],q=KRL.q.trim().toLowerCase(),mine=typeof
   const days=[];for(const r of L){const its=r.items.filter(i=>(KRL.f==='all'||i.k===KRL.f)&&(!q||i.t.toLowerCase().includes(q)||r.title.toLowerCase().includes(q)||r.v.includes(q)));if(!its.length)continue;let d=days[days.length-1];if(!d||d.date!==r.date){d={date:r.date,rs:[]};days.push(d)}d.rs.push({r,its})}
   if(!days.length)return {rail:'',html:`<div class="card"><div class="empty">${L.length?'Nothing matches that.':KRL.err?'Could not load the release notes. Check your connection and open this page again.':'Loading the release notes…'}</div></div>`};
   const cn=its=>['new','improved','fixed'].map(k=>{const n=its.filter(i=>i.k===k).length;return n?`<span>${n} ${k}</span>`:''}).join('');
+  KRL.seen={};   // MC 2026-12-16 audit item 6: two releases were both numbered 1.0.88 (Nov 13), so the page had the same id twice
   const html=days.map((d,di)=>`<div class="rl-day" id="rl-d${di}"><b>${esc(d.date)}</b><small>${d.rs.length} release${d.rs.length===1?'':'s'}</small></div>`+d.rs.map(({r,its})=>{const latest=r===L[0],open=KRL.all||!!q||(KRL.open[r.v]??latest),st=mine?(r.v===mine?'<span class="rl-pill in">Installed</span>':cmp(r.v,mine)>0?'<span class="rl-pill out">Not installed yet</span>':''):'';
-    return `<div class="rl-r${latest?' latest':''}${open?' open':''}" id="rl-${r.v.replace(/\./g,'-')}"><button class="rl-h" onclick="krlTog('${r.v}')" aria-expanded="${open}"><div><div class="rl-v">${latest?'<span class="rl-pill">Latest</span>':''}${st}<span>v${esc(r.v)}</span></div><h4>${hl(r.title)}</h4>${r.sum?`<p>${esc(r.sum)}</p>`:''}</div><div class="rl-cn">${cn(its)}</div><svg class="rl-ch" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
+    return `<div class="rl-r${latest?' latest':''}${open?' open':''}" id="rl-${r.v.replace(/\./g,'-')}${(KRL.seen[r.v]=(KRL.seen[r.v]||0)+1)>1?'-'+KRL.seen[r.v]:''}"><button class="rl-h" onclick="krlTog('${r.v}')" aria-expanded="${open}"><div><div class="rl-v">${latest?'<span class="rl-pill">Latest</span>':''}${st}<span>v${esc(r.v)}</span></div><h4>${hl(r.title)}</h4>${r.sum?`<p>${esc(r.sum)}</p>`:''}</div><div class="rl-cn">${cn(its)}</div><svg class="rl-ch" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
      <div class="rl-items">${its.map(i=>`<div class="rl-i"><span class="rl-tag ${i.k}">${i.k}</span><p>${hl(i.t)}</p></div>`).join('')}</div></div>`}).join('')).join('');
   return {rail:days.map((d,di)=>`<a href="#" onclick="document.getElementById('rl-d${di}').scrollIntoView({behavior:'smooth'});return false">${esc(d.date)}<small>${d.rs.length} release${d.rs.length===1?'':'s'}</small></a>`).join(''),html}}
 function krlPaint(){const x=krlList(),a=$('#rl-list'),b=$('#rl-rail');if(a)a.innerHTML=x.html;if(b)b.innerHTML=x.rail;document.querySelectorAll('.rl-f').forEach(e=>e.classList.toggle('on',e.dataset.f===KRL.f));const o=$('#rl-all');if(o)o.textContent=KRL.all?'Close all':'Open all'}
@@ -3117,7 +3139,7 @@ function palRender(){const q=$('#palq').value.trim().toLowerCase();const all=pal
   let g='';$('#palres').innerHTML=it.length?it.map((x,i)=>{const h=x.g!==g?`<div class="grp">${esc(g=x.g)}</div>`:'';return h+`<div class="it" data-pi="${i}" aria-selected="${i===ST.palSel}">${ico(x.ico)}<span>${esc(x.t)}</span>${x.s?`<span class="s">${esc(x.s)}</span>`:''}</div>`}).join(''):'<div class="empty" style="padding:14px">Nothing matches.</div>';
   $('#palres [aria-selected="true"]')?.scrollIntoView({block:'nearest'})}
 function palRun(i){const x=ST.palList?.[i];if(!x)return;closePal();x.run()}
-function go(k){if(k.startsWith('fd:')){if(ST.fv&&ST.fv.id===k.slice(3)){$('#drawer').classList.remove('on');window.scrollTo(0,0);frBack()}else frOpen(k.slice(3));return}if(ST.fv&&fvHide(k)){ST.fv=null;try{sessionStorage.removeItem('fr-fv')}catch{}ST.tab=k;ST.D=null;ST.last=0;KX.live=null;$('#drawer').classList.remove('on');window.scrollTo(0,0);load();return}ST.tab=k;try{localStorage.setItem('cr-tab',k)}catch{}$('#drawer').classList.remove('on');ST.pane=null;window.scrollTo(0,0);render()}
+function go(k){if(k.startsWith('fd:')){if(ST.fv&&ST.fv.id===k.slice(3)){$('#drawer').classList.remove('on');window.scrollTo(0,0);frBack()}else frOpen(k.slice(3));return}if(ST.fv&&fvHide(k)){ST.fv=null;try{sessionStorage.removeItem('fr-fv')}catch{}ST.tab=k;ST.D=null;ST.last=0;KX.live=null;$('#drawer').classList.remove('on');window.scrollTo(0,0);load();return}ST.tab=k;if(k==='ktrades'&&!KX.trdPin)KXSEG.trd=KXSEG.home==='live'?'live':'paper';KX.trdPin=0;try{localStorage.setItem('cr-tab',k)}catch{}$('#drawer').classList.remove('on');ST.pane=null;window.scrollTo(0,0);render()}   // MC 2026-12-16 audit item 16: Trades opens on the mode Home is in (it stayed on Paper in Live mode); an account's Trades link keeps live
 
 // ===================== MC 2026-11-08 Kalshi-only layout =====================
 // The memecoin bot is retired: its views stay reachable under Archive in the sidebar, everything up front is Kalshi.
@@ -4194,7 +4216,7 @@ function kxSpark(pts,w=90,h=22,colr='var(--kx)'){if(!pts||pts.length<4)return ''
 async function kxPoll(){if(!KX.on)return;const fv=ST.fv,full=!!fv||!KX.live||KX.live.fallback||!KX.fullAt||Date.now()-KX.fullAt>30000,fr=(ST.tab==='kalshi'||document.querySelector('#mbox .kx-coinv'))&&!document.hidden,qs=[fr?'fresh=1':'',full?'':'lite=1'].filter(Boolean).join('&'),j=await getJ(fv?'/api/friends/live?id='+encodeURIComponent(fv.id):'/api/klive'+(qs?'?'+qs:''));if(ST.fv!==fv)return;
   if(j&&j.at&&j.lite&&KX.live?.live&&j.live){const P=KX.live.live;j.live.recent=P.recent;j.live.hist=P.hist;const pb={};for(const b of P.books||[])pb[b.id]=b;for(const b of j.live.books||[]){const o=pb[b.id];if(o){b.recent=o.recent;b.hist=o.hist}}}
   if(j&&j.at&&!j.lite)KX.fullAt=Date.now();
-  if(j&&j.at){KX.live=j;KX.liveAt=Date.now()}else{const K=ST.D?.kalshi;if(K){KX.live={at:K.live?.at||0,scan:K.live?.scan||[],open:(K.pending||[]).map(t=>({tk:t.tk,coin:t.coin,side:t.side,px:t.px,ask:t.ask,n:t.n,cost:t.cost,at:t.t,close:t.close,strike:t.strike,title:t.title,yb:null,ya:null,last:null,path:t.path||[]})),fallback:true}}}
+  if(j&&j.at){KX.live=j;KX.liveAt=Date.now();if(j.live&&ST.D?.kalshi?.live&&(ST.D.kalshi.live.live?.slim||!ST.fv))ST.D.kalshi.live.live=j.live}else{const K=ST.D?.kalshi;if(K){KX.live={at:K.live?.at||0,scan:K.live?.scan||[],open:(K.pending||[]).map(t=>({tk:t.tk,coin:t.coin,side:t.side,px:t.px,ask:t.ask,n:t.n,cost:t.cost,at:t.t,close:t.close,strike:t.strike,title:t.title,yb:null,ya:null,last:null,path:t.path||[]})),fallback:true}}}
   // $1,468.47. Both read the same figures; the header is also redrawn by the 10-second page read, the numbers below only from
   // here, after the board. So an error drawing the board left them frozen until the tab was changed. Each step now runs on
   // its own, and the header redraw (paintChrome) repaints those numbers too, so the two can't disagree.
@@ -4546,7 +4568,7 @@ function kxScan0(){const el=$('#kxscan');if(!el)return;const L=KX.live,K=ST.D?.k
     const own=s.taken==='rule'?kxOpen().find(o=>o.tk===s.tk):null;
     const buy=q&&kxPbBuy(s);t.classList.toggle('own',!!own);t.classList.toggle('q',!own&&buy&&!past);t.classList.toggle('qy',!own&&q&&!buy&&!past);const lb=!own&&q&&past&&kxLateBuy(s);t.classList.toggle('qg',lb);t.classList.toggle('tkn',s.taken==='rule');t.classList.toggle('past',!own&&past&&!(kxHandOn()?(kxLv()?.recent||[]).some(r=>r.tk===s.tk&&r.fill>0&&!r.result):!!kxPp(s.tk)));
     if(own){const nowP=own.side==='yes'?s.ya:(s.yb==null?null:+(1-s.yb).toFixed(4)),up=nowP!=null&&nowP>=.5;lead.innerHTML=`<span class="kx-side ${own.side}">${own.side.toUpperCase()}</span><span style="color:var(--mute)">bought ${kxC(own.px)}</span><b class="${nowP==null?'':up?'pos':'neg'}">now ${nowP==null?'–':Math.round(nowP*100)+'¢'}</b><i class="kx-q on">ours</i>`;continue}
-    lead.innerHTML=s.leader?`<span class="kx-side ${s.leader}">${s.leader.toUpperCase()}</span><b>${Math.round(s.lask*100)}¢</b>${past?(lb?`<i class="kx-q gn" title="The trade check passed this coin by, but ${esc(kxPbNm())} would buy it at this price right now. A buy by hand; the tracker does not take it.">buy now</i>`:s.taken==='rule'?'<i class="kx-q on">taken</i>':s.taken==='skip'?'<i class="kx-q">under '+kxCt(minAsk)+'¢ at the mark</i>':'<i class="kx-q">mark passed</i>'):q?(buy?`<i class="kx-q on" title="The price qualifies and ${esc(kxPbNm())} would buy it right now">would buy</i>`:`<i class="kx-q yl" title="${esc(kxPbWhy(s))}">would take</i>`):'<i class="kx-q">under '+kxCt(minAsk)+'¢</i>'}`:'<span class="kx-q">no quote</span>'}kxHidePBtn(el);kxH2Lean(sc)}
+    lead.innerHTML=s.leader?`<span class="kx-side ${s.leader}">${s.leader.toUpperCase()}</span><b>${Math.round(s.lask*100)}¢</b>${past?(lb?`<i class="kx-q gn" title="The trade check passed this coin by, but ${esc(kxPbNm())} would buy it at this price right now. A buy by hand; the tracker does not take it.">buy now</i>`:s.taken==='rule'?'<i class="kx-q on">taken</i>':s.taken==='skip'?'<i class="kx-q">under '+kxCt(minAsk)+'¢ at the mark</i>':'<i class="kx-q">mark passed</i>'):q&&(KXSEG.home==='live'?KX.live?.offL:KX.live?.offP)?`<i class="kx-q" title="This window's trade check falls in a half hour switched off in the ${KXSEG.home==='live'?'live':'paper'} schedule, so the tracker will not buy it">half hour off</i>`:q?(buy?`<i class="kx-q on" title="The price qualifies and ${esc(kxPbNm())} would buy it right now">would buy</i>`:`<i class="kx-q yl" title="${esc(kxPbWhy(s))}">would take</i>`):'<i class="kx-q">under '+kxCt(minAsk)+'¢</i>'}`:'<span class="kx-q">no quote</span>'}kxHidePBtn(el);kxH2Lean(sc)}
 // MC 2026-11-18 two kinds of "would take" on the scanner. Yellow: the leader qualifies on price alone. Blue ("would buy"): it
 // also passes the playbook that is running, read by the tracker each minute before the trade check (pb on the scan row).
 // A reading taken for the other side, after the leader flipped, does not count.
@@ -5177,7 +5199,29 @@ function kxWhy(t,c){const S=t.side.toUpperCase(),O=t.side==='yes'?'NO':'YES',oth
   return kxWhyOut(L,'P:'+(t.tk||t.t))}
 // MC 2026-11-03 live trading panel. The tracker places the orders (MC 2026-11-07: from the cloud, kalshi-cloud.js); this only shows what it reports
 // and sends the switch through the bot (kalshiLive command, device unlock + confirm). Turning on and selling all are hold-to-confirm.
-function kxLv(){return KX.live?.live||ST.D?.kalshi?.live?.live||null}
+function kxLv(){return KX.live?.live||(ST.D?.kalshi?.live?.live?.slim?null:ST.D?.kalshi?.live?.live)||null}
+// MC 2026-12-16 audit item 9: the tracker's last problems (failed reads, refused orders, Kalshi asking it to slow down), newest
+// first, so a quiet failure like the stuck sub-account cash on Dec 15 shows somewhere. Folded when the last day had none.
+function kxProblems(){const P=(KX.live?.problems||[]).slice().reverse();const day=P.filter(p=>Date.now()-p[0]<86400000);const tm=t=>new Date(t).toLocaleString('en-US',{timeZone:'America/New_York',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+  return `<details class="card kx-prob" style="margin-top:14px"${day.length?' open':''}><summary><b>Problems</b> <span class="muted">${day.length?`${day.length} in the last 24 hours`:P.length?'none in the last 24 hours':'none kept'}</span></summary>${P.length?`<div class="kx-probl">${P.map(p=>`<div><span>${tm(p[0])}</span><span>${esc(p[1])}</span></div>`).join('')}</div>`:'<p class="note">The tracker keeps its last 50 problems here: failed reads, refused orders, Kalshi asking it to slow down.</p>'}</details>`}
+// MC 2026-12-16 audit item 23: live against paper, the last 7 days. Each market is matched by its close and coin: taken by both
+// (the gap is fills and prices), live only (a setting live had that paper's replay does not, or a buy the paper book had no room
+// for) and paper only (live sat out or missed the fill). Hand buys are left out of both sides. Paper is replayed on today's
+// settings, so a day before a settings change can show live trades the replay would not take.
+function kxGapWeek(){const since=Date.now()-7*86400000,P=new Map(),L=new Map(),put=(M,k,r)=>{const o=M.get(k)||{t:r.t,pnl:0};o.pnl+=r.pnl;M.set(k,o)};
+  for(const r of kxRowsOf('paper'))if(r.t>since&&r.n>0&&!r.hand)put(P,r.t+'|'+r.coin,r);
+  for(const a of kxAnAccts())for(const h of a.hist||[]){if(!(h[0]>since)||h[8])continue;put(L,h[0]+'|'+h[1],{t:h[0],pnl:+h[5]||0})}
+  const D={},day=t=>kxDay(t),row=d=>D[d]=D[d]||{p:0,l:0,both:0,lo:0,lon:0,po:0,pon:0};
+  for(const [k,p] of P){const r=row(day(p.t)),l=L.get(k);r.p+=p.pnl;if(l){r.both+=l.pnl-p.pnl}else{r.po-=p.pnl;r.pon++}}
+  for(const [k,l] of L){const r=row(day(l.t));r.l+=l.pnl;if(!P.has(k)){r.lo+=l.pnl;r.lon++}}
+  const ds=Object.keys(D).sort().reverse();if(!ds.length)return '';const T={p:0,l:0,both:0,lo:0,po:0,lon:0,pon:0};for(const d of ds)for(const k in T)T[k]+=D[d][k];
+  const c=v=>`<td class="n ${cls(v)}">${usd(v)}</td>`,nm=d=>new Date(d+'T12:00:00').toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});
+  return `<details class="card kx-gap" style="margin-top:14px"><summary><b>Live against paper, last 7 days</b> <span class="muted">live ${usd(T.l)} · paper ${usd(T.p)} · gap <b class="${cls(T.l-T.p)}">${usd(T.l-T.p)}</b></span></summary>
+   <p class="note">Where the gap came from. <b>Both took</b>: the same market on both, so the difference is fills and prices. <b>Live only</b>: markets paper's replay does not take (often a setting changed since). <b>Paper only</b>: markets live sat out or missed, shown as what live gave up. Hand buys are left out.</p>
+   <div class="tblwrap"><table class="tbl"><thead><tr><th>Day</th><th class="n">Live</th><th class="n">Paper</th><th class="n">Both took</th><th class="n">Live only</th><th class="n">Paper only</th></tr></thead><tbody>
+   ${ds.map(d=>{const r=D[d];return `<tr><td>${nm(d)}</td>${c(r.l)}${c(r.p)}${c(r.both)}<td class="n ${cls(r.lo)}">${usd(r.lo)}${r.lon?` <small>(${r.lon})</small>`:''}</td><td class="n ${cls(r.po)}">${usd(r.po)}${r.pon?` <small>(${r.pon})</small>`:''}</td></tr>`}).join('')}
+   <tr class="tot"><td><b>7 days</b></td>${c(T.l)}${c(T.p)}${c(T.both)}${c(T.lo)}${c(T.po)}</tr></tbody></table></div></details>`}
+function kxGraft(D){const L=KX.live?.live;if(L&&!KX.live.fallback&&D?.kalshi?.live?.live?.slim){D.kalshi.live.live=L}}
 function kxLiveDyn(lv){if(!lv)return `<div class="empty">No live status from the tracker yet. It reports every few seconds once it has restarted with the live module.</div>`;
   const t=lv.today||{},bal=lv.bal,tm2=x=>x?new Date(x).toLocaleTimeString('en-US',{...ET,hour:'numeric',minute:'2-digit'}):'–';
   const sL=KXT.live,dayL=kxTDay('live'),rowsL=kxAccRows(lv).filter(x=>x.at).sort((a,b)=>(b.close||b.at)-(a.close||a.at)),rowsA=sL.day==='all'?rowsL:rowsL.filter(x=>(x.close?kxDayL(x.close):kxDay(x.at))===dayL),nSk=rowsA.filter(x=>!kxGot(x)).length,rowsD=kxHideSk()?rowsA.filter(kxGot):rowsA,kd=rowsD.some(x=>x.hand)?(sL.kind||'all'):'all',rows0=kd==='hand'?rowsD.filter(x=>x.hand):kd==='auto'?rowsD.filter(x=>!x.hand):rowsD,barL=kxTBar('live',rows0.length,nSk),rows=rows0.slice(barL.pg*KX_PAGE,(barL.pg+1)*KX_PAGE),tmL=x=>barL.all?kxDT(x):tm2(x);
@@ -5269,7 +5313,7 @@ const kbBooks=()=>kxLv()?.books||[];
 // MC 2026-11-16 Steven's book read PAUSED with two trades on: passing on one coin (its playbook filtered it out) was shown the
 // same as a stop. Only a day-long stop pauses an account now; a pass on one coin is a grey note for that window.
 function kxAccts(){const lv=kxLv()||{},A=[{id:'main',name:'Main',main:1,on:!!lv.on,paused:!!(lv.on&&lv.paused),pauseTxt:lv.pauseTxt||'',stopped:lv.on&&lv.stoppedDay!==false&&lv.stopped||null,note:lv.on&&lv.stoppedDay===false&&lv.stopped||null,err:lv.err||null,pb:lv.playbook?.id,size:lv.size,bal:kxMainBal(),crypto:lv.crypto,today:lv.today||{},total:lv.total||{},open:(lv.open||[]).length,hist:lv.hist||[],keyOk:lv.keyOk,loss:lv.dailyLossUsd,lock:lv.lock||null,logo:kxLogoOf('main')}];
-  for(const b of kbBooks())A.push({id:b.id,name:b.name,sub:b.sub,on:!!b.on,paused:!!(b.on&&b.paused),pauseTxt:b.pauseTxt||'',stopped:b.on&&b.stoppedDay!==false&&b.stopped||null,note:b.on&&b.stoppedDay===false&&b.stopped||null,err:b.err||null,pb:b.playbook?.id,size:b.size,bal:b.bal,crypto:b.crypto,today:b.today||{},total:b.total||{},open:(b.open||[]).length,hist:b.hist||[],keyOk:b.keyOk,loss:b.loss,lock:b.lock||null,tg:b.cfg?(+b.cfg.dailyWinUsd||0):null,logo:kxLogoOf(b.id)});return A}
+  for(const b of kbBooks())A.push({id:b.id,name:b.name,sub:b.sub,on:!!b.on,paused:!!(b.on&&b.paused),pauseTxt:b.pauseTxt||'',stopped:b.on&&b.stoppedDay!==false&&b.stopped||null,note:b.on&&b.stoppedDay===false&&b.stopped||null,err:b.err||null,pb:b.playbook?.id,size:b.size,bal:b.bal,balAt:b.balAt||null,crypto:b.crypto,today:b.today||{},total:b.total||{},open:(b.open||[]).length,hist:b.hist||[],keyOk:b.keyOk,loss:b.loss,lock:b.lock||null,tg:b.cfg?(+b.cfg.dailyWinUsd||0):null,logo:kxLogoOf(b.id)});return A}
 // MC 2026-11-17 a picture on an account's badge in place of M, 1, 2 (those stay as the default). Picked from the account's sheet.
 // The picture is cut to a centred square and shrunk to 128px here, so what is sent is a few KB whatever was chosen. A friend's
 // dashboard asks the friend's tracker for its pictures through this one (/api/friends/logo), and falls back to the letter if
@@ -5380,7 +5424,12 @@ function kxPendOf(id){const lv=kxLv()||{};return (id==='main'?lv.pend:(lv.books|
 function kxPendH(){const lv=kxLv();if(!lv)return '';const P=[lv.pend,...(lv.books||[]).map(b=>b.pend)].filter(Boolean),n=P.reduce((a,x)=>a+(x.n||0),0),u=P.reduce((a,x)=>a+(x.usd||0),0),pay=P.reduce((a,x)=>a+(x.pay||0),0),m=v=>'$'+Number(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
   return [pay>0?`<span class="go"><i></i>Paying out <b>+${m(pay)}</b>, called by Kalshi and on its way</span>`:'',n>0?`<span><i></i>Settling <b>${n}</b> position${n===1?'':'s'}, <b>${m(u)}</b> if ${n===1?'it wins':'they win'}</span>`:''].join('')}
 function kxAllBoxH(){const A=kxAccts();if(A.length<2)return '';const sel=kxLhSel(A),tot=A.reduce((a,x)=>a+(x.today.net||0),0),cash=A.reduce((a,x)=>a+(+x.bal||0),0);
-  return `<button type="button" class="lh-acc all ${sel==='all'?'sel':''}" aria-pressed="${sel==='all'}" onclick="kxSegSet('lhAcc','all')" aria-label="All accounts: ${usd(tot)} today. Show in Today"><i></i><span>All</span><b>${kxAccM(cash)}</b><em class="${cls(tot)}">${usd(tot)}</em></button>`+A.map(x=>{const pd=kxPendOf(x.id),pw=pd&&(pd.n>0||pd.pay>0);return `<button type="button" class="lh-acc ${x.on?'on':''} ${sel===x.id?'sel':''}${pw?' pend':''}" aria-pressed="${sel===x.id}" onclick="kxSegSet('lhAcc','${esc(x.id)}')"${pw?` title="${pd.pay>0?'Winnings on their way':'Waiting for Kalshi to settle'}: the cash here will update"`:''} aria-label="${esc(x.name)}: ${kxAccM(x.bal)} cash, ${usd(x.today.net||0)} today. Show in Today"><i></i><span>${esc(x.name)}</span><b>${kxAccM(x.bal)}</b><em class="${cls(x.today.net)}">${usd(x.today.net||0)}</em></button>`}).join('')}
+  return `<button type="button" class="lh-acc all ${sel==='all'?'sel':''}" aria-pressed="${sel==='all'}" onclick="kxSegSet('lhAcc','all')" aria-label="All accounts: ${usd(tot)} today. Show in Today"><i></i><span>All</span><b>${kxAccM(cash)}</b><em class="${cls(tot)}">${usd(tot)}</em></button>`+A.map(x=>{const pd=kxPendOf(x.id),pw=pd&&(pd.n>0||pd.pay>0);return `<button type="button" class="lh-acc ${x.on?'on':''} ${sel===x.id?'sel':''}${pw?' pend':''}${kxStale(x)&&!pw?' stl':''}" aria-pressed="${sel===x.id}" onclick="kxSegSet('lhAcc','${esc(x.id)}')"${pw?` title="${pd.pay>0?'Winnings on their way':'Waiting for Kalshi to settle'}: the cash here will update"`:''} aria-label="${esc(x.name)}: ${kxAccM(x.bal)} cash, ${usd(x.today.net||0)} today. Show in Today"><i></i><span>${esc(x.name)}</span><b>${kxAccM(x.bal)}</b><em class="${cls(x.today.net)}">${kxStale(x)?'<small class="lh-stl">checking cash…</small>':usd(x.today.net||0)}</em></button>`}).join('')}
+// MC 2026-12-16 audit item 26: on Dec 15 three sub accounts showed their pre-payout cash for two hours with nothing saying so. A
+// sub account switched on whose cash is waiting on a re-read after a settle, or was not read in 20 minutes (it is read before each
+// trade check, so up to about 15 minutes is normal), is greyed
+// with "checking cash…" in place of today's figure until a read lands.
+const kxStale=x=>!x.main&&x.on&&(!x.balAt||Date.now()-x.balAt>1200000);
 // today on the live tiles up top: every account added together once there is more than one, with their targets added up
 function kxLvAll(kl){if(kxAccts().length<2)return {lab:'Live today',labS:'Live today',net:kl?.today?.net||0,cc:null};const T=kxLhToday(kl,'all');return {lab:'Live today · all',labS:'Live today',n:kxAccts().length,net:T.t.net||0,cc:T.cc}}
 function kxLhSel(A=kxAccts()){const v=KXSEG.lhAcc||'main';return v==='all'||A.some(x=>x.id===v)?v:'main'}
@@ -5415,7 +5464,7 @@ function kxLedgerH(){const lv=kxLv()||{},M=lv.money||[],dep=M.reduce((a,x)=>a+x.
   if(!M.length)return '';
   return `${cell('Put in',kxAccM(dep),lv.moneySrc==='kalshi'?'net of withdrawals, from Kalshi':'net of withdrawals')}<i class="lh-op">→</i>${cell('Worth now',kxAccM(w),w==null?'checking with Kalshi…':'cash plus open trades at cost')}<i class="lh-op">=</i>${cell('All time',all==null?'–':`<span class="${cls(all)}">${usd(all)}</span>`,all==null?'&nbsp;':dep>0?`${all>=0?'+':''}${(all/dep*100).toFixed(1)}% on what you put in`:'&nbsp;','lh-res '+(all==null?'':cls(all)))}`}
 function kxAccPaint(){document.querySelectorAll('[data-kxall]').forEach(e=>{const h=kxAllBoxH();if(e._h!==h){e._h=h;e.innerHTML=h}});document.querySelectorAll('[data-kxtot]').forEach(e=>{const h=kxTotH();if(e._h!==h){e._h=h;e.textContent=h}});document.querySelectorAll('[data-kxpend]').forEach(e=>{const h=kxPendH();if(e._h!==h){e._h=h;e.innerHTML=h}});document.querySelectorAll('[data-kxmoney]').forEach(e=>{const h=kxLedgerH();if(e._h!==h){e._h=h;e.hidden=!h;if(!e.contains(document.activeElement))e.innerHTML=h}});document.querySelectorAll('[data-kxacc]').forEach(e=>{const h=kxAccPanelH(e.dataset.kxacc);if(e._h===h)return;e._h=h;e.hidden=!h;if(e.contains(document.activeElement)&&document.activeElement!==e)return;e.innerHTML=h})}
-function kxAccGo(id){KXSEG.acc=id;KXSEG.trd='live';KXT.live.page=0;try{localStorage.setItem('cr-kxseg',JSON.stringify(KXSEG))}catch{}if(ST.tab==='ktrades')render();else go('ktrades')}
+function kxAccGo(id){KXSEG.acc=id;KXSEG.trd='live';KX.trdPin=1;KXT.live.page=0;try{localStorage.setItem('cr-kxseg',JSON.stringify(KXSEG))}catch{}if(ST.tab==='ktrades')render();else go('ktrades')}
 // the rows the live orders table shows for the account picked in Trades
 function kxAccRows(lv){const B=kbBooks(),acc=kxAccSel(),mainR=lv.recent||[];if(!B.length||acc==='main')return mainR;const bk=B.find(b=>b.id===acc);if(bk)return (bk.recent||[]).map(x=>({...x,_bk:bk.id}));
   const seen=new Set(mainR.map(x=>x.tk)),out=[...mainR];for(const b of B)for(const x of b.recent||[]){if(seen.has(x.tk)||!(x.fill>0))continue;seen.add(x.tk);out.push({...x,_bk:b.id,_acct:b.name})}return out}
@@ -5791,7 +5840,7 @@ function kxLabCard(l,start){const since=l.since?new Date(l.since).toLocaleDateSt
   const delta=l.delta==null?'':`<span class="kx-ldelta ${cls(l.delta)}" title="This lab minus the rule over the same trades">${l.delta>0?'+':''}${usd(l.delta).replace('+','')} vs rule</span>`;
   const sk=l.skipped?.n?`<div><span>Skipped</span><b>${n0(l.skipped.n)} <small style="color:var(--faint);font-weight:500">rule made ${usd(l.skipped.net)}</small></b></div>`:`<div><span>Drawdown</span><b>${l.dd?'-$'+Number(l.dd).toFixed(0):'$0'}</b></div>`;
   return `<div class="kx-lab${idle?' idle':''}" style="--c:${l.color}"><h4><i></i>${esc(l.name)}</h4><p>${esc(l.desc)}</p>
-   <div class="kx-lnet"><b class="${cls(l.net)}">${idle?'–':usd(l.net)}</b>${delta}</div>
+   <div class="kx-lnet"><b class="${cls(l.net)}">${idle?'–':usd(l.net)}</b>${delta}${!idle&&(ST.D?.kalshi?.cfg?.labAccts||1)>1?`<small class="kx-lall" title="Figures on this card are for one account; this is all of them together">${usd(l.net*(ST.D.kalshi.cfg.labAccts||1))} across ${ST.D.kalshi.cfg.labAccts} accounts</small>`:''}</div>
    <div class="kx-lspk">${kxLabSpark(l.eq,l.color,start)}</div>
    <div class="kx-lst"><div><span>Trades</span><b>${n0(l.n)}${bwr!=null?` <small style="color:var(--faint);font-weight:500">rule ${n0(l.base.n)}</small>`:''}</b></div><div><span>Won</span><b>${wr}${bwr!=null?` <small style="color:var(--faint);font-weight:500">rule ${bwr}</small>`:''}</b></div>
     <div><span>Today</span><b class="${cls(l.today?.net)}">${l.today?.n?usd(l.today.net):'–'}${l.today?.n?` <small style="color:var(--faint);font-weight:500">${l.today.won} of ${l.today.n}</small>`:''}</b></div>${sk}</div>
@@ -5961,7 +6010,7 @@ ${isL?'':`    <div class="kx-sg" id="kxg-notify"><div class="kx-sgh">Notificatio
   const pb=`<div class="kx-pb">${kxPbTile('paper',K)}${kxPbTile('live',K)}</div>`;
   if(view==='ktrades')return kxSecHead('Trades','Every settled trade, one day at a time. Paper is the rule book; live is what was actually filled on Kalshi.',kxSeg('trd',[['paper','Paper'],['live','Live']]))+(KXSEG.trd==='live'?`${kxAccPanel('trades')}<div class="card kx-card"><h3>Live orders<span class="r">real fills from the cloud tracker</span></h3><div id="kxlivetbl"></div></div>`:P.trades);
   if(view==='klabs')return P.labs;
-  if(view==='klive')return kxSecHead('Live account','Real money on your Kalshi account, placed by the cloud tracker. Its size, limits and rules are on Live settings. Paper keeps running either way with its own.')+`<div class="grid kx-g32">${kxLiveCard().replace('style="margin-top:14px"','')}<div>${P.check}</div></div>${ST.fv?'':kxFollow()+kvSection()+kaSection()+kbSection()}`;
+  if(view==='klive')return kxSecHead('Live account','Real money on your Kalshi account, placed by the cloud tracker. Its size, limits and rules are on Live settings. Paper keeps running either way with its own.')+`<div class="grid kx-g32">${kxLiveCard().replace('style="margin-top:14px"','')}<div>${P.check}</div></div>${ST.fv?'':kxGapWeek()+kxProblems()+kxFollow()+kvSection()+kaSection()+kbSection()}`;
   if(view==='kslive'){setTimeout(kxSetWatch,0);return kxSecHead('Live settings','What the live account trades and when it stops. Real money. Paper has its own settings and is never changed from here.')+kxRoNote('live')+`<div class="kx-setw kx-setlive${ST.fv?' ro':''}">${P.settings}</div>`}
   if(view==='kset'){setTimeout(kxSetWatch,0);return kxSecHead('Paper settings','How the practice account picks trades and when it stops. No real money. Live has its own settings.')+kxRoNote('paper')+`<div class="kx-setw${ST.fv?' ro':''}">${P.settings}</div>`}
   const tick=(K.recent||[]).filter(t=>t.done&&t.book!=='live').slice(-14).reverse(),tkl=tick.length?`<div class="kx-tk"><div><span class="kx-tkl">Last trades</span></div>${tick.map(t=>`<div class="${t.won?'w':'l'}" title="${esc(t.title||'')}"><b>${esc(t.coin)}</b><span class="kx-side ${t.side}">${t.side.toUpperCase()}</span><span>${kxC(t.px)}</span><b class="${cls(t.pnl)}">${usd(t.pnl)}</b><span>${tm(t.close/1000)}</span></div>`).join('')}</div>`:'';
@@ -6170,7 +6219,7 @@ function kxLiveHero(K,lv){if(lv?.hidden)return `<section class="kx-hero2"><div c
     <div class="kx-next" id="kxnext"><div class="kx-ring"><svg viewBox="0 0 64 64"><circle class="bg" cx="32" cy="32" r="28"/><circle class="fg" cx="32" cy="32" r="28" style="stroke-dashoffset:176"/></svg><b>–</b></div><div><small>Next trade check</small><span>at :05, :20, :35 and :50</span></div></div></div>
    ${warn?`<div class="lh-warn${soft?' soft':''}${warnM?' multi':''}"><i></i>${warn}</div>`:''}
    <div class="lh-main"><div class="lh-cash"><div class="kx-ml">Kalshi cash${bk.length?` · ${bk.length+1} accounts`:''}</div><div class="kx-bal" data-kxtot>${kxTotH()}</div><div class="lh-pend" data-kxpend>${kxPendH()}</div><div class="lh-accs" data-kxall>${kxAllBoxH()}</div></div>
-    ${(()=>{const T=kxLhToday(lv),u=T.t;return `<div class="lh-today"><div class="lh-th"><span class="kx-ml">Today${T.name?' · '+esc(T.name):''}</span>${T.main&&stopPct>=1?'<em class="neg">stop hit</em>':u.open?`<em>${u.open} open</em>`:''}</div><b class="${cls(u.net)}">${usd(u.net||0)}</b>${(()=>{const h=kxDayHL(T.name==='All accounts'?'all':T.main?'main':(kxAccts().find(a=>a.name===T.name)?.id||'main'),u.net||0);return h?`<div class="lh-hl"><span>High <b class="${cls(h.hi)}">${usd(h.hi)}</b>${h.hiAt?` <small>${tm(h.hiAt/1000)}</small>`:''}</span><span>Low <b class="${cls(h.lo)}">${usd(h.lo)}</b>${h.loAt?` <small>${tm(h.loAt/1000)}</small>`:''}</span></div>`:''})()}
+    ${(()=>{const T=kxLhToday(lv),u=T.t;return `<div class="lh-today"><div class="lh-th"><span class="kx-ml">Today${T.name?' · '+esc(T.name)+' only':''}</span>${T.main&&stopPct>=1?'<em class="neg">stop hit</em>':u.open?`<em>${u.open} open</em>`:''}</div><b class="${cls(u.net)}">${usd(u.net||0)}</b>${(()=>{const h=kxDayHL(T.name==='All accounts'?'all':T.main?'main':(kxAccts().find(a=>a.name===T.name)?.id||'main'),u.net||0);return h?`<div class="lh-hl"><span>High <b class="${cls(h.hi)}">${usd(h.hi)}</b>${h.hiAt?` <small>${tm(h.hiAt/1000)}</small>`:''}</span><span>Low <b class="${cls(h.lo)}">${usd(h.lo)}</b>${h.loAt?` <small>${tm(h.loAt/1000)}</small>`:''}</span></div>`:''})()}
      ${kxTodayRec(u,kxFsState(lv,T),kxDayMk(T.name==='All accounts'?'all':T.main?'main':(kxAccts().find(a=>a.name===T.name)?.id||'main')))}${kxPassHist(T.name==='All accounts'?'all':T.main?'main':(kxAccts().find(a=>a.name===T.name)?.id||'main'))}${kxGoal(u.net||0,0,1,T.cc)}</div>`})()}</div>
    <div class="lh-ledger" data-kxmoney>${kxLedgerH()}</div>
    <div class="kx-st">
@@ -7013,6 +7062,10 @@ function kxJumpShow(){let L=[];try{L=JSON.parse(localStorage.getItem('kxjump')||
   new ResizeObserver(es=>{const w=Math.round(es[0].contentRect.width);if(!w0){w0=w;return}if(Math.abs(w-w0)<3)return;w0=w;clearTimeout(t);t=setTimeout(()=>{if(Date.now()-n0>3000){n0=Date.now();n=0}if(++n>3)return;   // a redraw that flips the scrollbar back and forth stops after three
     if(!$('#drawer').classList.contains('on')&&!$('#modal').classList.contains('on')&&!(document.activeElement&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)))render()},140)}).observe(m);
   addEventListener('pageshow',e=>{if(e.persisted)setTimeout(render,120)})})();
+// MC 2026-12-16 audit item 11: on a phone the top bar and its two tiles took 188 of 812 px, the bottom menu another 65. The tiles
+// fold away after 40px of scrolling down and come back after 40px up or near the top; html has overflow-anchor none, so the fold
+// cannot move the page and start a loop, and a short hold after each change keeps it from flickering.
+(()=>{const mq=matchMedia('(max-width:899px)');let y0=scrollY,acc=0,hold=0;addEventListener('scroll',()=>{const top=document.querySelector('.top');if(!top)return;if(!mq.matches){top.classList.remove('fold');return}const y=scrollY,d=y-y0;y0=y;if(Date.now()<hold)return;const f=top.classList.contains('fold');if(y<140){if(f){top.classList.remove('fold');hold=Date.now()+350}acc=0;return}acc=(Math.sign(d)===Math.sign(acc)?acc:0)+d;if(acc>40&&!f){top.classList.add('fold');hold=Date.now()+350;acc=0}else if(acc<-40&&f){top.classList.remove('fold');hold=Date.now()+350;acc=0}},{passive:true})})();
 kxBoot();setInterval(()=>{if(!document.hidden){loadMe();if(ST.tab!=='kchat')frSync()}},15000);
 setInterval(()=>{const ae=document.activeElement,typing=ae&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)&&ae.id!=='palq';
   // MC 2026-10-26 with sounds on, a hidden tab still polls every 30s so buys and wins play while the page sits behind other windows
@@ -7196,7 +7249,7 @@ function kxAutoUpd(){let repo='';try{repo=localStorage.getItem('kr-repo')||''}ca
     try{localStorage.setItem('kr-repo',r)}catch{}window.open(`https://github.com/${r}/new/main?filename=${encodeURIComponent('.github/workflows/update.yml')}&value=${encodeURIComponent(KR_WF)}`,'_blank','noopener');closeModal()}}
 // MC 2026-11-08 version and update check. Each copy updates itself once a day from the stable branch (GitHub Action in the repo);
 // this only tells the owner whether a newer release is out and when it will arrive.
-const KR_VERSION='1.3.256',KR_DATE='Dec 16, 2026';
+const KR_VERSION='1.3.257',KR_DATE='Dec 16, 2026';
 async function kxVerCheck(){const e=$('#kxver');if(!e)return;try{const r=await fetch('https://raw.githubusercontent.com/mcClaudeAi/kalshi-radar/stable/VERSION',{cache:'no-store'});if(!r.ok)return;const v=(await r.text()).trim();
   const cmp=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)-(y[i]||0)}return 0};
   e.innerHTML=cmp(v,KR_VERSION)>0?`<span class="warn">Version ${esc(v)} is out.</span> It installs on its own within the hour. <a href="#" onclick="kxUpdNow();return false">Update now</a>`:`released ${KR_DATE} · up to date`}catch{}}

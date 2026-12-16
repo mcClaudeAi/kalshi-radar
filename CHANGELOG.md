@@ -2,6 +2,23 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.257 (Dec 16, 2026): the full audit
+- [fixed] The dot and "bot offline" note at the top followed the old memecoin bot and had been red for weeks. They follow the Kalshi tracker now.
+- [fixed] Live account showed "Win rate NaN%" when the paper book had trades it had no room for.
+- [fixed] The scanner said "would take" in a half hour switched off in your schedule. It says "half hour off" now.
+- [fixed] When the second try runs short of contracts, the same accounts always missed. The order now moves round each window.
+- [fixed] The Kalshi API tier and limits are read once a day on their own, not only when the button is pressed.
+- [improved] The page downloads far less while open: the snapshot no longer repeats the live view (sent separately) or the old memecoin archive after the first load.
+- [new] Live account has a Problems list: the tracker's last 50 failed reads, refused orders and slow-downs, with times.
+- [new] Live account has "Live against paper, last 7 days": the gap by day, split into both took, live only and paper only.
+- [improved] Phones: the top tiles fold away while scrolling down and come back on the way up; small labels are at least 11px; settings chips and steppers are bigger to tap; the locked bar on settings is one slim line.
+- [improved] The sidebar shows from 900px wide (was 1100), so an iPad in landscape gets the full layout.
+- [improved] The Today box says which account it is ("Main only") so it is not mistaken for the all-accounts figure above.
+- [improved] Trades opens on Live when Home is in Live mode.
+- [improved] Labs shows each card's total across the accounts set, under the per-account figure.
+- [improved] A sub account whose cash is waiting on a re-read is greyed with "checking cash…" instead of showing an old figure as if current.
+- [improved] Editions are checked for missing functions before they go out.
+
 ## 1.3.256 (Dec 16, 2026): Analytics opens again
 - [fixed] Analytics did not open on this edition after 1.3.251: tapping it changed the title but left the last page showing. A line the page needs to build its trade records was being cut out when the edition was made.
 
