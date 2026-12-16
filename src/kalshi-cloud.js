@@ -859,14 +859,14 @@ export function createKalshi(state, env, keep) {
   let mainPay = null;
   const mainWait = () => !!mainPay && Date.now() - mainPay.at <= 120000;
   async function mainPayRead() { if (!mainPay) return; if (!mainWait()) { mainPay = null; return; } st.balAt = 0; try { await balance(); } catch { } if (st.bal != null && mainPay.was != null && st.bal >= mainPay.was + mainPay.exp / 2) mainPay = null; }
-  async function balance(force) {
+  async function balance(force, quick) {
     if (Date.now() - st.balAt < (force ? 30000 : 60000)) return st.bal;
     if (st.bal != null && Date.now() - (st.slowAt || 0) < 45000) return st.bal;   // MC 2026-12-15 just turned away by Kalshi (429): use the balance in hand, as the books do (books.js balance)
     // MC 2026-11-15 the per-shard reads below made every balance check three calls and Steven's copy ran into Cloudflare's cap
     // on calls per run. The split is read again only when the total changed, when balAt was set to 0 (fill, settle, transfer),
     // or after 10 minutes; otherwise the last split is kept. See books.js balance() for the same change.
     const stale = !st.balAt, was = st.bal, keep = st.shard;
-    const r = await kreq1('GET', '/portfolio/balance'); if (r?.status === 429) st.slowAt = Date.now();   // MC 2026-12-15 one ask: kreq waited up to 4.2 s on a 429 before giving up (see books.js balance)
+    const r = await (quick ? kreq1 : kreq)('GET', '/portfolio/balance'); if (r?.status === 429) st.slowAt = Date.now();   // MC 2026-12-15 one ask on the way to an order (quick): kreq waited up to 4.2 s on a 429 (see books.js balance)
     if (r?.ok) { const j = r.j || {}; st.bal = j.balance_dollars != null ? +j.balance_dollars : j.balance != null ? j.balance / 100 : null; st.balAt = Date.now(); if (st.bal != null) { (st.hist = st.hist || []).push([st.balAt, st.bal]); if (st.hist.length > 14) st.hist.shift(); } st.keyOk = true; st.shard = {}; for (const b of j.balance_breakdown || []) st.shard[b.exchange_index] = +b.balance;
       // MC 2026-11-15 Steven's live orders were all refused and the top-up kept failing with "could not move $600.00 ... insufficient
       // balance" while his main account held $420.76, after he put money into subaccounts. The top-up trusted balance_breakdown
@@ -969,7 +969,7 @@ export function createKalshi(state, env, keep) {
     // MC 2026-11-20 a protect skip because an open trade was using the room lasts only until that window closes (it was held all day and read as stuck)
     const skip = s => { st.stopped = s; st.stoppedDay = /^(daily |give-back|bank drawdown|cash)/.test(s) || (/^(protecting|near the daily stop)/.test(s) && !/ riding /.test(s)); st.stoppedTo = st.stoppedDay ? null : r.close; const x = { tk: r.ticker, coin: cn, side: r.side, at: Date.now(), close: r.close, paperPx: r.avgN || r.ask, skipped: s }; L.set(r.ticker, x); saveL(x); say(`LIVE skip ${r.ticker}: ${s}`); };
     if (why) return skip(why);
-    const bal = await balance(true);
+    const bal = await balance(true, true);
     if (bal == null) { fail(`no order for ${r.ticker}: could not read the balance`); return; }
     // MC 2026-11-13 money brought back from the vault for a bank withdrawal is held: it does not count toward the cash floor
     const held = vault.held() + resv, floor = c.minBank ?? HARD.minBank; // MC 2026-12-15 a skip read "cash was $169.62, under the $125 you chose to always keep". The cash counted was less than that:
@@ -1239,7 +1239,7 @@ export function createKalshi(state, env, keep) {
     // the moment the slowest coin answers. The time it took is logged as "entry".
     const t0 = Date.now();
     // MC 2026-11-14 read the live balances while the coins are scanned, so the first order does not wait for one
-    const warm = Promise.all([ctl().enabled && hasKeys() ? balance(true).catch(() => { }) : null, books.warm().catch(() => { })]);
+    const warm = Promise.all([ctl().enabled && hasKeys() ? balance(true, true).catch(() => { }) : null, books.warm().catch(() => { })]);
     // MC 2026-11-17 two waits taken out of every coin's read. (1) The market list was asked first just to learn the ticker; the
     // minute scan saw the same market under a minute ago, so when it is still in memory the read goes straight to the order
     // book (the list is still asked when memory is empty or the market does not fit the mark). (2) The Coinbase candles were

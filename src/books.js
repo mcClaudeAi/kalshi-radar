@@ -201,7 +201,7 @@ export function createBooks(D) {
   const phC = {}, passH = b => { if (!D.passHist || !D.resOf) return null; const now = Date.now(), k = phC[b.id]; if (!k || now - k.at > 120000) phC[b.id] = { at: now, v: D.passHist([...(L[b.id]?.values() || [])], b.size, D.resOf, D.volOf, now) }; return phC[b.id].v; };
   const today = b => { const d = D.etDay(Date.now()); return [...L[b.id].values()].filter(x => D.etDay(x.at) === d); };
   const realized = l => l.reduce((a, x) => a + (x.pnl ?? 0), 0);
-  async function balance(b, force) {
+  async function balance(b, force, quick) {
     const s = S[b.id]; if (Date.now() - s.balAt < (force ? 30000 : 60000)) return s.bal;
     // MC 2026-12-15 the wait before trade-check orders was this read. Timed on a 10:05 order: the tracker's own work done at 0.34 s,
     // Main's balance 16 s old (so not asked), the early read run 13 s before, and still the balances "in" at 4.57 s. A book whose
@@ -219,7 +219,10 @@ export function createBooks(D) {
     // MC 2026-12-15 one ask, no waiting it out. A 5:35 PM ZEC order still went 4.6 s after the mark with the balances the last
     // thing in: a book's read was turned away (429) and breq sat 0.7, 1.4 and 2.1 s before asking again, and the 45 s rule above
     // only starts once that has run out. A balance is not worth seconds before an order, so a 429 here is kept as slowAt at once.
-    const r = await breq1(b, 'GET', '/portfolio/balance'); if (r?.status === 429) s.slowAt = Date.now();
+    // MC 2026-12-15 (1.3.244) only on the way to an order (quick). 1.3.243 made every balance read one-shot, and the payout reads
+    // after a win fire for several books at once: one 429 each and the book sat on its pre-payout cash (Gamble City, The Chosen
+    // One and Porsche Fund after the 8:00 PM NEAR win). Reads off the order path keep the retries.
+    const rq = quick ? breq1 : breq, r = await rq(b, 'GET', '/portfolio/balance'); if (r?.status === 429) s.slowAt = Date.now();
     if (r?.ok) { const j = r.j || {}; s.bal = j.balance_dollars != null ? +j.balance_dollars : j.balance != null ? j.balance / 100 : null; s.balAt = Date.now(); if (s.bal != null) { (s.hist = s.hist || []).push([s.balAt, s.bal]); if (s.hist.length > 14) s.hist.shift(); } s.keyOk = true; if (/^balance check failed/.test(s.err || '')) s.err = null; s.shard = {}; for (const x of j.balance_breakdown || []) s.shard[x.exchange_index] = +x.balance;
       // MC 2026-11-15 Kalshi leaves balance_breakdown out for a key locked to one subaccount, which is every book's key. With no
       // breakdown the book saw nothing on either shard, so it never moved money to the crypto shard and its orders had no cash
@@ -229,7 +232,7 @@ export function createBooks(D) {
       if (s.bal != null && (!(j.balance_breakdown || []).length || Math.abs(sum - s.bal) > 0.01)) {
         if (!stale && was === s.bal && keep && Object.keys(keep).length && Date.now() - (s.shAt || 0) < 600000) s.shard = keep; else {
         const val = q => q?.ok ? (q.j?.balance_dollars != null ? +q.j.balance_dollars : q.j?.balance != null ? q.j.balance / 100 : null) : null;
-        const [a0, ax] = await Promise.all([breq1(b, 'GET', '/portfolio/balance?exchange_index=0'), breq1(b, 'GET', `/portfolio/balance?exchange_index=${D.XI}`)]), v0 = val(a0), vx = val(ax);
+        const [a0, ax] = await Promise.all([rq(b, 'GET', '/portfolio/balance?exchange_index=0'), rq(b, 'GET', `/portfolio/balance?exchange_index=${D.XI}`)]), v0 = val(a0), vx = val(ax);
         if (v0 != null && vx != null) { s.shard = { 0: v0, [D.XI]: vx }; s.shAt = Date.now(); } else if (keep && Object.keys(keep).length) s.shard = keep; } } }
     // MC 2026-11-15 Steven's book showed "balance check failed: 429 too many requests". Kalshi turning a read away for a moment
     // is not a fault with the book, so it is handled like running out of calls: last figures kept, tried again next minute.
@@ -293,7 +296,7 @@ export function createBooks(D) {
       { const cap = Math.min(LIMITS.maxPerWindow, cfgP.winCap ?? 9); if ([...Lb.values()].filter(x => x.close === r.close && busy(x)).length >= cap) return cap < LIMITS.maxPerWindow ? `window is full (${cap} a window, clearest first)` : 'window limit'; }
       return null; })();
     if (why) return skip(b, r, why);
-    const bal = await balance(b, true); if (bal == null) { fail(b, `no order for ${r.ticker}: could not read the balance`); return; }
+    const bal = await balance(b, true, true); if (bal == null) { fail(b, `no order for ${r.ticker}: could not read the balance`); return; }
     if (bal - s.resv < b.floor) return skip(b, r, `cash $${bal.toFixed(2)} is under the $${b.floor} floor`);
     s.stopped = null;
     let rS = null; if (lab?.size) { let run = 0, pk = 0; for (const x of [...Lb.values()].filter(x => x.pnl != null).sort((a, z) => a.at - z.at)) { run += x.pnl; pk = Math.max(pk, run); } rS = { peak: bal + (pk - run), start: bal - run }; }
@@ -425,7 +428,7 @@ export function createBooks(D) {
   // read every live book's balance ahead of the orders (called while the coins are being scanned)
   // MC 2026-12-15 seq: one book after another, a sixth of a second apart, for the read 12 seconds before a trade check. All of
   // them at once (with Main's and each one's two shard reads) is the burst Kalshi turns away.
-  async function warm(seq, until) { await load(); if (!seq) { await Promise.all(list.filter(b => b.on).map(b => balance(b, true).catch(() => { }))); return; }
+  async function warm(seq, until) { await load(); if (!seq) { await Promise.all(list.filter(b => b.on).map(b => balance(b, true, true).catch(() => { }))); return; }
     for (const b of list.filter(b => b.on)) { if (until && Date.now() > until) break; try { await balance(b, true); } catch { } await new Promise(z => setTimeout(z, 160)); } }   // until: stop asking near the trade check (MC 2026-12-15)
   // MC 2026-11-14 live cash out at minute 10, each book on its own key, same terms as the main book (kalshi-cloud.js cashLive)
   // MC 2026-11-15 want(cfg) is the cash out rule read with the book's own settings (or Main's when it follows Main)
@@ -553,7 +556,7 @@ export function createBooks(D) {
     await Promise.all(list.filter(b => S[b.id] && (!S[b.id].balAt || due(S[b.id])) && [...(L[b.id]?.values() || [])].some(x => x.fill > 0)).map(async b => { try { const s = S[b.id], was = s.payExp > 0 && s.payWas != null ? s.payWas : s.bal; s.balAt = 0; await balance(b); n++;
       // paid once the cash is up by at least half of what is due (the figure kept between reads drifts by cents, so any rise is not enough)
       if (s.bal != null && was != null && (s.payExp > 0 ? s.bal >= was + s.payExp / 2 : s.bal > was + 0.005)) { s.payExp = 0; s.payAt = 0; }
-      else { s.balAt = 0; if (s.payAt && Date.now() - s.payAt > 120000) { s.payExp = 0; s.payAt = 0; } } } catch { } }));   // unchanged: Kalshi may not have paid yet, so it is read again
+      else { s.balAt = 0; if (s.payAt && Date.now() - s.payAt > 900000) { s.payExp = 0; s.payAt = 0; } } } catch { } }));   // MC 2026-12-15 the payout stays on show (pend.pay, "Paying out") until the cash has it or 15 minutes pass, not 2: at 8:04 PM three books still had their pre-payout cash and the page said nothing. The 10-second reads still stop at 2 minutes (payWait); the minute run carries on reading   // unchanged: Kalshi may not have paid yet, so it is read again
     return n;
   }
   const payWait = () => (list || []).some(b => S[b.id]?.payExp > 0 && S[b.id].payAt && Date.now() - S[b.id].payAt <= 120000);

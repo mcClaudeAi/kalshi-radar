@@ -2,6 +2,10 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.244 (Dec 15, 2026): payouts show until they land
+- [fixed] Sub account cash could sit at its pre-payout figure after a win. 1.3.243 stopped all balance reads from trying again when Kalshi said slow down; now only the reads on the way to an order skip the retries.
+- [improved] "Paying out" stays on the home screen until each account's cash shows the winnings, up to 15 minutes, instead of disappearing after 2.
+
 ## 1.3.243 (Dec 15, 2026): orders no longer wait on a slow balance read
 - [fixed] Trade check orders wait at most 0.6 s for the account balances and then go with the balances already read. A 5:35 PM order still went 4.6 s after the mark while a balance read waited out Kalshi's "slow down" answer.
 - [fixed] A balance read that Kalshi turns away is not asked again for 45 seconds; it used to try three more times first.
