@@ -2,6 +2,9 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.250 (Dec 15, 2026): readings for every live trade in the list
+- [improved] A live trade in the win and loss list that paper did not take now shows the tracker's readings from its record of every trade-check market, looked up for the rows on screen.
+
 ## 1.3.249 (Dec 15, 2026): the win and loss list, tidied
 - [fixed] Trades the paper book had no room for ($0.00) are left out of the list, and a live market split across accounts goes under Wins or Losses by its total.
 - [improved] Older live trades show the tracker's readings from the trade check for that market.
