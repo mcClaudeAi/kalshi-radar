@@ -342,6 +342,14 @@ function labDefs(K) {
     // answers that with its own read of every order book at 30 seconds left (lastLook) and a paper buy when $50 fits.
     // Labs only; ep keeps it out of the paper and live pickers the same way Early pack is kept out.
     { id: 'ls30', name: 'Last 30 seconds', ep: true, ls: true, desc: 'Reads every coin\'s order book 30 seconds before the close and buys the leader when $50 of it can be had at 90.5¢ to 94.5¢, a price that pays about $3 to $5. Kalshi\'s trade records say those leaders won more often than the price implies in the last three months, but not in older records, so this runs in Labs only to see what was really on offer.', color: '#00B4D8', filter: t => t.px >= LS_LO && t.px <= LS_HI },
+    // MC 2026-12-15 Mitchell: "buying the dip", from a HYPE he bought by hand at 90c that went to 96c. Tested on 30 days of the
+    // tracker's own minute paths, leaders at 89c to 96c at the trade check, a $60 buy at the dipped ask plus 1c, held to the close.
+    // Any dip bought blind loses (5c or more: 886 buys won 80.9% at 82.1c; the win rate falls as far as the price). What held up
+    // is a dip of 8c or more where the coin had not given ground (still 80%+ of the margin over its target it had at the check):
+    // 164 buys won 85.4% at 79.8c, +$3.42 each, positive in each third of the month and with 2c more charged for the fill. Where
+    // the margin had shrunk: 511 buys won 73.8%, -$4.05 each. One reading a minute and a thin sample, so Labs only. The rows are
+    // built from the saved paths once a market settles (dipFill) and go back as far as the paths do.
+    { id: 'dip8', name: 'Dip buy, coin holding', ep: true, dip: true, desc: `After the trade check, a leader that was ${cts(K.minAsk ?? 0.9)}¢ to ${cts(K.maxAsk ?? 0.96)}¢ at the check is bought when its price has dropped 8¢ or more with 3 minutes or more left, but only if the coin still has at least 80% of the margin over its target that it had at the check: the price dipped and the coin did not. Bought at the dipped ask plus 1¢ and held to the close. Read once a minute from the saved price paths, so the real fill could differ. Labs only.`, color: '#FFD166', filter: t => t.a0 >= (K.minAsk ?? 0.9) - 1e-9 && t.a0 <= (K.maxAsk ?? 0.99) + 1e-9 },
     // MC 2026-11-18 asked for both after two 90-day pulls on the public repo (research/early.mjs, every market's leader and
     // Claude's pick's readings minute by minute, quoted prices, $50, fees in). Early buy: buying the first minute Claude's pick
     // passed did worse than waiting (5,981 trades, +$0.52 each, against 3,579 at +$0.95 at the check), because coins that
@@ -1825,6 +1833,7 @@ export function createKalshi(state, env, keep) {
       if (cbOk) try { await volRepair(now, PAID ? 400 : 40); } catch (e) { say('repair error: ' + e.message); } }
     await settleSome(now, false);
     try { await lsSettle(now); } catch (e) { say('last look settle error: ' + e.message); }
+    try { await dipFill(now); } catch (e) { say('dip lab error: ' + e.message); }
     try { await xSettle(now); } catch (e) { say('early/late lab settle error: ' + e.message); }
     try { await bSettle(now); } catch (e) { say('BTC catch-up settle error: ' + e.message); }
     try { await trendCheck(now); } catch (e) { say('trend check error: ' + e.message); }
@@ -2017,6 +2026,26 @@ export function createKalshi(state, env, keep) {
     const got = (await Promise.all(scanSeries().map(s => one(s).catch(() => null)))).filter(Boolean);
     if (got.length) { lsRows.push(...got); lsSave(etDay(close)); viewDirty = true; }
     console.log(`last look: ${got.length} leader${got.length === 1 ? '' : 's'} between ${LS_KEEP_LO * 100}c and ${LS_KEEP_HI * 100}c, ${Math.round((close - now) / 1000)}s before the close, read in ${Date.now() - now}ms`);
+  }
+  // the Dip buy lab's rows (labDefs dip8): each settled trade-check market is looked at once, oldest first, a few hundred a run
+  let dipRows = [], dipTo = 0, dipLoaded = false;
+  async function dipFill(now) {
+    if (!dipLoaded) { const j = await kv.get('kdip'); if (j) { dipRows = j.rows || []; dipTo = j.to || 0; } dipLoaded = true; }
+    const G = new Map(); for (const r of rec.values()) { if (r.late || !(r.close > dipTo) || r.close > now - 120000) continue; let g = G.get(r.close); if (!g) G.set(r.close, g = []); g.push(r); }
+    let n = 0, to = dipTo, add = 0;
+    for (const c of [...G.keys()].sort((a, b) => a - b)) {
+      const g = G.get(c); if (c > now - 6 * 3600000 && g.some(r => !r.result)) break;   // not all settled yet: come back to it
+      for (const r of g) { n++;
+        if ((r.result !== 'yes' && r.result !== 'no') || !(r.ask >= 0.85) || !r.path?.length || !(r.strike > 0)) continue;
+        const aOf = p => r.side === 'yes' ? p[2] : p[1] == null ? null : 1 - p[1];
+        const h = r.path.find(p => { const left = (r.close / 1000 - p[0]) / 60, a = aOf(p); return left >= 3 && left < 9.6 && a != null && a <= r.ask - 0.08 + 1e-9 && a >= 0.5; }); if (!h) continue;
+        const cp = await pathOf(r.ticker); if (!cp?.length) continue;
+        const at = t => { let v = null; for (const q of cp) { if (q[0] > t) break; v = q[1]; } return v; }, l0 = at(r.path[0][0]), l1 = at(h[0]); if (l0 == null || l1 == null) continue;
+        const sg = r.side === 'yes' ? 1 : -1, m0 = sg * (l0 - r.strike) / r.strike, m1 = sg * (l1 - r.strike) / r.strike; if (!(m0 > 0) || m1 / m0 < 0.8) continue;
+        const a = aOf(h); dipRows.push({ tk: r.ticker, s: r.series, at: h[0] * 1000, close: r.close, side: r.side, px: +Math.min(0.99, a + 0.01).toFixed(3), a0: r.ask, d: +(r.ask - a).toFixed(3), mh: +(m1 / m0).toFixed(2), won: r.result === r.side ? 1 : 0 }); add++; }
+      to = c; if (n >= 500) break; }
+    if (to === dipTo) return; dipTo = to; dipRows = dipRows.filter(r => r.close > now - 120 * 86400000);
+    await kv.put('kdip', { to: dipTo, rows: dipRows }); if (add) viewDirty = true;
   }
   async function lsSettle(now) {
     let k = 0; const days = new Set();
@@ -2789,6 +2818,7 @@ export function createKalshi(state, env, keep) {
     // MC 2026-11-16 Early pack's own rows: every leader at 60c to 90c at the trade check, with how many coins led the same way
     const epN = {}; for (const r of rows) if (r.ask >= KEEP_LO && r.result !== 'void') epN[r.close + r.side] = (epN[r.close + r.side] || 0) + 1;
     const epT = rows.filter(r => r.at >= EP_FROM && r.ask >= EP_LO && r.ask < EP_HI && r.result !== 'void').map(r => ({ ep: 1, tk: r.ticker, t: r.at, close: r.close, coin: coin(r.series), side: r.side, px: +(r.avgN || r.ask).toFixed(3), done: !!r.result, won: !!r.won, z: r.vol?.z ?? null, win: 1, same: epN[r.close + r.side] || 1, hr: etHour(r.at), off: offK.has(slotOf(r.at, etHour)) }));
+    const dpT = dipRows.map(r => ({ dip: 1, ep: 1, tk: r.tk, t: r.at, close: r.close, coin: coin(r.s), side: r.side, px: r.px, a0: r.a0, done: true, won: !!r.won, z: null, win: 1, same: 1, hr: etHour(r.at), off: false })).sort((a, b) => a.t - b.t);
     const lsT = lsRows.filter(r => r.res !== 'void' && r.px != null).map(r => ({ ls: 1, ep: 1, tk: r.tk, t: r.at, close: r.close, coin: coin(r.s), side: r.side, px: +r.px.toFixed(3), done: !!r.res, won: !!r.won, z: null, win: 1, same: 1, hr: etHour(r.at), off: false })).sort((a, b) => a.t - b.t);
     // MC 2026-11-19 asked to fill the three Claude's pick labs back to when the others start (Nov 12). The tracker only began
     // saving minute-3, minute-4 and after-the-check readings on the evening of Nov 18, so the earlier part comes from Kalshi's
@@ -2808,9 +2838,9 @@ export function createKalshi(state, env, keep) {
     // only when something they read has changed: a trade taken, settled or given a reading, a setting on either book, the found
     // edges, the day, or ten minutes gone by. Anything that clears labRowsMem (the chart-reading fill) also runs them again.
     const lSig = (() => { const c = a => { let d = 0, x = 0, q = 0; for (const t of a) { if (t.fin ?? t.done) d++; if (t.xPx != null) x++; q += (t.pnl || 0) + (t.px || 0) + (t.z || 0) + (t.lk || 0) + (t.sw || 0) + (t.dp || 0) + (t.r2 || 0); } return a.length + ':' + d + ':' + x + ':' + q.toFixed(3); };
-      return [etDay(Date.now() - Date.now() % 900000), JSON.stringify(K), JSON.stringify(cfgL || {}), JSON.stringify(EDGE_FOUND).length, c(trades), c(lateT), c(m10T), c(epT), c(lsT), c(xT), c(bcT), fRows.length, fRows.filter(r => r.res).length, [...L.values()].filter(x => x.hand && x.result).length].join('|'); })();
+      return [etDay(Date.now() - Date.now() % 900000), JSON.stringify(K), JSON.stringify(cfgL || {}), JSON.stringify(EDGE_FOUND).length, c(trades), c(lateT), c(m10T), c(epT), c(lsT), c(xT), c(bcT), dipRows.length, fRows.length, fRows.filter(r => r.res).length, [...L.values()].filter(x => x.hand && x.result).length].join('|'); })();
     const labsOld = labsMemo && labsMemo.sig === lSig && labRowsMem && labRowsMem === labsMemo.rows && Date.now() - labsMemo.at < 600000;
-    const labs = labsOld ? labsMemo.labs : runLabs(trades, K, lateT, m10T, epT, lsT, xT, bcT);
+    const labs = labsOld ? labsMemo.labs : runLabs(trades, K, lateT, m10T, epT, lsT, xT, bcT, dpT);
     if (!labsOld) labsMemo = { sig: lSig, labs, rows: labRowsMem, at: Date.now() };
     pnT = trades; pnBank = bal;
     const doneAll = trades.filter(t => t.done && !t.capped), done = doneAll.filter(t => t.run), today = done.filter(t => etDay(t.close) === etDay(Date.now()));
@@ -2890,7 +2920,7 @@ export function createKalshi(state, env, keep) {
     return Object.values(by).map(b => { b.d.sort((x, y) => x - y); const o = { coin: b.coin, n: b.d.length, med: b.d.length ? Math.round(b.d[b.d.length >> 1]) : null };
       for (const n of [100, 250, 500, 1000]) { const x = b.s[n]; o['n' + n] = x[0]; o['ok' + n] = x[0] ? +(x[1] / x[0]).toFixed(3) : null; o['c' + n] = x[1] ? +(x[2] / x[1]).toFixed(2) : null; } return o; }).sort((a, b) => (b.med ?? 0) - (a.med ?? 0));
   }
-  function runLabs(tradesIn, K, lateT = [], m10T = [], epT = [], lsT = [], xT = [], bcT = []) {
+  function runLabs(tradesIn, K, lateT = [], m10T = [], epT = [], lsT = [], xT = [], bcT = [], dpT = []) {
     labRowsMem = {};
     const lockOn = lockTiers(K).length > 0;   // MC 2026-11-21 protect profit tiers or the progressive stop (see sim)
     const LABS = labDefs(K), plain = tradesIn.filter(t => !t.late).map(t => t.px1 != null ? { ...t, px: t.px1 } : t), withLate = lateT.length ? [...plain, ...lateT].sort((a, b) => a.t - b.t) : plain;
@@ -2944,7 +2974,7 @@ export function createKalshi(state, env, keep) {
     const sim = (lab, from, baseline, cash = false, keep = false) => {
       const rows = keep ? [] : null;
       let bank = K.startUsd, peak = bank, dd = 0, n = 0, won = 0, sk = 0, skNet = 0; const day = {}, dayPk = {}, stopD = {}, eq = [], td = { n: 0, won: 0, net: 0 }, lockR = {}, wS = {}, tw = {}, wCap = K.winCap ?? 9; let ddRef = bank, ddLast = null;
-      const trades = lab.ls ? lsT : lab.bc ? bcT : lab.ep ? epT : lab.x && !baseline ? xMix[lab.x] : lab.m10Only && !baseline ? m10T : lab.late && !baseline ? withLate : plain;
+      const trades = lab.dip ? dpT : lab.ls ? lsT : lab.bc ? bcT : lab.ep ? epT : lab.x && !baseline ? xMix[lab.x] : lab.m10Only && !baseline ? m10T : lab.late && !baseline ? withLate : plain;
       for (const t of trades) {
         const cx = cash && !t.late && t.xPx != null, held = t.hw ?? t.won;
         if (!(cx || (t.fin ?? t.done)) || t.close < from) continue;
@@ -2983,7 +3013,7 @@ export function createKalshi(state, env, keep) {
     return [...LABS.map(lab => {
       // MC 2026-11-19 a Claude's pick lab starts with its first trade of either kind, not its first early or later buy: with a
       // cushion bar of 1.75 the first later buy came on Nov 6, which left four days of its trade-check buys off the line
-      const trades = lab.ls ? lsT : lab.bc ? bcT : lab.ep ? epT : lab.x ? xMix[lab.x] : lab.m10Only ? m10T : plain;
+      const trades = lab.dip ? dpT : lab.ls ? lsT : lab.bc ? bcT : lab.ep ? epT : lab.x ? xMix[lab.x] : lab.m10Only ? m10T : plain;
       const first = trades.find(t => t.done && t.win <= K.maxPerWindow && lab.filter(t) != null);
       if (!first) return { id: lab.id, name: lab.name, desc: lab.desc, color: lab.color, labOnly: !!(lab.m10Only || lab.ep || lab.bc || lab.found || (lab.x && !lab.run)), arch: ARCH.has(lab.id), since: null, n: 0, won: 0, net: 0, dd: 0, today: { n: 0, won: 0, net: 0 }, skipped: { n: 0, net: 0 }, eq: [], base: null, delta: null };
       const both = cash => { const r = sim(lab, first.close, false, cash, !cash), b = lab.id === 'rule' ? null : sim(lab, first.close, true, cash); if (r.rows) labRowsMem[lab.id] = r.rows.slice(-20000); delete r.rows;
