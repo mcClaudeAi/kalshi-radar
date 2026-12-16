@@ -895,6 +895,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
  .top .kstrip{transition:max-height .22s ease,opacity .18s ease,padding .22s ease;max-height:240px;overflow:hidden}
  .top.fold .kstrip{max-height:0;opacity:0;padding-top:0;padding-bottom:0}
 }
+@media (min-width:900px) and (max-width:1099px){.top .kpis.wide{display:none}.kstrip{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:0 22px 10px;overflow:visible}.kstrip .kp{min-width:0}}   /* MC 2026-12-16 the wide header tiles do not fit beside the sidebar under 1100px: the two-tile strip shows there instead */
 @media (min-width:1400px){#main table.tbl,#main table.kx-t,#main .kx-smt{max-width:1240px}}
 .kx-lall{display:block;width:100%;font-size:12px;color:var(--mute);margin-top:2px}   /* MC 2026-12-16 audit item 19: Labs' total across the accounts set, under each card's per-account net */
 .lh-acc.stl b{opacity:.5}.lh-stl{font-size:11px;color:var(--warn);font-style:normal}
@@ -7249,7 +7250,7 @@ function kxAutoUpd(){let repo='';try{repo=localStorage.getItem('kr-repo')||''}ca
     try{localStorage.setItem('kr-repo',r)}catch{}window.open(`https://github.com/${r}/new/main?filename=${encodeURIComponent('.github/workflows/update.yml')}&value=${encodeURIComponent(KR_WF)}`,'_blank','noopener');closeModal()}}
 // MC 2026-11-08 version and update check. Each copy updates itself once a day from the stable branch (GitHub Action in the repo);
 // this only tells the owner whether a newer release is out and when it will arrive.
-const KR_VERSION='1.3.257',KR_DATE='Dec 16, 2026';
+const KR_VERSION='1.3.258',KR_DATE='Dec 16, 2026';
 async function kxVerCheck(){const e=$('#kxver');if(!e)return;try{const r=await fetch('https://raw.githubusercontent.com/mcClaudeAi/kalshi-radar/stable/VERSION',{cache:'no-store'});if(!r.ok)return;const v=(await r.text()).trim();
   const cmp=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)-(y[i]||0)}return 0};
   e.innerHTML=cmp(v,KR_VERSION)>0?`<span class="warn">Version ${esc(v)} is out.</span> It installs on its own within the hour. <a href="#" onclick="kxUpdNow();return false">Update now</a>`:`released ${KR_DATE} · up to date`}catch{}}

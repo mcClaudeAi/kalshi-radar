@@ -2,6 +2,9 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.258 (Dec 16, 2026): header between 900 and 1100px
+- [fixed] With the sidebar now showing from 900px, the wide header tiles were cut off up to 1100px. The two-tile strip shows there instead.
+
 ## 1.3.257 (Dec 16, 2026): the full audit
 - [fixed] The dot and "bot offline" note at the top followed the old memecoin bot and had been red for weeks. They follow the Kalshi tracker now.
 - [fixed] Live account showed "Win rate NaN%" when the paper book had trades it had no room for.
