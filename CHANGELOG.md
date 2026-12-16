@@ -2,6 +2,9 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.256 (Dec 16, 2026): Analytics opens again
+- [fixed] Analytics did not open on this edition after 1.3.251: tapping it changed the title but left the last page showing. A line the page needs to build its trade records was being cut out when the edition was made.
+
 ## 1.3.255 (Dec 16, 2026): how each trade was bought
 - [new] The win and loss list and the trade sheet say how each trade was bought: Claude's pick at the trade check, Claude's pick late (a later buy), a Full Signal pick, BTC catch-up, or by hand. A market bought two ways across accounts shows both.
 
