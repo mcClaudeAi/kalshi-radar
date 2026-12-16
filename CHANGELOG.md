@@ -2,6 +2,12 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.261 (Dec 16, 2026): Strong cushion, later buy
+- [new] A new stand-beside rule: a coin whose cushion at the trade check was 2.0 or more is bought the first minute its price sits at 90¢ to 96¢ with 2.5 to 7.5 minutes left. In the 30 days to Dec 16 it won 126 of 126 on the saved minute prices, about 4 a day. Too few to call 100%; expect 97 to 99%.
+- [new] Paper home has a Strong cushion card beside BTC catch-up: its log at real order-book prices, how much of it overlaps Full Signal, and a switch to add it to the paper bank.
+- [new] Labs has "Strong cushion, later buy", with the history filled in from the saved minute prices.
+- [new] Live settings, under Later buys: "Buy Strong cushion later buys", each account's own. Off until you turn it on. Your size, stops, cash floor, window cap, schedule and price limits apply as at the trade check.
+
 ## 1.3.260 (Dec 16, 2026): BTC catch-up looks early only
 - [improved] BTC catch-up only looks with 7.5 to 8.5 minutes left (was 3 to 8). Of its logged picks, the early ones won 15 of 17; the later ones lost too often. The paper test, its card and the Labs line all follow the new rule, and the card still shows the old rule's record.
 
