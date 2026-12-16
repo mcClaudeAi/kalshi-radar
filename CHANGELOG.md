@@ -2,6 +2,10 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.249 (Dec 15, 2026): the win and loss list, tidied
+- [fixed] Trades the paper book had no room for ($0.00) are left out of the list, and a live market split across accounts goes under Wins or Losses by its total.
+- [improved] Older live trades show the tracker's readings from the trade check for that market.
+
 ## 1.3.248 (Dec 15, 2026): every win and loss under the chart
 - [new] Analytics, paper and live: under the Equity chart, a list of every win in the range picked above it (Day, Week, Month, All) with a Losses tab. Each row has the price, the result, the cushion and likely line at the buy, and where the coin finished against its target, with averages for the tab at the top. Newest first, 50 at a time.
 

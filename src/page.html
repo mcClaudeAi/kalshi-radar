@@ -3436,9 +3436,11 @@ const KXEQL={tab:'w',n:50,seg:null,rows:[],lab:''};
 function kxEqListGo(tab,more){if(tab)KXEQL.tab=tab;KXEQL.n=more?KXEQL.n+50:50;const el=$('#aneql');if(el)el.innerHTML=kxEqList(KXEQL.seg,KXEQL.rows,KXEQL.lab)}
 function kxEqList(seg,rows,lab){if(seg!=='paper'&&seg!=='live')return '';KXEQL.seg=seg;KXEQL.rows=rows||[];KXEQL.lab=lab;const live=seg==='live';
   const G=new Map();for(const r of KXEQL.rows){const k=r.t+'|'+r.coin+'|'+r.side;const g=G.get(k)||{t:r.t,coin:r.coin,side:r.side,px:0,n:0,pnl:0,k:0,won:r.won,hand:r.hand};g.px+=r.px;g.k++;g.n+=r.n;g.pnl+=r.pnl;g.won=g.won&&r.won;G.set(k,g)}
-  const D=new Map();if(live){for(const x of kxLiveRecent())if(x.fill>0&&!D.has(x.close+'|'+x.coin))D.set(x.close+'|'+x.coin,{at:x.at,z:x.fl?.z,lk:x.fl?.lk,sw:x.fl?.sw,strike:x.strike,final:x.final})}
-  else{kxFinLoad();for(const x of KXFNP.rows||[])D.set(x.close+'|'+x.coin,{at:x.at,z:x.v?.z,lk:x.v?.lk,sw:x.v?.sw,strike:x.strike,final:x.final})}
-  const T=[...G.values()].sort((a,b)=>b.t-a.t),W=T.filter(g=>g.won),L=T.filter(g=>!g.won),P=KXEQL.tab==='w'?W:L,sum=A=>A.reduce((a,g)=>a+g.pnl,0),avg=(A,f)=>{const v=A.map(f).filter(x=>x!=null);return v.length?v.reduce((a,x)=>a+x,0)/v.length:null};
+  // live rows keep their readings for a few days only; older ones borrow the paper record's reading of the same market at the
+  // trade check (same coin, same close, same tracker reading), without the buy time since paper's is not live's
+  const D=new Map();kxFinLoad();for(const x of KXFNP.rows||[])D.set(x.close+'|'+x.coin,{at:live?null:x.at,z:x.v?.z,lk:x.v?.lk,sw:x.v?.sw,strike:x.strike,final:x.final});
+  if(live)for(const x of kxLiveRecent())if(x.fill>0)D.set(x.close+'|'+x.coin,{at:x.at,z:x.fl?.z,lk:x.fl?.lk,sw:x.fl?.sw,strike:x.strike,final:x.final});
+  const T=[...G.values()].filter(g=>g.n>0).sort((a,b)=>b.t-a.t),ok=g=>g.pnl>0.005||(Math.abs(g.pnl)<=0.005&&g.won),W=T.filter(ok),L=T.filter(g=>!ok(g)),P=KXEQL.tab==='w'?W:L,sum=A=>A.reduce((a,g)=>a+g.pnl,0),avg=(A,f)=>{const v=A.map(f).filter(x=>x!=null);return v.length?v.reduce((a,x)=>a+x,0)/v.length:null};
   const when=t=>new Date(t).toLocaleString('en-US',{timeZone:'America/New_York',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}),tm=t=>new Date(t).toLocaleTimeString('en-US',{timeZone:'America/New_York',hour:'numeric',minute:'2-digit'});
   const mgOf=g=>{const d=D.get(g.t+'|'+g.coin)||{};return d.strike>0&&d.final>0?(g.side==='yes'?d.final-d.strike:d.strike-d.final)/d.strike*100:null};
   const row=g=>{const d=D.get(g.t+'|'+g.coin)||{},mg=mgOf(g),rd=[d.z!=null?`cushion ${(+d.z).toFixed(2)}`:'',d.lk!=null?`likely line ${(d.lk*100).toFixed(2)}%`:'',d.sw!=null&&d.sw>1?'lead all new':''].filter(Boolean).join(' · ');
@@ -3446,9 +3448,10 @@ function kxEqList(seg,rows,lab){if(seg!=='paper'&&seg!=='live')return '';KXEQL.s
   const az=avg(P,g=>D.get(g.t+'|'+g.coin)?.z),al=avg(P,g=>D.get(g.t+'|'+g.coin)?.lk),ap=avg(P,g=>g.px/g.k),am=avg(P,mgOf);
   const tabs=`<div class="kx-seg" role="group"><button aria-pressed="${KXEQL.tab==='w'}" onclick="kxEqListGo('w')">Wins ${n0(W.length)}</button><button aria-pressed="${KXEQL.tab==='l'}" onclick="kxEqListGo('l')">Losses ${n0(L.length)}</button></div>`;
   const stats=P.length?`<span>${usd(sum(P))} · avg price ${ap==null?'–':(ap*100).toFixed(1)+'¢'}${az!=null?` · avg cushion ${az.toFixed(2)}`:''}${al!=null?` · avg likely line ${(al*100).toFixed(2)}%`:''}${am!=null?` · avg finish ${am>=0?'+':''}${am.toFixed(2)}% vs target`:''}</span>`:'';
+  // rows with no contracts (the book had no room for them: "no room" in Trades) count for nothing and are left out
   const head='<thead><tr><th>Closed</th><th>Trade</th><th>Price</th><th>Result</th><th>At the buy</th><th>Finished vs target</th></tr></thead>';
   return `<div class="an-eqd"><div class="an-eqh"><b>Every ${KXEQL.tab==='w'?'win':'loss'}, ${esc(lab)}</b>${stats}<span class="r">${tabs}</span></div>
-   ${P.length?`<div class="tblwrap"><table class="kx-smt an-eqt">${head}<tbody>${P.slice(0,KXEQL.n).map(row).join('')}</tbody></table></div>${P.length>KXEQL.n?`<div class="note"><button class="btn sm" onclick="kxEqListGo(null,1)">Show ${Math.min(50,P.length-KXEQL.n)} more of ${n0(P.length-KXEQL.n)}</button></div>`:''}`:`<div class="note">No ${KXEQL.tab==='w'?'wins':'losses'} ${esc(lab)}.</div>`}${!live&&!KXFNP.rows?'<div class="note">Loading the readings…</div>':''}${live?'<div class="note">Readings show for recent live trades; older ones were kept without them.</div>':''}</div>`}
+   ${P.length?`<div class="tblwrap"><table class="kx-smt an-eqt">${head}<tbody>${P.slice(0,KXEQL.n).map(row).join('')}</tbody></table></div>${P.length>KXEQL.n?`<div class="note"><button class="btn sm" onclick="kxEqListGo(null,1)">Show ${Math.min(50,P.length-KXEQL.n)} more of ${n0(P.length-KXEQL.n)}</button></div>`:''}`:`<div class="note">No ${KXEQL.tab==='w'?'wins':'losses'} ${esc(lab)}.</div>`}${!KXFNP.rows?'<div class="note">Loading the readings…</div>':''}${live?'<div class="note">Older live trades show the tracker\'s reading at the trade check for that market; a buy by hand or a later buy was made at another moment.</div>':''}</div>`}
 function kxEqAll(){KXEQP.all=KXEQP.all?0:1;const el=$('#aneqd');if(el)el.innerHTML=kxEqDay(KXEQP.seg)}
 function kxEqShut(){KXEQP.seg=null;const el=$('#aneqd');if(el)el.innerHTML=''}
 function kxEqDay(seg){if(KXEQP.seg!==seg||!KXEQP.t)return '';const live=seg==='live',dayOf=live?kxDayL:kxDay,dk=dayOf(KXEQP.t),R=kxRowsOf(seg).filter(r=>(r.dk||dayOf(r.t))===dk);
@@ -7160,7 +7163,7 @@ function kxAutoUpd(){let repo='';try{repo=localStorage.getItem('kr-repo')||''}ca
     try{localStorage.setItem('kr-repo',r)}catch{}window.open(`https://github.com/${r}/new/main?filename=${encodeURIComponent('.github/workflows/update.yml')}&value=${encodeURIComponent(KR_WF)}`,'_blank','noopener');closeModal()}}
 // MC 2026-11-08 version and update check. Each copy updates itself once a day from the stable branch (GitHub Action in the repo);
 // this only tells the owner whether a newer release is out and when it will arrive.
-const KR_VERSION='1.3.248',KR_DATE='Dec 15, 2026';
+const KR_VERSION='1.3.249',KR_DATE='Dec 15, 2026';
 async function kxVerCheck(){const e=$('#kxver');if(!e)return;try{const r=await fetch('https://raw.githubusercontent.com/mcClaudeAi/kalshi-radar/stable/VERSION',{cache:'no-store'});if(!r.ok)return;const v=(await r.text()).trim();
   const cmp=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)-(y[i]||0)}return 0};
   e.innerHTML=cmp(v,KR_VERSION)>0?`<span class="warn">Version ${esc(v)} is out.</span> It installs on its own within the hour. <a href="#" onclick="kxUpdNow();return false">Update now</a>`:`released ${KR_DATE} · up to date`}catch{}}
