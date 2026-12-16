@@ -2,6 +2,9 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.259 (Dec 16, 2026): first paint after opening
+- [fixed] Since 1.3.257 Home could open showing "$undefined a trade" and today at $0.00 until something changed. It paints again as soon as the live figures arrive.
+
 ## 1.3.258 (Dec 16, 2026): header between 900 and 1100px
 - [fixed] With the sidebar now showing from 900px, the wide header tiles were cut off up to 1100px. The two-tile strip shows there instead.
 

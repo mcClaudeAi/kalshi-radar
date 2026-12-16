@@ -4217,7 +4217,8 @@ function kxSpark(pts,w=90,h=22,colr='var(--kx)'){if(!pts||pts.length<4)return ''
 async function kxPoll(){if(!KX.on)return;const fv=ST.fv,full=!!fv||!KX.live||KX.live.fallback||!KX.fullAt||Date.now()-KX.fullAt>30000,fr=(ST.tab==='kalshi'||document.querySelector('#mbox .kx-coinv'))&&!document.hidden,qs=[fr?'fresh=1':'',full?'':'lite=1'].filter(Boolean).join('&'),j=await getJ(fv?'/api/friends/live?id='+encodeURIComponent(fv.id):'/api/klive'+(qs?'?'+qs:''));if(ST.fv!==fv)return;
   if(j&&j.at&&j.lite&&KX.live?.live&&j.live){const P=KX.live.live;j.live.recent=P.recent;j.live.hist=P.hist;const pb={};for(const b of P.books||[])pb[b.id]=b;for(const b of j.live.books||[]){const o=pb[b.id];if(o){b.recent=o.recent;b.hist=o.hist}}}
   if(j&&j.at&&!j.lite)KX.fullAt=Date.now();
-  if(j&&j.at){KX.live=j;KX.liveAt=Date.now();if(j.live&&ST.D?.kalshi?.live&&(ST.D.kalshi.live.live?.slim||!ST.fv))ST.D.kalshi.live.live=j.live}else{const K=ST.D?.kalshi;if(K){KX.live={at:K.live?.at||0,scan:K.live?.scan||[],open:(K.pending||[]).map(t=>({tk:t.tk,coin:t.coin,side:t.side,px:t.px,ask:t.ask,n:t.n,cost:t.cost,at:t.t,close:t.close,strike:t.strike,title:t.title,yb:null,ya:null,last:null,path:t.path||[]})),fallback:true}}}
+  if(j&&j.at){KX.live=j;KX.liveAt=Date.now();if(j.live&&ST.D?.kalshi?.live&&(ST.D.kalshi.live.live?.slim||!ST.fv)){const was=ST.D.kalshi.live.live?.slim;ST.D.kalshi.live.live=j.live;if(was&&!kxSetHold())render()}}else{   // MC 2026-12-16 the first paint used the stub ("$undefined a trade", today $0.00) and nothing painted again while the snapshot was unchanged: paint once more when klive's full view first lands
+  const K=ST.D?.kalshi;if(K){KX.live={at:K.live?.at||0,scan:K.live?.scan||[],open:(K.pending||[]).map(t=>({tk:t.tk,coin:t.coin,side:t.side,px:t.px,ask:t.ask,n:t.n,cost:t.cost,at:t.t,close:t.close,strike:t.strike,title:t.title,yb:null,ya:null,last:null,path:t.path||[]})),fallback:true}}}
   // $1,468.47. Both read the same figures; the header is also redrawn by the 10-second page read, the numbers below only from
   // here, after the board. So an error drawing the board left them frozen until the tab was changed. Each step now runs on
   // its own, and the header redraw (paintChrome) repaints those numbers too, so the two can't disagree.
@@ -7250,7 +7251,7 @@ function kxAutoUpd(){let repo='';try{repo=localStorage.getItem('kr-repo')||''}ca
     try{localStorage.setItem('kr-repo',r)}catch{}window.open(`https://github.com/${r}/new/main?filename=${encodeURIComponent('.github/workflows/update.yml')}&value=${encodeURIComponent(KR_WF)}`,'_blank','noopener');closeModal()}}
 // MC 2026-11-08 version and update check. Each copy updates itself once a day from the stable branch (GitHub Action in the repo);
 // this only tells the owner whether a newer release is out and when it will arrive.
-const KR_VERSION='1.3.258',KR_DATE='Dec 16, 2026';
+const KR_VERSION='1.3.259',KR_DATE='Dec 16, 2026';
 async function kxVerCheck(){const e=$('#kxver');if(!e)return;try{const r=await fetch('https://raw.githubusercontent.com/mcClaudeAi/kalshi-radar/stable/VERSION',{cache:'no-store'});if(!r.ok)return;const v=(await r.text()).trim();
   const cmp=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)-(y[i]||0)}return 0};
   e.innerHTML=cmp(v,KR_VERSION)>0?`<span class="warn">Version ${esc(v)} is out.</span> It installs on its own within the hour. <a href="#" onclick="kxUpdNow();return false">Update now</a>`:`released ${KR_DATE} · up to date`}catch{}}
