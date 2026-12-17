@@ -2,6 +2,9 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.268 (Dec 17, 2026): switched-off tiles leave the Today box
+- [improved] The live Today box no longer shows a tile for a buy type that is switched off, like Full Signal early when early buys are off. If it bought something earlier today before you switched it off, the tile still shows.
+
 ## 1.3.267 (Dec 17, 2026): Claude's pick price ceiling is a setting
 - [new] Paper and Live settings have "Claude's pick price ceiling", under Maximum price. The Claude's pick playbooks were fixed at under 95¢; it stays 95 until you change it, and your Maximum price still applies on top, so raise both to take 96¢ to 98¢.
 
