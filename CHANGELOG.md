@@ -2,6 +2,9 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.267 (Dec 17, 2026): Claude's pick price ceiling is a setting
+- [new] Paper and Live settings have "Claude's pick price ceiling", under Maximum price. The Claude's pick playbooks were fixed at under 95¢; it stays 95 until you change it, and your Maximum price still applies on top, so raise both to take 96¢ to 98¢.
+
 ## 1.3.266 (Dec 17, 2026): paper trade counts
 - [fixed] Paper Analytics counted trades the book had no room for (0 contracts) as trades, and as losses when the market went the other way, so the Equity header could read "214 trades, 212 won" beside a list of 208 wins and no losses.
 
