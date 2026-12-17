@@ -2,6 +2,9 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.265 (Dec 17, 2026): folds stay open
+- [fixed] "Passed, if taken" on Home closed again a few seconds after you opened it. It, the Problems and live-against-paper cards and the settings-difference folds now stay the way you leave them.
+
 ## 1.3.264 (Dec 16, 2026): Strong cushion tile on live Home
 - [new] With Strong cushion later buys on, the live Today box has its own tile for them beside Claude's pick and Full Signal. They no longer count under "Claude's pick, late".
 - [fixed] The Today box read "All accounts only". It says "only" for a single account and nothing for all.
