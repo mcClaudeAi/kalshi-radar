@@ -2,6 +2,9 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.266 (Dec 17, 2026): paper trade counts
+- [fixed] Paper Analytics counted trades the book had no room for (0 contracts) as trades, and as losses when the market went the other way, so the Equity header could read "214 trades, 212 won" beside a list of 208 wins and no losses.
+
 ## 1.3.265 (Dec 17, 2026): folds stay open
 - [fixed] "Passed, if taken" on Home closed again a few seconds after you opened it. It, the Problems and live-against-paper cards and the settings-difference folds now stay the way you leave them.
 
