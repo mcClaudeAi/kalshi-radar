@@ -2,6 +2,9 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.269 (Dec 17, 2026): Reading charts in Labs
+- [new] Three Labs lines that read the chart: a MACD cross breakout at 75¢ to 88¢, an early breakout at 60¢ to 75¢, and a reversal breakout at 88¢ to 97¢ (the coin breaks back through a trend line that was heading against it). Each needs a real cushion as well. Their history from Aug 21 is filled in from Kalshi's quoted minute prices; from today the tracker logs them itself at the real order book. Labs only, nothing buys on them.
+
 ## 1.3.268 (Dec 17, 2026): switched-off tiles leave the Today box
 - [improved] The live Today box no longer shows a tile for a buy type that is switched off, like Full Signal early when early buys are off. If it bought something earlier today before you switched it off, the tile still shows.
 
