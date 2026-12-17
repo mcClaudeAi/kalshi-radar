@@ -597,7 +597,8 @@ export function createBooks(D) {
         // MC 2026-11-20 the same split Main sends (by hand, later buys, passed) so Today on Home can show any one account
         today: { n: done.length, won: done.filter(wonL).length, net: +realized(done).toFixed(2), open: t.filter(x => !x.result).length,
           hand: (h => ({ n: h.length, won: h.filter(wonL).length, net: +realized(h).toFixed(2) }))(done.filter(x => x.hand)),
-          mpe: (h => ({ n: h.length, won: h.filter(wonL).length, net: +realized(h).toFixed(2) }))(done.filter(x => !x.hand && x.strat === 'mp' && x.close - x.at > 600000)), mpl: (h => ({ n: h.length, won: h.filter(wonL).length, net: +realized(h).toFixed(2) }))(done.filter(x => !x.hand && x.strat === 'mp' && !(x.close - x.at > 600000))),
+          scb: (h => ({ n: h.length, won: h.filter(wonL).length, net: +realized(h).toFixed(2) }))(done.filter(x => !x.hand && x.strat === 'sc')),   // MC 2026-12-16 Strong cushion later buys, also inside late, for their own tile on Home
+        mpe: (h => ({ n: h.length, won: h.filter(wonL).length, net: +realized(h).toFixed(2) }))(done.filter(x => !x.hand && x.strat === 'mp' && x.close - x.at > 600000)), mpl: (h => ({ n: h.length, won: h.filter(wonL).length, net: +realized(h).toFixed(2) }))(done.filter(x => !x.hand && x.strat === 'mp' && !(x.close - x.at > 600000))),
           late: (h => ({ n: h.length, won: h.filter(wonL).length, net: +realized(h).toFixed(2) }))(done.filter(x => !x.hand && x.late)),
           ...(() => { const ps = today(b).filter(x => x.skipped && x.strat && !(x.fill > 0)), rs = ps.map(x => [x, D.resOf ? D.resOf(x.tk) : null]).filter(z => z[1]); return { passed: ps.length, pWon: rs.filter(z => z[1] === z[0].side).length, pLost: rs.filter(z => z[1] !== z[0].side).length, pNet: D.passNet ? D.passNet(rs.map(z => [z[0].paperPx, z[1] === z[0].side]), b.size) : null, ph: passH(b) }; })() },
         lock: lockView(cfgOf(b, D.mainCfg?.() || {}), dayRun(today(b), b)),

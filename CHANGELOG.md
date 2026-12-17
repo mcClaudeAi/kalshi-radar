@@ -2,6 +2,10 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.264 (Dec 16, 2026): Strong cushion tile on live Home
+- [new] With Strong cushion later buys on, the live Today box has its own tile for them beside Claude's pick and Full Signal. They no longer count under "Claude's pick, late".
+- [fixed] The Today box read "All accounts only". It says "only" for a single account and nothing for all.
+
 ## 1.3.263 (Dec 16, 2026): no replay of old wins on refresh
 - [fixed] Since 1.3.257 the last few settled live trades dropped in as "won" chips every time the page was refreshed. Only trades that settle while the page is open show now.
 
