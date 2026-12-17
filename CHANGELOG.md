@@ -2,6 +2,9 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.270 (Dec 17, 2026): scanner says "will buy"
+- [improved] On the scanner, a coin that passes every trade-check setting is tagged "will buy" (blue). One that is priced high enough but will be passed is tagged with the reason, like "passes: likely line" or "passes: cushion" (amber), or "price only" before the tracker has read its chart. The old "would take" tag looked like a buy when it wasn't.
+
 ## 1.3.269 (Dec 17, 2026): Reading charts in Labs
 - [new] Three Labs lines that read the chart: a MACD cross breakout at 75¢ to 88¢, an early breakout at 60¢ to 75¢, and a reversal breakout at 88¢ to 97¢ (the coin breaks back through a trend line that was heading against it). Each needs a real cushion as well. Their history from Aug 21 is filled in from Kalshi's quoted minute prices; from today the tracker logs them itself at the real order book. Labs only, nothing buys on them.
 
