@@ -2,6 +2,10 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.287 (Dec 18, 2026): live Full Signal changes stay out of paper
+
+- [fixed] Changing a Full Signal setting in Live settings also changed paper when paper had never saved its own value for it. Paper now keeps the value it was running on, and changes only when you change it on the paper side.
+
 ## 1.3.286 (Dec 18, 2026): version on Home
 
 - [new] Home shows your version next to the Paper / Live switch, with "up to date" or "new version available". Tap it when a new one is out to update.

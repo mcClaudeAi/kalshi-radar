@@ -3390,6 +3390,12 @@ export function createKalshi(state, env, keep) {
       const lockCh = isL && LOCK_KEYS.some(k => k in out);
       if (bk) { await books.setCfg(bk.id, pickL({ ...cur, ...out }), ch.join(', '), lockCh ? cur : null); viewDirty = true; await publish(true); return { ok: true, msg: `${bk.name} now has its own live rules: ${ch.join(', ')}.` }; }
       if (!isL) { if (out.fsPaper === 1) out.fsPaperAt = Date.now(); if (out.bcPaper === 1) out.bcPaperAt = Date.now(); if (out.scPaper === 1) out.scPaperAt = Date.now(); if (out.paperAccts != null) out.acLog = [{ at: 0, n: out.paperAccts }]; }   // MC 2026-12-11 the whole record, see acctsAt   // the paper book takes these picks from the moment they are switched on, never from before
+      // MC 2026-12-18 Mitchell changed Full Signal's least Check from 1.7 to 1.5 in live and paper moved to 1.5 too. Paper had never
+      // saved its own Check, and a Full Signal setting paper has not saved reads live's (fsC, kxPaperFs), so any live change carried
+      // straight into the paper book. A live Full Signal change now first writes live's old value into paper wherever paper had
+      // none, so paper keeps the number it was running on and only changes when it is changed on the paper side.
+      if (isL && !bk) { const pin = {}; for (const k of FS_KEYS) if (k in out && cfgP[k] == null && JSON.stringify(out[k] ?? null) !== JSON.stringify(cfgL?.[k] ?? null)) pin[k] = cfgL?.[k] ?? { mpEdge: MPE, mpZ: MPZ, mpDp: MPD, mpLk: MPLK, mpMin: 0.85, mpMax: MPX, mpCap: 2, mpEnd: 4, mpAfter: 8, mpNoPre: 0, mpPreZ: 2, mpNews: 1 }[k];
+        if (Object.keys(pin).length) { cfgP = { ...cfgP, ...pin }; await kv.put('kcfg', cfgP); say(`PAPER kept its own ${Object.keys(pin).join(', ')} while live changed`); } }
       if (isL) { if (lockCh) { if (!lockLevel(cfgL, dayRunL().pk)?.on) out.lockFrom = Date.now(); await books.lockMark(cfgL); } cfgL = { ...cfgL, ...out }; await kv.put('kcfgL', cfgL); say(`LIVE settings: ${ch.join(', ')}`); } else { cfgP = { ...cfgP, ...out }; await kv.put('kcfg', cfgP); }
       viewDirty = true; await publish(true);
       return { ok: true, msg: `${isL ? 'Live' : 'Paper'} settings saved: ${ch.join(', ')}.` };
