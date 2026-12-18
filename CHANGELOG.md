@@ -2,6 +2,10 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.290 (Dec 18, 2026): money moves report back
+
+- [fixed] Move winnings, Make even and Sweep to Main could finish with nothing said on the page: moving money account by account took longer than the page waited for an answer. It now waits up to 4 minutes and says it is moving money meanwhile.
+
 ## 1.3.289 (Dec 18, 2026): Move winnings reads Money in
 
 - [improved] Move winnings fills in what you put in from Money in (deposits less withdrawals, the ones you count), the same Put in figure Home shows. You can still change it.

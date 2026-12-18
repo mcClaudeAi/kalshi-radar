@@ -3057,8 +3057,12 @@ async function cmd(type,args,label){
   const r=await api('/api/cmd',{type,args,label});
   if(!r.id){t.err(label,r.msg||'Not sent.');if(r.status===403)loadMe();return null}
   t.upd(botAge()>20?'Queued. The bot looks slow to check in; it runs within 45s or not at all.':'Waiting for the bot…');
-  for(let i=0;i<45;i++){await sleep(1200);const l=await getJ('/api/cmds');if(l)ST.cmds=l;const c=(l||[]).find(x=>x.id===r.id);
-    if(c&&c.status==='running')t.upd('The bot is on it…');
+  // MC 2026-12-18 Move winnings ran with no word on the page: its money steps (a balance read, the crypto shard brought back and
+  // waited for, then the transfer, for each account) took longer than the 54 seconds this waits, and the toast gave up quietly.
+  // The multi-account money moves now wait up to 4 minutes and say they are moving money meanwhile.
+  const many=type==='kalshiBook'&&/^(even|sweep|winnings)$/.test(args?.op||'');
+  for(let i=0;i<(many?200:45);i++){await sleep(1200);const l=await getJ('/api/cmds');if(l)ST.cmds=l;const c=(l||[]).find(x=>x.id===r.id);
+    if(c&&c.status==='running')t.upd(many?'Moving money, one account at a time. This can take a minute or two…':'The bot is on it…');
     // MC 2026-12-07 request 19: a settings form the tracker answers "Nothing changed" to is drawn again from the tracker's own
     // numbers, like a saved one. The page only sends what it reads as a change, so that answer means the form was out of date.
     if(c&&['done','failed','expired'].includes(c.status)){(c.status==='done'?t.ok:t.err)(label,c.msg||c.status);if((c.status==='done'||/^Nothing changed/.test(c.msg||''))&&(ST.tab==='kset'||ST.tab==='kslive')){const w=document.querySelector('.kx-setw');if(w)w.dataset.stale='1'}load();if(ST.tab==='controls')render();return c}}
@@ -7388,7 +7392,7 @@ function kxAutoUpd(){let repo='';try{repo=localStorage.getItem('kr-repo')||''}ca
     try{localStorage.setItem('kr-repo',r)}catch{}window.open(`https://github.com/${r}/new/main?filename=${encodeURIComponent('.github/workflows/update.yml')}&value=${encodeURIComponent(KR_WF)}`,'_blank','noopener');closeModal()}}
 // MC 2026-11-08 version and update check. Each copy updates itself once a day from the stable branch (GitHub Action in the repo);
 // this only tells the owner whether a newer release is out and when it will arrive.
-const KR_VERSION='1.3.289',KR_DATE='Dec 18, 2026';
+const KR_VERSION='1.3.290',KR_DATE='Dec 18, 2026';
 async function kxVerCheck(){const e=$('#kxver');if(!e)return;try{const r=await fetch('https://raw.githubusercontent.com/mcClaudeAi/kalshi-radar/stable/VERSION',{cache:'no-store'});if(!r.ok)return;const v=(await r.text()).trim();
   const cmp=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)-(y[i]||0)}return 0};
   e.innerHTML=cmp(v,KR_VERSION)>0?`<span class="warn">Version ${esc(v)} is out.</span> It installs on its own within the hour. <a href="#" onclick="kxUpdNow();return false">Update now</a>`:`released ${KR_DATE} · up to date`}catch{}}
