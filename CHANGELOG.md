@@ -2,6 +2,9 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.272 (Dec 17, 2026): tap a pick on the paper cards
+- [new] On the BTC catch-up, Strong cushion and Full Signal paper cards, tap a row for its sheet: price, contracts, when it was bought and how many minutes were left, the cushion and the other readings, the target and where it settled, and the same "How it played out" replay as Trades. Back returns to the list on the same page.
+
 ## 1.3.271 (Dec 17, 2026): BTC catch-up live switch, shorter card lists
 - [new] Live settings, under Later buys, has "Buy BTC catch-up", off until you turn it on. Its note says in plain words what it buys and when, with its record so far. When it is on for any account, Home's Today box gets a BTC catch-up tile.
 - [improved] The BTC catch-up, Strong cushion and Full Signal paper cards fit the screen: each page of the list holds as many rows as fit, and the longer notes sit under "How it works".
