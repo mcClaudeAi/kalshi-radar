@@ -712,6 +712,38 @@ export function createBooks(D) {
       D.say(`BOOKS swept to Main, leaving $${(keep / 100).toFixed(2)} each: ${done.join('; ')}`);
       return { ok: true, msg: `Swept $${(plan.reduce((t, p) => t + p.d, 0) / 100).toFixed(2)} to Main, leaving $${(keep / 100).toFixed(2)} each: ${done.join('; ')}.${skip}` };
     }
+    // MC 2026-12-18 Mitchell: "move winnings": pick one account, take the winnings (a share of them, as a percent) from all the
+    // others, winnings being their cash less what was put in, move that to the picked account, and even the others out with what
+    // is left. to is the account that gets the winnings ('main' or a sub id); ids are the sub accounts taking part besides it, and
+    // withMain puts Main among the others. inv is the dollars put into the others in all, entered on the form and kept here as the
+    // next default. Each of the others ends at (their cash - moved) / count, the picked account at its cash + moved, and accounts
+    // not ticked are left alone. Kalshi only moves money between Main and a sub account, so it runs like Make even: money comes
+    // out to Main first, then goes out from Main, and it stops at the first step that fails, saying what had moved. It will not
+    // run while any account taking part has a trade open. dry returns the plan and moves nothing.
+    if (op === 'winnings') {
+      const last = (await kv.get('kwinv')) || null;
+      if (!D.mainKeys()) return { ok: false, msg: 'Money moves with the main Kalshi key, and it is not connected.' };
+      const to = String(a.to || ''), T = to === 'main' ? null : list.find(x => x.id === to); if (to !== 'main' && !T) return { ok: false, msg: 'Pick the account the winnings go to.' };
+      const withMain = to !== 'main' && !!a.withMain, ids = Array.isArray(a.ids) ? a.ids.map(String) : [], G = list.filter(x => ids.includes(x.id) && x.id !== to), n = G.length + (withMain ? 1 : 0);
+      if (!n) return { ok: false, msg: 'Tick at least one account to take winnings from.' };
+      const pct = Math.min(100, Math.max(0, +a.pct)), inv = Math.round(+a.inv * 100); if (!isFinite(pct) || !(pct > 0)) return { ok: false, msg: 'Pick a share of the winnings to move, above 0%.' }; if (!isFinite(inv) || inv < 0) return { ok: false, msg: 'Enter what was put into these accounts, $0 or more.' };
+      const openIn = [...G, ...(T ? [T] : [])].filter(k => [...L[k.id].values()].some(x => x.fill > 0 && !x.result)).map(k => k.name); if (a.mainOpen && (withMain || to === 'main')) openIn.unshift('Main');
+      if (openIn.length) return { ok: false, msg: `${openIn.join(', ')} ${openIn.length === 1 ? 'has' : 'have'} a trade open. Move winnings when nothing is open, so the cash is not still moving.` };
+      for (const k of [...G, ...(T ? [T] : [])]) { S[k.id].balAt = 0; await balance(k, true); if (S[k.id].bal == null) return { ok: false, msg: `Could not read ${k.name}'s cash, so nothing was moved.` }; }
+      const mb = Math.round(+a.mainBal * 100); if ((withMain || to === 'main') && !isFinite(mb)) return { ok: false, msg: 'Could not read the main account\'s cash, so nothing was moved.' };
+      const c = k => Math.round(S[k.id].bal * 100), sumO = G.reduce((t, k) => t + c(k), 0) + (withMain ? mb : 0), earn = sumO - inv, moved = earn > 0 ? Math.floor(earn * pct / 100) : 0, each = Math.floor((sumO - moved) / n);
+      const plan = G.map(k => ({ id: k.id, name: k.name, bal: c(k), d: each - c(k) })).filter(p => Math.abs(p.d) >= 100); if (T && moved >= 100) plan.push({ id: T.id, name: T.name, bal: c(T), d: moved, to: 1 });
+      if (a.dry) return { ok: true, dry: 1, last, sum: sumO / 100, earn: earn / 100, moved: moved / 100, each: each / 100, plan };
+      if (!(moved >= 100)) return { ok: false, msg: earn > 0 ? `That is under $1 of winnings to move ($${(moved / 100).toFixed(2)}).` : `No winnings: these accounts hold $${(sumO / 100).toFixed(2)}, not more than the $${(inv / 100).toFixed(2)} put in.` };
+      await kv.put('kwinv', { inv: inv / 100, to, pct, at: Date.now() });
+      const done = [];
+      for (const p of [...plan.filter(p => p.d < 0), ...plan.filter(p => p.d > 0)]) { const amt = Math.abs(p.d) / 100, r = await command({ op: p.d < 0 ? 'withdraw' : 'fund', id: p.id, amount: amt }, labIds);
+        if (!r.ok) return { ok: false, msg: `${done.length ? `Moved so far: ${done.join('; ')}. Then ` : ''}${p.d < 0 ? `taking $${amt.toFixed(2)} out of ${p.name}` : `sending $${amt.toFixed(2)} to ${p.name}`} did not go through: ${r.msg} Nothing is lost; the money is on Main or still where it was.` };
+        done.push(p.d < 0 ? `$${amt.toFixed(2)} out of ${p.name}` : `$${amt.toFixed(2)} to ${p.name}`); }
+      const tn = T ? T.name : 'Main';
+      D.say(`BOOKS moved winnings: $${(moved / 100).toFixed(2)} (${pct}% of $${(earn / 100).toFixed(2)}) to ${tn}, the others at about $${(each / 100).toFixed(2)} each: ${done.join('; ')}`);
+      return { ok: true, msg: `Moved $${(moved / 100).toFixed(2)} of winnings to ${tn}; the other ${n} account${n === 1 ? '' : 's'} now hold about $${(each / 100).toFixed(2)} each.` };
+    }
     // MC 2026-11-15 Steven: when a live setting changes on the main account, ask whether to carry it to every subaccount, then
     // update them all. The rule settings (coins, price band, schedule, window cap, profit target, price room) were already
     // shared: every book reads live's. What each book keeps for itself is its playbook, $ a trade, daily loss cap and cash

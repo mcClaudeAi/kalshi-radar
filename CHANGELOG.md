@@ -2,6 +2,10 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.288 (Dec 18, 2026): Move winnings
+
+- [new] Move winnings, next to Sweep to Main. Pick the account the winnings go to, the share of the winnings to move, and what you put into the other accounts. Winnings are their cash less what was put in. That share moves to the account you picked and the other ticked accounts are evened out with what is left. The form previews every account before and after, and nothing moves until you hold to confirm.
+
 ## 1.3.287 (Dec 18, 2026): live Full Signal changes stay out of paper
 
 - [fixed] Changing a Full Signal setting in Live settings also changed paper when paper had never saved its own value for it. Paper now keeps the value it was running on, and changes only when you change it on the paper side.
