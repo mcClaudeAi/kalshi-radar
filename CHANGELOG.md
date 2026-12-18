@@ -2,6 +2,9 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.274 (Dec 17, 2026): BTC catch-up cushion saves its decimals
+- [fixed] Saving "BTC catch-up: least cushion" at 0.8 (or any value with a decimal) came back as 1. It now keeps two decimals.
+
 ## 1.3.273 (Dec 17, 2026): BTC catch-up cushion setting
 - [new] "BTC catch-up: least cushion (moves)" in Paper and Live settings, 0.6 to 2, starting at 0.6 (the rule as it was). On paper it sets which logged picks count on the card, in the paper bank and in Labs; the log keeps every pick from 0.6, so a change re-reads the whole record. On live it sets what each account buys once Buy BTC catch-up is on.
 
