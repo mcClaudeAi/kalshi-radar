@@ -484,9 +484,23 @@ export const passCat = (x, v) => { const s = String(x.skipped || ''); v = x.fl |
   if (/no likely-line reading/.test(s)) return v.dp != null && v.dp <= -2 ? 'dip' : v.r2 != null && v.r2 >= 0.7 ? 'path' : 'lk';
   if (/whole lead is new/.test(s)) return 'sw'; if (/likely line/.test(s)) return 'lk'; if (/usual moves from its target/.test(s)) return 'z'; if (/wrong side of its target in the last 30/.test(s)) return 'dip';
   if (/only buys under/.test(s)) return 'px'; if (/straight/.test(s)) return 'path'; return 'other'; };
-export const passHist = (rows, size, resOf, volOf, now = Date.now()) => { const out = {}, P = rows.filter(x => x.skipped && x.strat && !(x.fill > 0) && x.at > now - 30 * 864e5);
+// MC 2026-12-18 Mitchell: "is there a way to clean up that passed if taken table to be accurate?" Each pass sat under the first rule
+// its wording named, though most failed two or more (a likely-line pass often had a thin cushion too), so the rows added up to far
+// more than loosening any one rule gives back: switching settings off one at a time on 30 days, the likely line row read +$2,741
+// while turning the likely line off actually cost $67. With cfg (the account's settings) every trade-check pass is now checked
+// against all six trade-check rules from its own readings: cushion (chkZ), likely line (chkLk), lead all new (chkSw), the dip, the
+// path and the price ceiling. It sits under a rule only when that rule alone stopped it, so the row is what turning just that rule
+// off would have added; passes stopped by two or more go under 'multi'. A schedule pass counts under off only if every trade-check
+// rule would have let it through. Later-buy and other passes are one-rule already and keep their row.
+const passWhy = (c, x, v) => { if (!c || !v || v.z == null) return null; const px = x.paperPx, f = [];
+  if (v.z < (Number(c.chkZ) || 1) - 1e-9) f.push('z'); if (Number(c.chkLk) > 0 && !(v.lk != null && v.lk >= Number(c.chkLk) / 100 - 1e-12)) f.push('lk');
+  if (+c.chkSw && v.sw != null && v.sw > 1) f.push('sw'); if (v.dp != null && v.dp <= -2) f.push('dip'); if (v.r2 != null && v.r2 >= 0.7) f.push('path');
+  if (px > 0 && px >= Math.min(0.99, Math.max(0.9, Number(c.pbMax) || 0.95)) - 1e-9) f.push('px'); return f; };
+const TCK = new Set(['z', 'lk', 'sw', 'dip', 'path', 'px', 'off']);
+export const passHist = (rows, size, resOf, volOf, now = Date.now(), cfg = null) => { const out = {}, P = rows.filter(x => x.skipped && x.strat && !(x.fill > 0) && x.at > now - 30 * 864e5);
+  const catOf = x => { const c0 = passCat(x, volOf?.(x.tk)); if (!cfg || !TCK.has(c0)) return c0; const f = passWhy(cfg, x, volOf?.(x.tk) || x.fl); if (!f) return c0; if (c0 === 'off') return f.length ? 'multi' : 'off'; return f.length === 1 ? f[0] : f.length ? 'multi' : c0; };
   const dNow = etDay(now);   // MC 2026-12-14 d1: today's passes alone (ET day), asked for to see which settings are saving the day
-  for (const [k, days] of [['d1', 0], ['d7', 7], ['d30', 30]]) { const g = {}, all = []; for (const x of P) { if (days ? x.at <= now - days * 864e5 : etDay(x.at) !== dNow) continue; const r = resOf(x.tk) || x.mr; if (r !== 'yes' && r !== 'no') continue; const z = [x.paperPx, r === x.side]; all.push(z); (g[passCat(x, volOf?.(x.tk))] ||= []).push(z); }
+  for (const [k, days] of [['d1', 0], ['d7', 7], ['d30', 30]]) { const g = {}, all = []; for (const x of P) { if (days ? x.at <= now - days * 864e5 : etDay(x.at) !== dNow) continue; const r = resOf(x.tk) || x.mr; if (r !== 'yes' && r !== 'no') continue; const z = [x.paperPx, r === x.side]; all.push(z); (g[catOf(x)] ||= []).push(z); }
     const S = A => [A.filter(z => z[1]).length, A.filter(z => !z[1]).length, passNet(A, size) ?? 0]; out[k] = { t: S(all), by: Object.fromEntries(Object.entries(g).map(([c, A]) => [c, S(A)])) }; }
   return out; };
 const passNet = (rows, size) => { let net = 0, n = 0; for (const [px, won] of rows) { if (!(px > 0 && px < 1) || !(size > 0)) continue; const c = Math.floor(size / px); if (c < 1) continue; net += (won ? c * (1 - px) : -c * px) - fee(px, c); n++; } return n ? +net.toFixed(2) : null; };
@@ -889,7 +903,7 @@ export function createKalshi(state, env, keep) {
   }
 
   // ---------- live account ----------
-  let phC = null; const passH = () => { const now = Date.now(); if (!phC || now - phC.at > 120000) phC = { at: now, v: passHist([...L.values()], ctl().sizeUsd, tk => rec.get(tk)?.result, tk => rec.get(tk)?.vol, now) }; return phC.v; };   // passHist above
+  let phC = null; const passH = () => { const now = Date.now(); if (!phC || now - phC.at > 120000) phC = { at: now, v: passHist([...L.values()], ctl().sizeUsd, tk => rec.get(tk)?.result, tk => rec.get(tk)?.vol, now, cfgL) }; return phC.v; };   // passHist above
   const todayL = () => { const d = etDay(Date.now()); return [...L.values()].filter(x => etDay(x.at) === d); };
   const realized = l => l.reduce((a, x) => a + (x.pnl ?? 0), 0);
   // MC 2026-12-02 request 17 (Steven): "give me the ability to stop trading if I hit an overall target across all accounts,
@@ -3129,7 +3143,7 @@ export function createKalshi(state, env, keep) {
         // MC 2026-11-10 what the playbook passed on today and how those would have gone, so a filter can be judged at a glance
         // MC 2026-12-15 the Passed, if taken table for paper too ("put these on paper too"): the same sums by rule for today, 7 and
         // 30 days, from the trades the paper playbook passed. Sized as all of paper's accounts together, the way live's All is.
-        ph: passHist(trades.filter(t => t.strat && t.run && t.done).map(t => ({ skipped: t.why || 'passed', strat: 1, at: t.close, tk: t.tk, paperPx: t.px1 ?? t.px, side: t.side, mr: t.won ? t.side : t.side === 'yes' ? 'no' : 'yes', fl: { dp: t.dp, r2: t.r2 } })), (K.sizeUsd || 50) * Math.max(1, +K.paperAccts || 1), () => null, null),
+        ph: passHist(trades.filter(t => t.strat && t.run && t.done).map(t => ({ skipped: t.why || 'passed', strat: 1, at: t.close, tk: t.tk, paperPx: t.px1 ?? t.px, side: t.side, mr: t.won ? t.side : t.side === 'yes' ? 'no' : 'yes', fl: { dp: t.dp, r2: t.r2 } })), (K.sizeUsd || 50) * Math.max(1, +K.paperAccts || 1), () => null, tk => rec.get(tk)?.vol, Date.now(), K),
         ...(() => { const ps = trades.filter(t => t.strat && t.run && etDay(t.close) === etDay(Date.now())), pd = ps.filter(t => t.done); return { passed: ps.length, pWon: pd.filter(t => t.won).length, pLost: pd.filter(t => !t.won).length, pNet: passNet(pd.map(t => [t.px, t.won]), K.sizeUsd) }; })(),
         ...(() => { const sk = trades.filter(t => t.ifPnl != null && t.run && etDay(t.close) === etDay(Date.now())); if (!sk.length) return {}; const x = +sk.reduce((a, t) => a + t.ifPnl, 0).toFixed(2); return { stop: { n: sk.length, won: sk.filter(t => t.ifPnl > 0).length, net: x, ifNet: +(sum(today) + x).toFixed(2) } }; })() },
       avg: done.length ? +(sum(done) / done.length).toFixed(2) : 0, streak, uncappedNet: +(balU - K.startUsd).toFixed(2), capped: trades.filter(t => t.capped).length,

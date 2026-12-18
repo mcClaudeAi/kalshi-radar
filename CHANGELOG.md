@@ -2,6 +2,9 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.277 (Dec 18, 2026): Passed, if taken counts each rule on its own
+- [improved] The "Passed, if taken" table used to put each pass under the first rule it named, though most broke several, so the rows added up to far more than loosening any one rule gives back. Each trade-check pass is now checked against all your trade-check rules (cushion, likely line, lead all new, dip, path, price ceiling) and sits under a rule only when that rule alone stopped it. Passes that broke two or more rules have their own row. Applies to live, every account and paper.
+
 ## 1.3.276 (Dec 18, 2026): smaller Today tiles
 - [improved] Paper's Today box: a test tile's note is one short line ("Test · 16 of 18 won · +$466.62"), and each tile keeps its own height, so Full Signal no longer stretches to match the tile beside it.
 
