@@ -3809,7 +3809,10 @@ function kxRd(s,side){side=side||s?.leader;if(!s||!side||!(s.strike>0))return nu
   {const T=KX.px[c]?.ticks||[],t0=Date.now()/1000-60;let p1=null;for(let i=T.length-1;i>=0;i--)if(T[i][0]<=t0){p1=T[i][1];break}if(u>0&&p1!=null&&T[0][0]<=t0-5)dz=(mg-sgn(p1))/u}
   if(cl&&ct&&s.open){const at=t=>{const i=ct.indexOf(t);return i>=0?cl[i]:null},o=s.open/1000,a=at(o-960),b=at(o-60);if(a!=null&&b!=null&&a!==b)pv=(b>a)===(side==='yes')}
   const spr=s.ya!=null&&s.yb!=null?Math.round((s.ya-s.yb)*100):null;
-  return {side,z,mg,w:w&&!w.done?w.p:null,ask,r2,same,n:L.length,left:(s.close-Date.now())/60000,dp,dz,pv,spr,el:(Date.now()-s.open)/60000}}
+  // lk is kxLk (the server's likely line, same arithmetic); sw is the server's lead-age reading from the same candles: how much of
+  // today's lead is new against the close 20 minutes back (over 1 means it was on the other side then, the trade check's rule).
+  const lk=kxLk(s,side);let sw=null;if(cl&&cl.length>=20&&mg>0)sw=+((mg-sgn(cl[cl.length-20]))/mg).toFixed(3);
+  return {side,z,mg,w:w&&!w.done?w.p:null,ask,r2,same,n:L.length,left:(s.close-Date.now())/60000,dp,dz,pv,spr,el:(Date.now()-s.open)/60000,lk,sw}}
 // MC 2026-11-21 asked if the check was as accurate as it could get. Retested on every minute a leader sat at 80c to 97c from
 // Aug 21 to Nov 20 (291,000 chances), fit on two months and checked on the third, every way round. The old count treated six
 // warnings alike, and its "won X% at Y¢" line was an average over 85c to 96c whatever this coin cost (an 80c buy got the 89c
@@ -3875,7 +3878,7 @@ function kxRdChipsR(r){if(!r)return '';const [zc,zw]=kxRdZ(r.z),S=r.side.toUpper
    // MC 2026-12-07 asked for on the trade's At the buy row: where the likely line was headed at the buy, as a margin past the target
    (r.lk!=null?`<span class="kx-rd ${r.lk>=.006?'pos':r.lk<0?'warn':''}" title="Where the coin was headed by the close at the buy, past the target on this side. 0.6% or more is the bar for the likely line setting; under 0 it was headed to the wrong side."><i>Likely line</i><b>${r.lk<0?'':'+'}${(r.lk*100).toFixed(2)}%</b> ${r.lk<0?'wrong side':'clear'}</span>`:'')+
    // MC 2026-12-14 the all-new lead tag, wanted once the swing rule was switched off so these trades can be followed on their own
-   (r.sw!=null&&r.sw>1?`<span class="kx-rd warn" title="Twenty minutes before the buy this coin was on the other side of its target, so the whole lead is new. The trade check can pass these (Trade check: pass a lead that is all new)."><i>Lead</i><b>all new</b> in 20 min</span>`:'')+
+   (r.sw!=null?(r.sw>1?`<span class="kx-rd warn" title="Twenty minutes earlier this coin was on the other side of its target, so the whole lead is new. The trade check can pass these (Trade check: pass a lead that is all new)."><i>Lead</i><b>all new</b> in 20 min</span>`:`<span class="kx-rd" title="Twenty minutes earlier this coin was already on this side of its target, so the lead is not all new. The trade check's lead rule lets it through."><i>Lead</i><b>held</b> 20 min</span>`):'')+
    (r.n>=3?`<span class="kx-rd ${split?'warn':r.same===r.n?'pos':''}" title="How many of this window's coins lean the same way as this one. Your own hand buys did far better when the coins all agreed than when they were split.${split?' They are split now.':''}"><i>Coins</i><b>${r.same} of ${r.n}</b> lean ${S}${split?' · split':''}</span>`:'')}
 // MC 2026-11-18 asked: light a row up when the readings line up for a buy and the coin is not held yet. "Strong setup" is all of:
 // a wide cushion (2 usual moves or more), a price from 85c to under 95c, a model win chance at least as high as the price,
@@ -7297,7 +7300,7 @@ function kxAutoUpd(){let repo='';try{repo=localStorage.getItem('kr-repo')||''}ca
     try{localStorage.setItem('kr-repo',r)}catch{}window.open(`https://github.com/${r}/new/main?filename=${encodeURIComponent('.github/workflows/update.yml')}&value=${encodeURIComponent(KR_WF)}`,'_blank','noopener');closeModal()}}
 // MC 2026-11-08 version and update check. Each copy updates itself once a day from the stable branch (GitHub Action in the repo);
 // this only tells the owner whether a newer release is out and when it will arrive.
-const KR_VERSION='1.3.277',KR_DATE='Dec 18, 2026';
+const KR_VERSION='1.3.278',KR_DATE='Dec 18, 2026';
 async function kxVerCheck(){const e=$('#kxver');if(!e)return;try{const r=await fetch('https://raw.githubusercontent.com/mcClaudeAi/kalshi-radar/stable/VERSION',{cache:'no-store'});if(!r.ok)return;const v=(await r.text()).trim();
   const cmp=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)-(y[i]||0)}return 0};
   e.innerHTML=cmp(v,KR_VERSION)>0?`<span class="warn">Version ${esc(v)} is out.</span> It installs on its own within the hour. <a href="#" onclick="kxUpdNow();return false">Update now</a>`:`released ${KR_DATE} · up to date`}catch{}}
