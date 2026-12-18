@@ -2,6 +2,10 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.283 (Dec 18, 2026): settings compare fits big screens
+
+- [improved] The compare window uses three columns on a wide screen and tighter rows, so the whole list fits without scrolling.
+
 ## 1.3.282 (Dec 18, 2026): settings compare on Home, wider on the web
 
 - [new] Home has the "Compare settings with <friend>" button next to the Full Signal chip.
