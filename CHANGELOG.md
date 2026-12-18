@@ -2,6 +2,9 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.276 (Dec 18, 2026): smaller Today tiles
+- [improved] Paper's Today box: a test tile's note is one short line ("Test · 16 of 18 won · +$466.62"), and each tile keeps its own height, so Full Signal no longer stretches to match the tile beside it.
+
 ## 1.3.275 (Dec 17, 2026): test tiles at your paper size
 - [fixed] A Strong cushion, Full Signal or BTC catch-up pick in the paper bank was dropped when Claude's pick's base rule would have bought that market at the trade check, even if your own trade-check settings (cushion, likely line, lead all new) had skipped it. It counts now when paper's trade check did not take the market.
 - [fixed] On Paper's Today box, the BTC catch-up and Strong cushion tiles, while they are tests outside the paper bank, showed their log at $50 in one account. They now count every paper account at paper's trade size, like the rest of the box, and the cards add what the picks come to at your paper setup.
