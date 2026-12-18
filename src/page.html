@@ -5759,6 +5759,7 @@ function kbSweep(){const A=kxAccts();if(A.length<2){toast('There are no sub acco
 // what was put in) and move it there, then even the others out with what is left. The form is the preview, worked out from the
 // cash on screen as you change it; the tracker reads every balance again when it runs (books.js op winnings). What was put in,
 // the share and the account picked are remembered on this device for next time.
+// withdrawals, the ones counted there), the same Put in figure Home shows, instead of a number typed and remembered here.
 let KBWN={to:'main',out:{},pct:100,inv:''};
 function kbWnCalc(){const A=kxAccts(),c=x=>Math.round((x.bal||0)*100),T=A.find(x=>(x.main?'main':x.id)===KBWN.to)||A[0],O=A.filter(x=>x!==T&&!KBWN.out[x.main?'main':x.id]);
   const pct=Math.min(100,Math.max(0,+KBWN.pct||0)),okI=KBWN.inv!==''&&isFinite(+KBWN.inv)&&+KBWN.inv>=0,inv=Math.round((+KBWN.inv||0)*100),sum=O.reduce((t,x)=>t+c(x),0),earn=sum-inv,moved=okI&&earn>0?Math.floor(earn*pct/100):0,each=O.length?Math.floor((sum-moved)/O.length):0;
@@ -5769,11 +5770,11 @@ function kbWnPaint(){const el=$('#kbwn');if(!el)return;const M=kbWnCalc(),f=c=>k
    ${bad?`<p class="ev-n neg">${bad}</p>`:`<p class="ev-n">Winnings: ${f(M.sum)} on the ${M.O.length} ticked account${M.O.length===1?'':'s'} less ${f(M.inv)} put in = <b>${f(M.earn)}</b>. ${M.pct}% of it, <b>${f(M.moved)}</b>, goes to ${esc(M.T.name)}, and the others end at about <b>${f(M.each)}</b> each. Differences under $1 are left alone.</p>`}`;
   const b=$('#mbox [data-mx="1"]');if(b)b.disabled=!!bad}
 function kbWin(){const A=kxAccts();if(A.length<2){toast('There are no sub accounts yet');return}let sv={};try{sv=JSON.parse(localStorage.getItem('kbWin')||'{}')||{}}catch{}
-  const ids=A.map(x=>x.main?'main':x.id),to=ids.includes(sv.to)?sv.to:(A.find(x=>!x.main&&!x.on)?.id||'main');KBWN={to,out:{},pct:sv.pct??100,inv:sv.inv??''};
+  const ids=A.map(x=>x.main?'main':x.id),to=ids.includes(sv.to)?sv.to:(A.find(x=>!x.main&&!x.on)?.id||'main');const lvM=(kxLv()||{}).money||[],dep=lvM.length?+lvM.reduce((a,x)=>a+x.usd,0).toFixed(2):null;KBWN={to,out:{},pct:sv.pct??100,inv:dep??sv.inv??''};
   kbForm('Move winnings',`<p>Takes a share of the winnings from the ticked accounts and moves it to the one you pick, then evens the rest out. Winnings are the ticked accounts' cash less what you put into them. Nothing moves until you confirm on the next step.</p>
    <label>Winnings go to<select onchange="KBWN.to=this.value;kbWnPaint()">${A.map(x=>{const v=x.main?'main':x.id;return `<option value="${esc(v)}" ${v===to?'selected':''}>${esc(x.name)}</option>`}).join('')}</select></label>
    <label>Share of the winnings, %<input type="number" inputmode="decimal" min="1" max="100" step="1" value="${esc(String(KBWN.pct))}" oninput="KBWN.pct=this.value;kbWnPaint()"></label>
-   <label>Put into the ticked accounts in all, $<input type="number" inputmode="decimal" min="0" step="1" value="${esc(String(KBWN.inv))}" placeholder="what you funded them with" oninput="KBWN.inv=this.value;kbWnPaint()"></label><div id="kbwn"></div>`,async()=>{const M=kbWnCalc();if(!M.okI||M.moved<100||M.open.length||!M.O.length)return false;const f=c=>kbM(c/100);
+   <label>Put into the ticked accounts in all, $<input type="number" inputmode="decimal" min="0" step="1" value="${esc(String(KBWN.inv))}" placeholder="what you funded them with" oninput="KBWN.inv=this.value;kbWnPaint()"></label>${dep!=null?`<p class="ev-n">Filled in from Money in: ${kbM(dep)} put in, net of withdrawals. Change it if some of that went to an account you left unticked or to the one getting the winnings.</p>`:''}<div id="kbwn"></div>`,async()=>{const M=kbWnCalc();if(!M.okI||M.moved<100||M.open.length||!M.O.length)return false;const f=c=>kbM(c/100);
     try{localStorage.setItem('kbWin',JSON.stringify({to:KBWN.to,pct:M.pct,inv:+KBWN.inv}))}catch{}closeModal();
     const ok=await confirmBox({title:`Move ${f(M.moved)} of winnings to ${M.T.name}?`,summary:M.rows.filter(r=>r.inn&&Math.abs(r.d)>=100).map(r=>[r.x.name,`${f(r.now)} to ${f(r.now+r.d)} (${r.d>0?'+':'−'}${f(Math.abs(r.d))})`]),warn:`${M.pct}% of ${f(M.earn)} in winnings (cash less the ${f(M.inv)} put in). Real money moves between your Kalshi accounts, one step at a time, through Main. Balances are read again as it runs, so the final figures can differ by a little from this preview. Moving it back is another move; nothing leaves Kalshi.`,confirm:'Move winnings',danger:true,hold:true});
     if(ok){await kbCmd({op:'winnings',to:KBWN.to,ids:M.O.filter(x=>!x.main).map(x=>x.id),withMain:M.O.some(x=>x.main),pct:M.pct,inv:+KBWN.inv},'Move winnings')}return false},'Continue');kbWnPaint()}
@@ -7387,7 +7388,7 @@ function kxAutoUpd(){let repo='';try{repo=localStorage.getItem('kr-repo')||''}ca
     try{localStorage.setItem('kr-repo',r)}catch{}window.open(`https://github.com/${r}/new/main?filename=${encodeURIComponent('.github/workflows/update.yml')}&value=${encodeURIComponent(KR_WF)}`,'_blank','noopener');closeModal()}}
 // MC 2026-11-08 version and update check. Each copy updates itself once a day from the stable branch (GitHub Action in the repo);
 // this only tells the owner whether a newer release is out and when it will arrive.
-const KR_VERSION='1.3.288',KR_DATE='Dec 18, 2026';
+const KR_VERSION='1.3.289',KR_DATE='Dec 18, 2026';
 async function kxVerCheck(){const e=$('#kxver');if(!e)return;try{const r=await fetch('https://raw.githubusercontent.com/mcClaudeAi/kalshi-radar/stable/VERSION',{cache:'no-store'});if(!r.ok)return;const v=(await r.text()).trim();
   const cmp=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)-(y[i]||0)}return 0};
   e.innerHTML=cmp(v,KR_VERSION)>0?`<span class="warn">Version ${esc(v)} is out.</span> It installs on its own within the hour. <a href="#" onclick="kxUpdNow();return false">Update now</a>`:`released ${KR_DATE} · up to date`}catch{}}

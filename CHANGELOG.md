@@ -2,6 +2,10 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.289 (Dec 18, 2026): Move winnings reads Money in
+
+- [improved] Move winnings fills in what you put in from Money in (deposits less withdrawals, the ones you count), the same Put in figure Home shows. You can still change it.
+
 ## 1.3.288 (Dec 18, 2026): Move winnings
 
 - [new] Move winnings, next to Sweep to Main. Pick the account the winnings go to, the share of the winnings to move, and what you put into the other accounts. Winnings are their cash less what was put in. That share moves to the account you picked and the other ticked accounts are evened out with what is left. The form previews every account before and after, and nothing moves until you hold to confirm.
