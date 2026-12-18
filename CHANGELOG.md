@@ -2,6 +2,11 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.284 (Dec 18, 2026): settings compare in cards
+
+- [improved] The compare window groups the differences into cards (Buying, Trade check, Full Signal picks, Schedule, Protect profit, Your mix, Account), each on its own background, flowing into as many columns as the screen has room for. Prices read in cents.
+- [fixed] The Close button on the compare window did nothing.
+
 ## 1.3.283 (Dec 18, 2026): settings compare fits big screens
 
 - [improved] The compare window uses three columns on a wide screen and tighter rows, so the whole list fits without scrolling.
