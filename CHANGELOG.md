@@ -2,6 +2,10 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.281 (Dec 18, 2026): compare live settings with a friend
+
+- [new] Live settings has a "Compare settings with <friend>" button for each friend sharing their live account with you. It opens a list of the live rules and account settings that differ between your dashboard and theirs, side by side. Balances and trades are never shown.
+
 ## 1.3.280 (Dec 18, 2026): accounts take turns reading cash
 
 - [fixed] When Kalshi turned balance reads away partway through a minute, the same last accounts in the list missed out every time and showed "checking cash…". Each minute now starts with a different account, so none is always last.
