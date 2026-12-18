@@ -2,6 +2,10 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.286 (Dec 18, 2026): version on Home
+
+- [new] Home shows your version next to the Paper / Live switch, with "up to date" or "new version available". Tap it when a new one is out to update.
+
 ## 1.3.285 (Dec 18, 2026): coin box AI read keeps up
 
 - [fixed] In the coin box, the AI read (and the hand-buy check) froze at what it said when the box opened. A ZEC that flipped from NO to YES still read "Would pass on NO, win chance 61%" minutes later. They now update with the rest of the box.
