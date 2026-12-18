@@ -2,6 +2,12 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.291 (Dec 18, 2026): sturdier money moves
+
+- [new] Make even, Sweep to Main and Move winnings show their progress on Home step by step ("$103.27 out of Gamble City ✓"), and say where they stopped if they stop.
+- [new] While one of them is running, every other money move waits instead of running on top of it. A run that has not moved for 3 minutes counts as stopped, so it never blocks for long.
+- [improved] Accounts that are switched off, like a savings account, start unticked in Make even, Sweep to Main and Move winnings, so money parked there is left alone unless you tick it.
+
 ## 1.3.290 (Dec 18, 2026): money moves report back
 
 - [fixed] Move winnings, Make even and Sweep to Main could finish with nothing said on the page: moving money account by account took longer than the page waited for an answer. It now waits up to 4 minutes and says it is moving money meanwhile.

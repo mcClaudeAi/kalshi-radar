@@ -160,9 +160,29 @@ export function createBooks(D) {
   const seal = async o => { const iv = crypto.getRandomValues(new Uint8Array(12)); return { iv: hex(iv), ct: hex(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await aes(), enc.encode(JSON.stringify(o)))) }; };
   const open = async b => JSON.parse(dec.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unhex(b.iv) }, await aes(), unhex(b.ct))));
 
+  // MC 2026-12-18 Move winnings went wrong tonight in two ways. A release mid-run left it half done with no word on the page, and
+  // when it was run again the first run was in fact still going (just slow, Kalshi was turning balance reads away), so two runs
+  // moved money at the same time. A multi-account move (Make even, Sweep to Main, Move winnings) is now a job: each step is
+  // written down as it happens (kmjob, shown on Home), every other money move is refused while one is running, and a job that
+  // has not stepped for 3 minutes counts as stopped, so it can never block forever. Running it again is how a stopped one is
+  // finished: each works from the cash as it is when it starts.
+  let JOB = null; const JOB_STALE = 180000;
+  const jobBusy = () => JOB && !JOB.end && Date.now() - JOB.hb < JOB_STALE ? JOB : null;
+  const jobSave = async () => { try { await kv.put('kmjob', JOB); } catch { } try { D.touch?.(); } catch { } };
+  async function jobRun(label, plan, step, okMsg, doneSay) {
+    JOB = { id: hex(crypto.getRandomValues(new Uint8Array(4))), label, at: Date.now(), hb: Date.now(), n: plan.length, steps: [], end: 0, ok: null, msg: '' }; await jobSave();
+    const done = [];
+    for (const p of plan) { JOB.hb = Date.now(); JOB.now = p.say; await jobSave(); const r = await step(p);
+      if (!r.ok) { JOB.steps.push({ t: p.say, ok: 0, why: r.msg }); JOB.end = Date.now(); JOB.ok = false; JOB.now = null;
+        JOB.msg = `${done.length ? `Moved so far: ${done.join('; ')}. Then ` : ''}${p.say} did not go through: ${r.msg} Nothing is lost; the money is on Main or still where it was. Run it again to finish.`; await jobSave(); return { ok: false, msg: JOB.msg }; }
+      done.push(p.say); JOB.steps.push({ t: p.say, ok: 1 }); }
+    JOB.end = Date.now(); JOB.ok = true; JOB.now = null; JOB.msg = okMsg(done); await jobSave(); if (doneSay) D.say(doneSay(done)); return { ok: true, msg: JOB.msg };
+  }
+  function jobView() { if (!JOB) return null; const t = Date.now(); if (JOB.end && t - JOB.end > 30 * 60000) return null; const dead = !JOB.end && t - JOB.hb >= JOB_STALE; return { label: JOB.label, at: JOB.at, n: JOB.n, steps: JOB.steps, now: dead ? null : JOB.now || null, end: JOB.end || null, ok: dead ? false : JOB.ok, dead, msg: dead ? `Stopped after ${JOB.steps.length} of ${JOB.n} steps (the tracker restarted or lost the connection). Nothing is lost; run it again to finish.` : JOB.msg }; }
   async function load() {
     if (list) return;
     list = (await kv.get('kbooks')) || [];
+    try { JOB = (await kv.get('kmjob')) || null; } catch { JOB = null; }
     for (const b of list) { L[b.id] = new Map(); // MC 2026-11-15 after every restart (each release is one) a book showed a dash for cash until its next balance check, which
       // read as the money being gone. The last balance read is kept on the book and shown until the fresh one arrives.
       S[b.id] = S[b.id] || { bal: b.lastBal ?? null, balAt: 0, shard: b.lastBal != null && b.lastCx != null ? { 0: Math.max(0, +(b.lastBal - b.lastCx).toFixed(2)), [D.XI]: b.lastCx } : {}, keyOk: null, err: null, errAt: 0, stopped: null, xferAt: 0, lastXfer: null, host: 0 }; }
@@ -619,6 +639,7 @@ export function createBooks(D) {
   // ---------- commands from the dashboard (signed-in, unlocked device only; the engine checks that) ----------
   async function command(a, labIds) {
     await load(); const op = a.op, b = list.find(x => x.id === a.id), nm = s => String(s || '').replace(/[\u0000-\u001f]/g, '').trim().slice(0, 30);
+    if (!a.job && !a.dry && /^(move|fund|withdraw|even|sweep|winnings)$/.test(op || '')) { const j = jobBusy(); if (j) return { ok: false, msg: `${j.label} is still moving money (${j.steps.length} of ${j.n} steps done${j.now ? `, now: ${j.now}` : ''}). Wait for it to finish; it shows on Home.` }; }
     const fresh = (name, sub, made, end) => ({ id: hex(crypto.getRandomValues(new Uint8Array(6))), name, sub, made, keyEnd: end, on: false, size: 10, loss: 100, floor: 0, strat: [], at: Date.now(), sellAt: 0, sellDone: 0 });
     // MC 2026-11-17 one "move money" for any pair of accounts. Kalshi only moves money between the main account and a
     // subaccount, so main to a book is the old 'fund', a book to main is the old 'withdraw', and book to book is those two in
@@ -682,12 +703,8 @@ export function createBooks(D) {
       const plan = G.map(k => ({ id: k.id, name: k.name, bal: Math.round(S[k.id].bal * 100), d: each - Math.round(S[k.id].bal * 100) })).filter(p => Math.abs(p.d) >= 100);
       if (a.dry) return { ok: true, dry: 1, each: each / 100, total: total / 100, plan };
       if (!plan.length) return { ok: false, msg: `The accounts are already even, within $1 of $${(each / 100).toFixed(2)} each.` };
-      const done = [];
-      for (const p of [...plan.filter(p => p.d < 0), ...plan.filter(p => p.d > 0)]) { const amt = Math.abs(p.d) / 100, r = await command({ op: p.d < 0 ? 'withdraw' : 'fund', id: p.id, amount: amt }, labIds);
-        if (!r.ok) return { ok: false, msg: `${done.length ? `Moved so far: ${done.join('; ')}. Then ` : ''}${p.d < 0 ? `taking $${amt.toFixed(2)} out of ${p.name}` : `sending $${amt.toFixed(2)} to ${p.name}`} did not go through: ${r.msg} Nothing is lost; the money already moved is on the accounts named. Run it again to finish.` };
-        done.push(p.d < 0 ? `$${amt.toFixed(2)} out of ${p.name}` : `$${amt.toFixed(2)} to ${p.name}`); }
-      D.say(`BOOKS evened out at about $${(each / 100).toFixed(2)} each: ${done.join('; ')}`);
-      return { ok: true, msg: `Evened out at about $${(each / 100).toFixed(2)} each: ${done.join('; ')}.` };
+      const steps = [...plan.filter(p => p.d < 0), ...plan.filter(p => p.d > 0)].map(p => ({ ...p, amt: Math.abs(p.d) / 100, say: p.d < 0 ? `$${(Math.abs(p.d) / 100).toFixed(2)} out of ${p.name}` : `$${(p.d / 100).toFixed(2)} to ${p.name}` }));
+      return jobRun('Make even', steps, p => command({ op: p.d < 0 ? 'withdraw' : 'fund', id: p.id, amount: p.amt, job: 1 }, labIds), d => `Evened out at about $${(each / 100).toFixed(2)} each: ${d.join('; ')}.`, d => `BOOKS evened out at about $${(each / 100).toFixed(2)} each: ${d.join('; ')}`);
     }
     // MC 2026-11-27 Steven: "a sweep of all accounts back to main, sweeping anything over xxx dollars back to main. I always want
     // to leave $300 in all the accounts". keep is the dollars to leave on each sub account; everything above it goes to Main with
@@ -705,12 +722,8 @@ export function createBooks(D) {
       const skip = busy.length ? ` ${busy.join(', ')} ${busy.length === 1 ? 'has' : 'have'} a trade open and ${busy.length === 1 ? 'was' : 'were'} left for next time.` : '';
       if (a.dry) return { ok: true, dry: 1, keep: keep / 100, plan, busy };
       if (!plan.length) return { ok: false, msg: `Nothing to sweep: no account holds $1 or more over $${(keep / 100).toFixed(2)}.${skip}` };
-      const done = [];
-      for (const p of plan) { const amt = p.d / 100, r = await command({ op: 'withdraw', id: p.id, amount: amt }, labIds);
-        if (!r.ok) return { ok: false, msg: `${done.length ? `Swept so far: ${done.join('; ')}. Then ` : ''}taking $${amt.toFixed(2)} out of ${p.name} did not go through: ${r.msg} Nothing is lost; run it again to finish.` };
-        done.push(`$${amt.toFixed(2)} from ${p.name}`); }
-      D.say(`BOOKS swept to Main, leaving $${(keep / 100).toFixed(2)} each: ${done.join('; ')}`);
-      return { ok: true, msg: `Swept $${(plan.reduce((t, p) => t + p.d, 0) / 100).toFixed(2)} to Main, leaving $${(keep / 100).toFixed(2)} each: ${done.join('; ')}.${skip}` };
+      const steps = plan.map(p => ({ ...p, amt: p.d / 100, say: `$${(p.d / 100).toFixed(2)} from ${p.name}` }));
+      return jobRun('Sweep to Main', steps, p => command({ op: 'withdraw', id: p.id, amount: p.amt, job: 1 }, labIds), d => `Swept $${(plan.reduce((t, p) => t + p.d, 0) / 100).toFixed(2)} to Main, leaving $${(keep / 100).toFixed(2)} each: ${d.join('; ')}.${skip}`, d => `BOOKS swept to Main, leaving $${(keep / 100).toFixed(2)} each: ${d.join('; ')}`);
     }
     // MC 2026-12-18 Mitchell: "move winnings": pick one account, take the winnings (a share of them, as a percent) from all the
     // others, winnings being their cash less what was put in, move that to the picked account, and even the others out with what
@@ -736,13 +749,8 @@ export function createBooks(D) {
       if (a.dry) return { ok: true, dry: 1, last, sum: sumO / 100, earn: earn / 100, moved: moved / 100, each: each / 100, plan };
       if (!(moved >= 100)) return { ok: false, msg: earn > 0 ? `That is under $1 of winnings to move ($${(moved / 100).toFixed(2)}).` : `No winnings: these accounts hold $${(sumO / 100).toFixed(2)}, not more than the $${(inv / 100).toFixed(2)} put in.` };
       await kv.put('kwinv', { inv: inv / 100, to, pct, at: Date.now() });
-      const done = [];
-      for (const p of [...plan.filter(p => p.d < 0), ...plan.filter(p => p.d > 0)]) { const amt = Math.abs(p.d) / 100, r = await command({ op: p.d < 0 ? 'withdraw' : 'fund', id: p.id, amount: amt }, labIds);
-        if (!r.ok) return { ok: false, msg: `${done.length ? `Moved so far: ${done.join('; ')}. Then ` : ''}${p.d < 0 ? `taking $${amt.toFixed(2)} out of ${p.name}` : `sending $${amt.toFixed(2)} to ${p.name}`} did not go through: ${r.msg} Nothing is lost; the money is on Main or still where it was.` };
-        done.push(p.d < 0 ? `$${amt.toFixed(2)} out of ${p.name}` : `$${amt.toFixed(2)} to ${p.name}`); }
-      const tn = T ? T.name : 'Main';
-      D.say(`BOOKS moved winnings: $${(moved / 100).toFixed(2)} (${pct}% of $${(earn / 100).toFixed(2)}) to ${tn}, the others at about $${(each / 100).toFixed(2)} each: ${done.join('; ')}`);
-      return { ok: true, msg: `Moved $${(moved / 100).toFixed(2)} of winnings to ${tn}; the other ${n} account${n === 1 ? '' : 's'} now hold about $${(each / 100).toFixed(2)} each.` };
+      const tn = T ? T.name : 'Main', steps = [...plan.filter(p => p.d < 0), ...plan.filter(p => p.d > 0)].map(p => ({ ...p, amt: Math.abs(p.d) / 100, say: p.d < 0 ? `$${(Math.abs(p.d) / 100).toFixed(2)} out of ${p.name}` : `$${(p.d / 100).toFixed(2)} to ${p.name}` }));
+      return jobRun('Move winnings', steps, p => command({ op: p.d < 0 ? 'withdraw' : 'fund', id: p.id, amount: p.amt, job: 1 }, labIds), d => `Moved $${(moved / 100).toFixed(2)} of winnings to ${tn}; the other ${n} account${n === 1 ? '' : 's'} now hold about $${(each / 100).toFixed(2)} each.`, d => `BOOKS moved winnings: $${(moved / 100).toFixed(2)} (${pct}% of $${(earn / 100).toFixed(2)}) to ${tn}, the others at about $${(each / 100).toFixed(2)} each: ${d.join('; ')}`);
     }
     // MC 2026-11-15 Steven: when a live setting changes on the main account, ask whether to carry it to every subaccount, then
     // update them all. The rule settings (coins, price band, schedule, window cap, profit target, price room) were already
@@ -868,5 +876,5 @@ export function createBooks(D) {
   const nameOf = x => { for (const b of list || []) if (L[b.id]?.get(x.tk) === x) return b.name; return 'Book'; };
   const saveAny = x => { for (const b of list || []) if (L[b.id]?.get(x.tk) === x) { saveRow(b, x); return; } };
   const dueTks = now => { const o = []; for (const b of list || []) for (const x of L[b.id]?.values() || []) if (x.fill > 0 && !x.result && x.close <= now && x.close > now - 86400000 && !(x.sold && !x.sold.cash)) o.push(x.tk); return o; };
-  return { load, onMark, onLate, lateOpen, mpAny, mpOpen, scAny, bcAny, scOpen, mpMiss, mpMissAny, mpFull, preZ20, onSettle, upkeep, afterSettle, payWait, view, command, pause, anyOn, warm, cashOut, setCfg, dayNet, lockMark, lockFix, lockUnder, get, ownCoins, handList, heldList, handBuy, handSell, dueTks, rowsOf, allRows, saveAny, nameOf, _t: { L: id => L[id], S: id => S[id] } };
+  return { load, onMark, onLate, lateOpen, mpAny, mpOpen, scAny, bcAny, scOpen, mpMiss, mpMissAny, mpFull, preZ20, onSettle, upkeep, afterSettle, payWait, view, command, pause, anyOn, warm, cashOut, setCfg, dayNet, lockMark, lockFix, lockUnder, get, ownCoins, handList, heldList, handBuy, handSell, dueTks, rowsOf, allRows, saveAny, nameOf, jobView, jobBusy, _t: { L: id => L[id], S: id => S[id] } };
 }
