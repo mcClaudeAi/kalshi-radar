@@ -2,6 +2,10 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.279 (Dec 18, 2026): Learned v2
+- [new] Learned v2, a self-learning model that retrains every morning on the last 120 days of markets: every minute from 13 to 3 minutes left, with the same readings the tracker takes (cushion, likely line, lead age, dip, path, volatility, price moves, coins agreeing). It picks a leader at 85¢ to 96.5¢ when its chance is at least 98% and 2 points over the price. Two Labs lines: every pick, and the picks Claude's pick did not take. Their history is walk-forward (every week scored by a model that had not seen it); from today the tracker logs its picks at the real order book. Labs only.
+- [new] The Learning tab opens with Learned v2: when it was last retrained, its test record, its own log, its chances for the coins right now and its latest picks. The old model sits below it as Learned v1 (old), and its Labs line is now "Learned (old)".
+
 ## 1.3.278 (Dec 18, 2026): likely line and lead on the scanner
 - [new] Scanner rows show the coin's likely line (how far past the target it is headed by the close) and its lead: "all new in 20 min" when it was on the other side 20 minutes ago, "held 20 min" when it was not. The same chips the trade sheets use, live.
 

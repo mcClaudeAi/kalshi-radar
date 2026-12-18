@@ -1437,6 +1437,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}.kx-bkr td,.kx-bkr td *
 .kx-pos .kx-coin{flex-wrap:wrap;row-gap:6px}
 </style>
 <style id="klearn">
+.kl-v2{margin-bottom:14px}.kl-v2 h3 small{font-weight:400;color:var(--mute);font-size:13px;margin-left:6px}.kl-p{color:var(--mute);margin:6px 0 10px}.kl-h{margin:14px 0 6px;font-size:14px}.kl-old{margin:18px 0 6px;font-size:15px;color:var(--mute)}
 .kl-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:14px}
 .kl-k{background:var(--s1);border:1px solid var(--line);border-radius:16px;padding:16px 18px}.kl-k span{display:block;font-size:11px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--faint)}
 .kl-k b{display:block;font-size:26px;font-weight:700;letter-spacing:-.02em;color:var(--ink);margin:6px 0 4px;font-variant-numeric:tabular-nums}.kl-k small{display:block;font-size:12px;color:var(--mute);line-height:1.45}
@@ -2310,8 +2311,23 @@ const krSt={new:['New','Waiting to be read'],read:['Read','Looked at, not decide
 // MC 2026-11-10 the Learning tab. Everything here comes from K.learn, built by the cloud tracker: today's fit, how the model's past
 // calls lined up with what happened, and the Learned playbook against the plain rule on trades the model had not seen. Wording
 // stays plain and never promises a win: the model picks which trades are worth their price, it cannot stop a 95c contract losing.
+// MC 2026-12-18 Learned v2 on top of the tab (kalshi-cloud.js learnView v2, dash/learn2.js): when it was last retrained and on what,
+// its walk-forward record, its own log at the real order book, the chances it reads right now, and its latest picks. Learned v1
+// stays below it, marked old, until v2 has a record of its own.
+function kxL2Card(v){if(!v)return '';const pc=(a,b)=>b?(100*a/b).toFixed(1)+'%':'–',d0=x=>(x<0?'-$':'+$')+Math.abs(Math.round(x)).toLocaleString('en-US'),tm=t=>new Date(t).toLocaleString('en-US',{timeZone:'America/New_York',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}),md=t=>new Date(t).toLocaleDateString('en-US',{timeZone:'America/New_York',month:'short',day:'numeric'}),R=v.rule||{},W=v.wf||{},L=v.live||{};
+  const now=(v.now?.rows||[]).filter(r=>r.p!=null),nowT=now.length&&Date.now()-v.now.at<5*60000?`<table class="tbl"><thead><tr><th>Coin</th><th>Leader</th><th>Its chance</th><th>Over the price</th><th>Left</th></tr></thead><tbody>${now.map(r=>{const e=r.p-r.ask,ok=r.p>=R.p&&e>=R.e&&r.ask>=R.lo&&r.ask<R.hi;return `<tr><td>${esc(r.c)}</td><td>${r.side.toUpperCase()} ${(r.ask*100).toFixed(0)}¢</td><td><b>${(r.p*100).toFixed(1)}%</b></td><td class="${e>=R.e?'kl-up':e<0?'kl-dn':''}">${e>=0?'+':''}${(e*100).toFixed(1)} pts${ok?' · buys':''}</td><td>${r.left} min</td></tr>`}).join('')}</tbody></table>`:'<div class="empty">No coin in its range right now (leader 85¢ to 96.5¢, 13 to 3 minutes left).</div>';
+  const rec=(v.recent||[]).map(r=>`<tr><td>${tm(r.at)}</td><td>${esc(r.c)} ${r.side.toUpperCase()}</td><td>${(r.px*100).toFixed(1)}¢</td><td>${(r.p*100).toFixed(1)}%</td><td>${r.left} min</td><td>${r.res?(r.won?'<b class="kl-up">won</b>':'<b class="kl-dn">lost</b>'):'open'}</td></tr>`).join('');
+  return `<div class="card kl-v2"><h3>Learned v2 <small>Labs only · retrains every morning</small></h3>
+   <p class="kl-p">A tree model trained on every minute of every market in the last ${v.days} days: the same cushion, likely line, lead age, dip, path, volatility, price moves and coins agreeing the tracker reads. Each minute from ${R.l1} to ${R.l0} minutes left it reads every coin whose leader is ${Math.round(R.lo*100)}¢ to ${(R.hi*100).toFixed(1).replace('.0','')}¢ and picks it when its chance is at least ${Math.round(R.p*100)}% and ${Math.round(R.e*100)} points over the price. It never buys on its own; follow it in Labs (Learned v2, and Learned v2 besides Claude's pick).</p>
+   <div class="kl-kpis">
+    <div class="kl-k"><span>Last retrained</span><b>${md(v.at)}</b><small>${v.n.toLocaleString('en-US')} readings from ${v.days} days, ${v.trees} trees. A new fit every morning at about 5:40 AM.</small></div>
+    <div class="kl-k"><span>Walk-forward test</span><b>${pc(W.won,W.n)}</b><small>${W.n.toLocaleString('en-US')} picks from ${md(W.from)}, each week scored by a model that had not seen it. ${d0(W.net)} at $60 a pick and 1¢ worse than quoted. ${W.extra.toLocaleString('en-US')} of them were markets Claude's pick did not take.</small></div>
+    <div class="kl-k"><span>Its own log</span><b>${L.n?pc(L.won,L.n):'starting'}</b><small>${L.n?`${L.n} settled at the real order book, ${d0(L.net)} at $60${L.open?`, ${L.open} open`:''}. Since ${md(L.from)}.`:'Picks from today on are priced at the real order book and settle here.'}</small></div></div>
+   <h4 class="kl-h">Its chances right now</h4><div class="kl-sc">${nowT}</div>
+   ${rec?`<h4 class="kl-h">Latest picks</h4><div class="kl-sc"><table class="tbl"><thead><tr><th>Bought</th><th>Coin</th><th>Price</th><th>Its chance</th><th>Left</th><th>Result</th></tr></thead><tbody>${rec}</tbody></table></div>`:''}</div>
+   <h3 class="kl-old">Learned v1 (old)</h3>`}
 function kxLearnV(D){const K=D.kalshi||{},L=K.learn;
-  const head=kxSecHead('Learning','A small model that refits every morning on every settled trade. It starts from Kalshi\'s own price and learns only where that price has been wrong.');
+  const head=kxSecHead('Learning','Learned v2 retrains every morning on the last 120 days of markets and is scored only on markets it had not seen. Learned v1, below, is the old six-reading model it replaces.')+kxL2Card(L?.v2);
   if(!L||L.err||!L.w)return head+`<div class="card"><div class="empty">${L?.err?'The model could not be fitted: '+esc(L.err):'The model has not been fitted yet. It appears here after the next trade check.'}</div></div>`;
   const pc=(a,b)=>b?(100*a/b).toFixed(1)+'%':'–',per=b=>b.n?b.net/b.n:null,d2=v=>v==null?'–':(v<0?'-$':'$')+Math.abs(v).toFixed(2),d0=v=>(v<0?'-$':'+$')+Math.abs(Math.round(v)).toLocaleString('en-US'),cls=v=>v>0?'kl-up':v<0?'kl-dn':'';
   const md=t=>new Date(t).toLocaleDateString('en-US',{timeZone:'America/New_York',month:'short',day:'numeric'}),mon=m=>new Date(m+'-15T12:00:00Z').toLocaleDateString('en-US',{month:'short',year:'numeric'});
@@ -7300,7 +7316,7 @@ function kxAutoUpd(){let repo='';try{repo=localStorage.getItem('kr-repo')||''}ca
     try{localStorage.setItem('kr-repo',r)}catch{}window.open(`https://github.com/${r}/new/main?filename=${encodeURIComponent('.github/workflows/update.yml')}&value=${encodeURIComponent(KR_WF)}`,'_blank','noopener');closeModal()}}
 // MC 2026-11-08 version and update check. Each copy updates itself once a day from the stable branch (GitHub Action in the repo);
 // this only tells the owner whether a newer release is out and when it will arrive.
-const KR_VERSION='1.3.278',KR_DATE='Dec 18, 2026';
+const KR_VERSION='1.3.279',KR_DATE='Dec 18, 2026';
 async function kxVerCheck(){const e=$('#kxver');if(!e)return;try{const r=await fetch('https://raw.githubusercontent.com/mcClaudeAi/kalshi-radar/stable/VERSION',{cache:'no-store'});if(!r.ok)return;const v=(await r.text()).trim();
   const cmp=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)-(y[i]||0)}return 0};
   e.innerHTML=cmp(v,KR_VERSION)>0?`<span class="warn">Version ${esc(v)} is out.</span> It installs on its own within the hour. <a href="#" onclick="kxUpdNow();return false">Update now</a>`:`released ${KR_DATE} · up to date`}catch{}}
