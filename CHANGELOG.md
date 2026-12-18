@@ -2,6 +2,11 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.282 (Dec 18, 2026): settings compare on Home, wider on the web
+
+- [new] Home has the "Compare settings with <friend>" button next to the Full Signal chip.
+- [improved] On a computer the compare window is wider and shows the differences in two columns, so it fits without scrolling. On a phone the table fits the screen width and scrolls down only.
+
 ## 1.3.281 (Dec 18, 2026): compare live settings with a friend
 
 - [new] Live settings has a "Compare settings with <friend>" button for each friend sharing their live account with you. It opens a list of the live rules and account settings that differ between your dashboard and theirs, side by side. Balances and trades are never shown.
