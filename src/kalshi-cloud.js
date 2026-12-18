@@ -1770,7 +1770,7 @@ export function createKalshi(state, env, keep) {
   function scView() { const d0 = etDay(Date.now()), done = sRows.filter(r => r.res === 'yes' || r.res === 'no'), S = h => ({ n: h.length, won: h.filter(r => r.won).length, net: +h.reduce((x, r) => x + bcPnl(r), 0).toFixed(2) });
     // new: the ones the paper book's trade check had not taken; fs: the ones Full Signal's paper log also picked (the overlap)
     const tookP = r => (pnT || []).some(t => t.mk === r.tk && !t.capped && !t.sc), isFs = r => fRows.some(f => f.tk === r.tk && !f.lo);
-    return { today: { ...S(done.filter(r => etDay(r.close) === d0)), open: sRows.filter(r => !r.res).length }, all: S(done), fresh: S(done.filter(r => !tookP(r) && !isFs(r))), fs: S(done.filter(isFs)), since: sRows[0]?.at || null, rule: SC,
+    return { today: { ...S(done.filter(r => etDay(r.close) === d0)), open: sRows.filter(r => !r.res).length }, all: S(done), pap: { today: papP(done.filter(r => etDay(r.close) === d0)), all: papP(done) }, fresh: S(done.filter(r => !tookP(r) && !isFs(r))), fs: S(done.filter(isFs)), since: sRows[0]?.at || null, rule: SC,
       // MC 2026-12-17 strike, final and margin on the card rows so a tapped row can draw its chart (page kxAddSheet)
       rows: sRows.slice(-60).reverse().map(r => ({ tk: r.tk, c: r.c, strike: r.strike ?? null, final: rec.get(r.tk)?.final ?? null, mg: r.mg ?? null, lk: r.lk ?? null, at: r.at, close: r.close, side: r.side, px: r.px, n: r.n, z: r.z, left: r.left, fs: isFs(r) ? 1 : 0, res: r.res || null, won: r.won ?? null, pnl: r.res === 'yes' || r.res === 'no' ? bcPnl(r) : null })) }; }
   async function bSettle(now) {
@@ -1783,8 +1783,12 @@ export function createKalshi(state, env, keep) {
       for (const d of days) save(d); if (days.size) viewDirty = true; }
   }
   const bcPnl = r => +((r.won ? r.n * (1 - r.px) : -r.n * r.px) - fee(r.px, r.n)).toFixed(2);
+  // MC 2026-12-17 Mitchell: the BTC catch-up tile on paper "is not equating for 6 accounts at $60 like I have paper set". The logs
+  // are priced at $50 for one account; papP is the same picks at paper's trade size in every paper account (contracts per account
+  // from the size, times the accounts), for the Home tile and the card, so they read on the same scale as the rest of paper.
+  const papP = h => { const usd = Number(cfgP?.sizeUsd) || 50, ac = Math.min(10, Math.max(1, Math.round(cfgP?.paperAccts || 1))); return { usd, ac, net: +h.reduce((x, r) => { const n = Math.floor(usd / r.px); return x + ((r.won ? n * (1 - r.px) : -n * r.px) - fee(r.px, n)) * ac; }, 0).toFixed(2) }; };
   function bcView() { const d0 = etDay(Date.now()), done0 = bRows.filter(r => r.res === 'yes' || r.res === 'no'), done = done0.filter(bOk), S = h => ({ n: h.length, won: h.filter(r => r.won).length, net: +h.reduce((x, r) => x + bcPnl(r), 0).toFixed(2) });
-    return { today: { ...S(done.filter(r => etDay(r.close) === d0)), open: bRows.filter(r => !r.res).length }, all: S(done), old: S(done0), since: bRows[0]?.at || null, rule: { ...BC, z: bcZOf(cfgP) },
+    return { today: { ...S(done.filter(r => etDay(r.close) === d0)), open: bRows.filter(r => !r.res).length }, all: S(done), old: S(done0), pap: { today: papP(done.filter(r => etDay(r.close) === d0)), all: papP(done) }, since: bRows[0]?.at || null, rule: { ...BC, z: bcZOf(cfgP) },
       rows: bRows.filter(bOk).slice(-60).reverse().map(r => ({ tk: r.tk, c: 'BTC', strike: r.strike ?? null, final: rec.get(r.tk)?.final ?? null, mg: r.mg ?? null, at: r.at, close: r.close, side: r.side, px: r.px, n: r.n, z: r.z, oth: r.oth, left: r.left, res: r.res || null, won: r.won ?? null, pnl: r.res === 'yes' || r.res === 'no' ? bcPnl(r) : null })) }; }
   function fsView() { const c0 = fsC(), fK = fsOne(fRows.filter(r => fsKeep(r, c0))), d0 = etDay(Date.now()), done = fK.filter(r => r.res === 'yes' || r.res === 'no'), S = h => ({ n: h.length, won: h.filter(r => r.won).length, net: +h.reduce((x, r) => x + bcPnl(r), 0).toFixed(2) }), c = fsC();
     return { on: cfgP.fsPaper === 1 ? 1 : 0, today: { ...S(done.filter(r => etDay(r.close) === d0)), open: fK.filter(r => !r.res).length }, all: S(done), own: FS_KEYS.some(k => cfgP[k] != null) ? 1 : 0, use: { edge: c.mpEdge ?? MPE, z: c.mpZ ?? MPZ, dp: c.mpDp ?? MPD, lk: c.mpLk ?? MPLK, min: c.mpMin ?? 0.85, max: c.mpMax ?? MPX, cap: c.mpCap ?? 2, end: c.mpEnd ?? 4, after: c.mpAfter ?? 8, pre: c.mpNoPre === 1 ? 0 : 1, preZ: c.mpPreZ ?? 2, news: c.mpNews === 0 ? 0 : 1 },
