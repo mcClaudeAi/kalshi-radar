@@ -579,7 +579,12 @@ export function createBooks(D) {
   }
   async function upkeep(now) {
     await load();
-    for (const b of list) {
+    // MC 2026-12-18 the books take turns going first. The order was fixed, so when Kalshi turned reads away (429) partway through a
+    // run it was always the same last three (Gamble City, The Chosen One, Porsche Fund) that kept their old cash, minute after
+    // minute, until the page said "checking cash…" on them (20 minutes without a read) while the first two read fine. Each minute
+    // now starts one book further along, so no book waits behind the others every time.
+    const k0 = list.length ? Math.floor(now / 60000) % list.length : 0;
+    for (const b of list.slice(k0).concat(list.slice(0, k0))) {
       try {
         if (b.on || L[b.id]) await dupFix(b, now).catch(e => D.say(`BOOK ${b.name}: 409 lookup ${e.message}`));
         if (b.sellAt && b.sellAt > (b.sellDone || 0)) { b.sellDone = b.sellAt; await saveList(); await sellAll(b); }

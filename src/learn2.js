@@ -13,6 +13,9 @@
 // and set aside: an isotonic calibration on the last two weeks (calibrated better, picked worse), fewer inputs (core, mini:
 // weaker and less steady), coin as an input and the other coins' cushions (no better, and the second needs nine Coinbase reads
 // a minute). The model alone at a 99% bar won 98.9% but at 97c to 99c, where half a cent of slippage turned it to a loss.
+// MC 2026-12-18 tried RSI 14 and the 30-minute run as two more inputs (on the hourly test a run-up toward the side held its cushion
+// 4 points less often at RSI 80+). On the same walk-forward weeks they made it worse: alone +$863 against +$1,385 at 1c, with
+// Claude's pick +$1,278 against +$1,780, October nearly flat. The price moves and the dip already carry most of it. Left out.
 export const L2F = ['mlog', 'ask', 'left', 'z', 'z2', 'z10', 'lk_u', 'tl_u', 'swc', 'dp', 'r2', 'drift', 'hv', 'h10', 'pv', 'same', 'nOth', 'strong', 'dpa', 'dp3', 'spr', 'hr'];
 // the buy rule: leader 85c to under 96.5c, the model's chance at least 98% and at least 2 points over the price
 export const L2R = { lo: 0.85, hi: 0.965, p: 0.98, e: 0.02, l0: 3, l1: 13, usd: 60 };
