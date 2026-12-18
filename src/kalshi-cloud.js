@@ -2938,7 +2938,12 @@ export function createKalshi(state, env, keep) {
     // switch is on, from when it was turned on. One position a market: a market the playbook took at the trade check keeps
     // that buy, and where a later buy and one of these are both there the earlier one stands.
     { const xr = (r, k) => ({ ticker: r.tk, late: 1, [k]: 1, series: 'KX' + (r.c || 'BTC') + '15M', at: r.at, close: r.close, side: r.side, ask: r.ask, avgN: r.px, left: r.left, strike: r.strike ?? null, result: r.res === 'yes' || r.res === 'no' ? r.res : undefined, won: !!r.won, vol: r.mg !== undefined ? { z: r.z, margin: r.mg } : { z: r.z }, psold: r.psold, lad: r.lad, e: r.e ?? null });
-      const took = r => { const sid = stratAt(K.strat, r.close - 600000), b = rec.get(r.tk); return sid === 'cpl' ? cpkTaken(r.tk) : sid === 'cph' ? hcTaken(r.tk) : !!(b && !b.lo && b.ask >= K.minAsk && b.result !== 'void'); };
+      // MC 2026-12-17 the 9:30 PM HYPE Strong cushion pick (won) never reached the paper bank: took said the trade check held HYPE
+      // because Claude's pick's own rule passed it (cpkTaken), but paper's trade check had skipped it on its own settings (lead all
+      // new, chkSw). Nobody held it and the add-on was dropped anyway; Full Signal and BTC catch-up had the same hole. Taken now
+      // also needs paper's own trade-check bars: cushion (chkZ), likely line (chkLk), a lead that is not all new (chkSw).
+      const chkK = b => { const v = b?.vol || {}; return (v.z ?? 0) >= (Number(K.chkZ) || 1) - 1e-9 && (!(Number(K.chkLk) > 0) || (v.lk != null && v.lk >= Number(K.chkLk) / 100 - 1e-12)) && (!(+K.chkSw) || v.sw == null || v.sw <= 1); };
+      const took = r => { const sid = stratAt(K.strat, r.close - 600000), b = rec.get(r.tk); return sid === 'cpl' ? cpkTaken(r.tk) && chkK(b) : sid === 'cph' ? hcTaken(r.tk) : !!(b && !b.lo && b.ask >= K.minAsk && b.result !== 'void'); };
       // MC 2026-12-14 (later) the Check bar is out of the replay again: an hour after it went in, the paper balance read $3,533 where it had
       // been $5,400 under the same settings. Picks taken while the bar was lower were being dropped. The early cushion stays.
       // MC 2026-12-14 a change to the early-buy cushion on paper did not redraw the paper record: the replay checked the price band, cushion,
