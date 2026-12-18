@@ -2,6 +2,9 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.273 (Dec 17, 2026): BTC catch-up cushion setting
+- [new] "BTC catch-up: least cushion (moves)" in Paper and Live settings, 0.6 to 2, starting at 0.6 (the rule as it was). On paper it sets which logged picks count on the card, in the paper bank and in Labs; the log keeps every pick from 0.6, so a change re-reads the whole record. On live it sets what each account buys once Buy BTC catch-up is on.
+
 ## 1.3.272 (Dec 17, 2026): tap a pick on the paper cards
 - [new] On the BTC catch-up, Strong cushion and Full Signal paper cards, tap a row for its sheet: price, contracts, when it was bought and how many minutes were left, the cushion and the other readings, the target and where it settled, and the same "How it played out" replay as Trades. Back returns to the list on the same page.
 

@@ -108,7 +108,7 @@ export const newsWhy = (close, cfg) => { const e = cfg && cfg.mpNews !== 0 ? new
 // day went -$302, -$220, -$207, -$143. The 10-second look was checked as the cause and is not it: up to 7 PM on Nov 23 live
 // won 90.9% of 44 markets against 92.3% of 52 for a once-a-minute rule, and the 23 buys only the 10-second look saw won 22.
 const MPE = 2;
-const LIVE_KEYS = ['pbMax', 'hol', 'slipC', 'dropC', 'capPb', 'retryFill', 'lateBuy', 'scBuy', 'bcBuy', 'mpBuy', 'mpPreZ', 'mpNoPre', 'mpNews', 'mpCap', 'mpEdge', 'mpZ', 'mpDp', 'mpLk', 'mpMin', 'mpMax', 'mpEnd', 'mpAfter', 'lateZ', 'chkZ', 'chkLk', 'chkSw', 'lateCrowd', 'lateM', 'trendExit', 'trendKeep', 'minAsk', 'maxAsk', 'winCap', 'coldDays', 'coins', 'skipHours', 'skipDays', 'dailyWinUsd', 'giveBackPct', 'giveBackMin', 'bankDdPct', 'lockAt', 'lockKeep', 'lockAt2', 'lockKeep2', 'lockAt3', 'lockKeep3', 'lockOff', 'lossTaper', 'skipSlots', 'mixSame', 'mixSameMax', 'mixMaxPx', 'mixVol', 'mixSize', 'mixPct', 'ratchetAdd', 'ratchetEvery'];
+const LIVE_KEYS = ['pbMax', 'hol', 'slipC', 'dropC', 'capPb', 'retryFill', 'lateBuy', 'scBuy', 'bcBuy', 'bcZ', 'mpBuy', 'mpPreZ', 'mpNoPre', 'mpNews', 'mpCap', 'mpEdge', 'mpZ', 'mpDp', 'mpLk', 'mpMin', 'mpMax', 'mpEnd', 'mpAfter', 'lateZ', 'chkZ', 'chkLk', 'chkSw', 'lateCrowd', 'lateM', 'trendExit', 'trendKeep', 'minAsk', 'maxAsk', 'winCap', 'coldDays', 'coins', 'skipHours', 'skipDays', 'dailyWinUsd', 'giveBackPct', 'giveBackMin', 'bankDdPct', 'lockAt', 'lockKeep', 'lockAt2', 'lockKeep2', 'lockAt3', 'lockKeep3', 'lockOff', 'lossTaper', 'skipSlots', 'mixSame', 'mixSameMax', 'mixMaxPx', 'mixVol', 'mixSize', 'mixPct', 'ratchetAdd', 'ratchetEvery'];
 // MC 2026-12-02 the live size stopped at $50 a trade since the first live day. Asked to lift it, for this tracker and the edition
 // (request 15 asked the same): the most a trade can be set to is now $500, the same as paper. Nobody's saved size moves, and a
 // sizing playbook still never goes above the saved size. Not checked yet: how much of a coin's book sits at the best price,
@@ -219,7 +219,7 @@ const leadWhy = (cfg, c, margin) => { const f = leadFloor(cfg, c); if (!(f > 0))
 // the setting as sent by the page: {COIN: percent}; blanks and zeros drop out, and nothing set at all is saved as null
 const leadParse = a => { if (!a || typeof a !== 'object' || Array.isArray(a)) return null; const o = {}; for (const c of COINS) { const v = Number(a[c]); if (a[c] == null || a[c] === '' || !isFinite(v) || !(v > 0)) continue; o[c] = Math.min(LEAD_MAX, Math.round(v * 100) / 100); } return Object.keys(o).length ? o : null; };
 const leadTxt = v => v ? Object.entries(v).map(([c, x]) => `${c} ${x}%`).join(', ') : 'off';
-const BOUNDS = { sizeUsd: [5, 500], dailyLossUsd: [25, 2000], minAsk: [0.85, 0.98], maxAsk: [0.86, 0.99], pbMax: [0.9, 0.99], coldDays: [0, 90], startUsd: [100, 1000000], mixSame: [1, 9], mixSameMax: [1, 9], mixMaxPx: [0.91, 1], mixVol: [0, 1], mixPct: [1, 10], giveBackPct: [0, 90], giveBackMin: [5, 1000], dailyWinUsd: [0, 5000], bankDdPct: [0, 50], ratchetAdd: [1, 100], ratchetEvery: [25, 5000], lockOff: [0, 1], lockAt: [0, 5000], lockKeep: [0, 90], lockAt2: [0, 5000], lockKeep2: [0, 90], lockAt3: [0, 5000], lockKeep3: [0, 90], lossTaper: [0, 1], trendExit: [0, 1], trendKeep: [5, 95], winCap: [1, 9], slipC: [0, 3], dropC: [0, 10], capPb: [0, 1], retryFill: [0, 1], lateBuy: [0, 1], mpBuy: [0, 1], scBuy: [0, 1], bcBuy: [0, 1], scPaper: [0, 1], mpPreZ: [1, 3], mpNoPre: [0, 1], mpNews: [0, 1], mpCap: [1, 9], mpEdge: [1, 5], mpEnd: [2, 8], mpAfter: [5, 10], lateZ: [1, 3], chkZ: [1, 3], chkLk: [0, 2], labAccts: [1, 6], labSize: [0, 500], lateCrowd: [0, 1], chkSw: [0, 1], lateM: [0, 0.3], fsPaper: [0, 1], bcPaper: [0, 1], paperAccts: [1, 10], replay: [0, 1], hol: [0, 1], mpZ: [1.3, 3], mpDp: [0, 6], mpLk: [0, 2], mpMin: [0.85, 0.94], mpMax: [0.9, 0.965] };
+const BOUNDS = { sizeUsd: [5, 500], dailyLossUsd: [25, 2000], minAsk: [0.85, 0.98], maxAsk: [0.86, 0.99], pbMax: [0.9, 0.99], coldDays: [0, 90], startUsd: [100, 1000000], mixSame: [1, 9], mixSameMax: [1, 9], mixMaxPx: [0.91, 1], mixVol: [0, 1], mixPct: [1, 10], giveBackPct: [0, 90], giveBackMin: [5, 1000], dailyWinUsd: [0, 5000], bankDdPct: [0, 50], ratchetAdd: [1, 100], ratchetEvery: [25, 5000], lockOff: [0, 1], lockAt: [0, 5000], lockKeep: [0, 90], lockAt2: [0, 5000], lockKeep2: [0, 90], lockAt3: [0, 5000], lockKeep3: [0, 90], lossTaper: [0, 1], trendExit: [0, 1], trendKeep: [5, 95], winCap: [1, 9], slipC: [0, 3], dropC: [0, 10], capPb: [0, 1], retryFill: [0, 1], lateBuy: [0, 1], mpBuy: [0, 1], scBuy: [0, 1], bcBuy: [0, 1], bcZ: [0.6, 2], scPaper: [0, 1], mpPreZ: [1, 3], mpNoPre: [0, 1], mpNews: [0, 1], mpCap: [1, 9], mpEdge: [1, 5], mpEnd: [2, 8], mpAfter: [5, 10], lateZ: [1, 3], chkZ: [1, 3], chkLk: [0, 2], labAccts: [1, 6], labSize: [0, 500], lateCrowd: [0, 1], chkSw: [0, 1], lateM: [0, 0.3], fsPaper: [0, 1], bcPaper: [0, 1], paperAccts: [1, 10], replay: [0, 1], hol: [0, 1], mpZ: [1.3, 3], mpDp: [0, 6], mpLk: [0, 2], mpMin: [0.85, 0.94], mpMax: [0.9, 0.965] };
 // MC 2026-11-08 the lab definitions live here so the paper book and the live gate can run any of them as the active playbook.
 // filter(t) gets {px, win, z}: true take, false skip, null can't tell (no volatility reading). size(bank) only for sizing labs.
 function mixDesc(K) { const p = [], sz = K.mixSize || 'fixed';
@@ -1637,7 +1637,13 @@ export function createKalshi(state, env, keep) {
   // backtest seed agrees (95.9% early against 91.7% overall). A higher cushion, more coins agreeing, side and hour did not hold up
   // in both. So it now looks only with 7.5 to 8.5 minutes left (the first look or two after the trade check); bOk keeps every
   // count, the paper join and the Labs line on the same rule, and the older picks are shown apart (old).
-  const BC = { lo: 0.8, hi: 0.85, z: 0.6, others: 5, usd: 50, left: 7.5 }, bOk = r => (r.left ?? 9) >= BC.left - 1e-9;
+  // MC 2026-12-17 Mitchell: "let me change the rules cushion via setting in live and paper". bcZ, 0.6 to 2. The log still takes
+  // every pick from 0.6 (BC.z, its floor), so moving the setting re-reads the whole record: paper's bcZ decides which logged picks
+  // the card, the paper bank and the Labs line count (bOk), and each live account's own bcZ decides what it buys (bcLive). In four
+  // months of minute prices at 8 minutes left: 0.6, 286 picks, 86.7% won, +$503 at $50; 0.8, 147, 91.2%, +$615; 1, 62, 93.5%,
+  // +$339; 1.2, 22, 95.5%, +$147. Tried with it: the likely line (1+ moves at a 0.8 cushion, 93.0% and +$604) and more coins
+  // agreeing, each a point or two and less money, so neither is a setting.
+  const BC = { lo: 0.8, hi: 0.85, z: 0.6, others: 5, usd: 50, left: 7.5 }, bcZOf = cfg => Math.max(BC.z, Number(cfg?.bcZ) || BC.z), bOk = r => (r.left ?? 9) >= BC.left - 1e-9 && (r.z ?? 9) >= bcZOf(cfgP) - 1e-9;
   async function bcLook(out, now) {
     const s = out.find(x => x.coin === 'BTC' && x.leader && x.lask != null && x.strike > 0); if (!s) return;
     const left = (s.close - now) / 60000; if (left < BC.left || left > 8.5 || bRows.some(r => r.tk === s.tk)) return;
@@ -1715,8 +1721,10 @@ export function createKalshi(state, env, keep) {
     const left = (s.close - now) / 60000; if (left < BC.left || left > 8.5 || !(s.lask >= BC.lo && s.lask < BC.hi - 1e-9)) return;
     const oth = out.filter(o => o !== s && o.close === s.close && o.leader === s.leader && o.lask >= 0.85).length; if (oth < BC.others) return;
     const series = liveSeries().find(x => coin(x) === 'BTC') || null, p = L.get(s.tk);
-    const mainWants = !!series && !c.paused && bcOk(cfgL, 'BTC', now) && (!p || !!p.skipped), bkWants = books.scOpen(s.tk, 'BTC', now, cfgL, bcOk); if (!mainWants && !bkWants) return;
+    if (!(!!series && !c.paused && bcOk(cfgL, 'BTC', now) && (!p || !!p.skipped)) && !books.scOpen(s.tk, 'BTC', now, cfgL, bcOk)) return;
     const v = await volAt('BTC', s.strike, s.leader).catch(() => null); if (!v || v.src === 'stale' || v.z == null || v.z < BC.z - 1e-9) return;
+    const okZ = (cfg, cn, t) => bcOk(cfg, cn, t) && v.z >= bcZOf(cfg) - 1e-9;   // each account's own cushion bar (bcZ)
+    const mainWants = !!series && !c.paused && okZ(cfgL, 'BTC', now) && (!p || !!p.skipped), bkWants = books.scOpen(s.tk, 'BTC', now, cfgL, okZ); if (!mainWants && !bkWants) return;
     const b = book(await get(`/markets/${s.tk}/orderbook`)), asks = s.leader === 'yes' ? b.yesAsks : b.noAsks, ask = asks[0]?.[0]; if (ask == null || !(ask >= BC.lo && ask < BC.hi - 1e-9)) return;
     bcDone.set(s.tk, s.close + 60000);
     const avgN = walk(asks, BOOK_N), ser = series || scanSeries().find(x => coin(x) === 'BTC'), rc = rec.get(s.tk);
@@ -1726,7 +1734,7 @@ export function createKalshi(state, env, keep) {
     if (mainWants) { const prev = L.get(s.tk); if (prev) L.delete(s.tk);
       try { await onRule(r, BCL, sends, missed); } catch (e) { fail('BTC catch-up order error: ' + e.message); }
       const x = L.get(s.tk); if (!x) { if (prev) L.set(s.tk, prev); } else { x.late = 1; x.bc = 1; if (prev?.skipped && !x.skipped) x.was = prev.skipped; saveL(x); } }
-    await Promise.all([Promise.all(sends.map(f => f().catch(e => fail('BTC catch-up order error: ' + e.message)))), books.onLate(r, now, BCL, cfgL, cfg => bcOk(cfg, 'BTC', now), cfg => coldSet(now, cfg), missed, '+').catch(e => say('books error: ' + e.message))]);
+    await Promise.all([Promise.all(sends.map(f => f().catch(e => fail('BTC catch-up order error: ' + e.message)))), books.onLate(r, now, BCL, cfgL, cfg => okZ(cfg, 'BTC', now), cfg => coldSet(now, cfg), missed, '+').catch(e => say('books error: ' + e.message))]);
     try { await missCheck(missed); } catch (e) { say('miss check error: ' + e.message); }
     { const vp = volPick(v), fl = flOf(r, v), mark = x => { if (!x || x.skipped || x.strat !== 'bc') return false; x.vol = vp; if (fl) x.fl = fl; if (x.strike == null && s.strike > 0) x.strike = s.strike; return true; };
       const x = L.get(s.tk); if (mark(x)) saveL(x); for (const y of books.rowsOf(s.tk)) if (mark(y)) books.saveAny(y); }
@@ -1774,7 +1782,7 @@ export function createKalshi(state, env, keep) {
   }
   const bcPnl = r => +((r.won ? r.n * (1 - r.px) : -r.n * r.px) - fee(r.px, r.n)).toFixed(2);
   function bcView() { const d0 = etDay(Date.now()), done0 = bRows.filter(r => r.res === 'yes' || r.res === 'no'), done = done0.filter(bOk), S = h => ({ n: h.length, won: h.filter(r => r.won).length, net: +h.reduce((x, r) => x + bcPnl(r), 0).toFixed(2) });
-    return { today: { ...S(done.filter(r => etDay(r.close) === d0)), open: bRows.filter(r => !r.res).length }, all: S(done), old: S(done0), since: bRows[0]?.at || null, rule: BC,
+    return { today: { ...S(done.filter(r => etDay(r.close) === d0)), open: bRows.filter(r => !r.res).length }, all: S(done), old: S(done0), since: bRows[0]?.at || null, rule: { ...BC, z: bcZOf(cfgP) },
       rows: bRows.filter(bOk).slice(-60).reverse().map(r => ({ tk: r.tk, c: 'BTC', strike: r.strike ?? null, final: rec.get(r.tk)?.final ?? null, mg: r.mg ?? null, at: r.at, close: r.close, side: r.side, px: r.px, n: r.n, z: r.z, oth: r.oth, left: r.left, res: r.res || null, won: r.won ?? null, pnl: r.res === 'yes' || r.res === 'no' ? bcPnl(r) : null })) }; }
   function fsView() { const c0 = fsC(), fK = fsOne(fRows.filter(r => fsKeep(r, c0))), d0 = etDay(Date.now()), done = fK.filter(r => r.res === 'yes' || r.res === 'no'), S = h => ({ n: h.length, won: h.filter(r => r.won).length, net: +h.reduce((x, r) => x + bcPnl(r), 0).toFixed(2) }), c = fsC();
     return { on: cfgP.fsPaper === 1 ? 1 : 0, today: { ...S(done.filter(r => etDay(r.close) === d0)), open: fK.filter(r => !r.res).length }, all: S(done), own: FS_KEYS.some(k => cfgP[k] != null) ? 1 : 0, use: { edge: c.mpEdge ?? MPE, z: c.mpZ ?? MPZ, dp: c.mpDp ?? MPD, lk: c.mpLk ?? MPLK, min: c.mpMin ?? 0.85, max: c.mpMax ?? MPX, cap: c.mpCap ?? 2, end: c.mpEnd ?? 4, after: c.mpAfter ?? 8, pre: c.mpNoPre === 1 ? 0 : 1, preZ: c.mpPreZ ?? 2, news: c.mpNews === 0 ? 0 : 1 },
