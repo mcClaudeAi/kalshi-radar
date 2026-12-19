@@ -2,6 +2,10 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.313 (Dec 19, 2026): Live blocks show from the start of the day
+
+- [improved] The live Today card shows its blocks (Claude's pick, late, Full Signal, Strong cushion, Market sweep) at 0 from the start of the day, like paper, instead of waiting for the first settled trade. Blocks whose buying is off stay hidden until they buy.
+
 ## 1.3.312 (Dec 19, 2026): Market sweep settings in one place
 
 - [improved] Every Market sweep setting now sits in its own Market sweep group in Paper and Live settings, below Full Signal picks: the switch (Buy Market sweep on live, In the paper bank on paper), least price, most per account, later in the window and its least price.
