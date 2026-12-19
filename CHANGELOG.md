@@ -2,6 +2,10 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.318 (Dec 19, 2026): Clear a finished money move card
+
+- [new] A finished or stopped money move card (Make even, Sweep, Move winnings) has a ✕ to clear it on this device. It still goes away by itself 30 minutes after it ends.
+
 ## 1.3.317 (Dec 19, 2026): Purple glow follows Full Signal timing, money job card fixed
 
 - [fixed] The purple Full Signal glow lit up before the trade check even with early buys off. It now uses the same window the tracker buys in: with early buys off, from your "start" minute (8 left unless set) down to 4; with them on, from 13 left, needing the early cushion before the check.
