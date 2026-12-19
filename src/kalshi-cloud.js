@@ -376,6 +376,16 @@ function labDefs(K) {
     // MC 2026-12-18 Learned v2, two lines (dash/learn2.js): every pick, and the picks Claude's pick did not take at the trade check
     { id: 'l2', name: 'Learned v2', ep: true, l2: true, desc: 'The self-learning model, retrained every morning on the last 120 days of markets. Each minute from 13 to 3 minutes left it reads every coin whose leader is 85¢ to 96.5¢ and buys when its chance is at least 98% and 2 points over the price. Its history is walk-forward: every week scored by a model that had never seen it (Sep 18 to Dec 17: 2,502 picks, 97.4% won, about +$1,200 at $60 and 1¢ slippage). From Dec 18 the tracker logs it at the real order book. Labs only.', color: '#C77DFF', filter: () => true },
     { id: 'l2x', name: 'Learned v2, besides Claude\'s pick', ep: true, l2: true, desc: 'The Learned v2 picks on markets Claude\'s pick did not buy at the trade check (by your paper settings): what the model adds on top of what you already run. In the walk-forward test, adding these to Claude\'s pick made money every month from September to December.', color: '#9D4EDD', filter: t => t.cp ? null : true },
+    // MC 2026-12-18 Mitchell: in a window where all 9 coins lean the same way and Claude's pick takes some, does buying the rest pay?
+    // All 9 won together in 70% of such windows, and buying every coin lost money where the cheapest was under 70c. What held in
+    // both halves of 46 days: when 2 or more coins pass Claude's pick (paper's settings) and all 9 lean one way, also buy the other
+    // leaders at 85c or more at the trade check (288 buys, 98.3% won). He then asked about adding the coins that only reach 85c
+    // after the check: 48 buys at the first minute a leader sat at 85c to 97c with 3+ minutes left won 95.8%, positive in both
+    // halves but a small set, so it is its own line on top. Built from the tracker's own records (every coin led at 60c or more,
+    // kept since Nov 16, with minute prices after the check), priced at the order book at the check or the minute's ask plus half
+    // a cent later. Labs only.
+    { id: 'swa', name: 'Market sweep: 2+ pass, all 9 agree, buy the 85¢+ rest', ep: true, swp: true, desc: 'At the trade check, when 2 or more coins pass Claude\'s pick (paper\'s settings) and all 9 coins lean the same way, this also buys every other leader priced 85¢ or more. Only the extra coins are counted here, not the Claude\'s pick buys. In 46 days of the tracker\'s records: 288 extra buys, 98.3% won, positive in both halves. These buys move together: a window that turns can lose several at once. Labs only.', color: '#06D6A0', filter: t => t.sk === 'a' },
+    { id: 'swb', name: 'Market sweep + later 85¢ coins', ep: true, swp: true, desc: 'Market sweep, plus the coins in those same windows that were under 85¢ at the trade check and reached 85¢ to 97¢ later, bought the first minute they did with 3 or more minutes left. The later part alone: 48 buys, 95.8% won in testing, a small set. Labs only.', color: '#118AB2', filter: t => t.sk === 'a' || t.sk === 'b' },
     { id: 'rca', name: 'Reading charts: MACD cross breakout', ep: true, rc: true, desc: 'Leader at 75¢ to 88¢ with 8 to 3 minutes left, a cushion of 1 or more, the price broken 3 or more wobbles past its 15-minute trend line, and MACD crossing its way that minute. In the test (Aug 21 to Dec 17) 160 buys won 93.8% at about 84¢, about +$5.90 a trade at $60, steady in both halves. About one a day. From Dec 17 it is priced at the real order book; before that it is filled from the quoted minute prices, so the early part is an estimate. Labs only.', color: '#FFB703', filter: t => t.rk === 'a' ? true : null },
     { id: 'rcb', name: 'Reading charts: early breakout, 60¢ to 75¢', ep: true, rc: true, desc: 'Leader at 60¢ to 75¢ with 13 to 8 minutes left, a cushion of 1 or more, the price broken 2 or more wobbles past a trend line heading its way, MACD on its side and rising, and the likely line on its side. In the test 226 buys won 80.5% at about 71¢, about +$6.35 a trade at $60. A loss costs the whole $60 and comes about one buy in five, so losing days are normal. Labs only.', color: '#FB8500', filter: t => t.rk === 'b' ? true : null },
     { id: 'rcc', name: 'Reading charts: reversal breakout', ep: true, rc: true, desc: 'Leader at 88¢ to 97¢ with 13 to 3 minutes left, a cushion of 2 or more, and the price broken 2 or more wobbles back through a trend line that had been heading against it (the coin turned and broke out). In the test 804 buys won 97.3% at about 94¢, about +$1.44 a trade at $60. Many of these are markets Claude\'s pick or Full Signal also take. Labs only.', color: '#8ECAE6', filter: t => t.rk === 'c' ? true : null },
@@ -3123,6 +3133,17 @@ export function createKalshi(state, env, keep) {
     // market at the trade check by paper's own settings (cpkTaken plus chkZ, likely line, lead), for the add-on line.
     const l2First = l2Rows.length ? Math.min(...l2Rows.map(r => r.close)) : Infinity, cpOf = tk => { const b = rec.get(tk); if (!b || !cpkTaken(tk)) return 0; const v = b.vol || {}; return (v.z ?? 0) >= (Number(K.chkZ) || 1) - 1e-9 && (!(Number(K.chkLk) > 0) || (v.lk != null && v.lk >= Number(K.chkLk) / 100 - 1e-12)) && (!(+K.chkSw) || v.sw == null || v.sw <= 1) && gapOk(K, v) ? 1 : 0; };
     const l2T = [...(L2M?.wf || []).filter(r => r[3] < l2First).map(r => ({ tk: r[0], side: r[1], at: r[2], close: r[3], res: 1, won: r[4], px: Math.min(0.99, r[5] / 1000 + 0.005), cp: r[8] })), ...l2Rows.filter(r => r.res !== 'void').map(r => ({ ...r, cp: cpOf(r.tk) }))].map(r => ({ l2: 1, ep: 1, tk: r.tk, t: r.at, close: r.close, coin: r.c || (/^KX([A-Z]+)15M/.exec(r.tk) || [])[1] || null, side: r.side, px: +(+r.px).toFixed(3), done: !!r.res, won: !!r.won, cp: r.cp, win: 1, same: 1, hr: etHour(r.at), off: false, ...(r.lad ? { lad: r.lad } : {}) })).sort((a, b) => a.t - b.t);
+    // MC 2026-12-18 Market sweep lines (swa, swb): see their note in labDefs. pass is paper's Claude's pick at the check (its price
+    // band and the cpl filter with paper's settings); a window counts only when all 9 coins were kept (led at 60c+) on one side.
+    const swT = (() => { const cplD = labDefs(K).find(l => l.id === 'cpl'), out = [], W = new Map(), sAsk = (r, q) => r.side === 'yes' ? q[2] : q[1] != null ? 1 - q[1] : null;
+      for (const r of rec.values()) { if (r.close < EP_FROM || r.result === 'void' || !r.side) continue; (W.get(r.close) || W.set(r.close, []).get(r.close)).push(r); }
+      const pass = r => { const v = r.vol || {}; if (!(r.ask >= (K.minAsk ?? 0.9) - 1e-9 && r.ask <= (K.maxAsk ?? 0.99) + 1e-9) || !cplD) return false; return cplD.filter({ px: r.avgN || r.ask, win: 9, same: 9, z: v.z ?? null, z2: v.z2 ?? null, z10: v.z10 ?? null, tl: v.tl ?? null, lk: v.lk ?? null, sw: v.sw ?? null, dp: v.dp ?? null, r2: v.r2 ?? null }) === true; };
+      for (const [cl, g] of W) { if (g.length !== 9 || !g.every(x => x.side === g[0].side)) continue; const P = g.filter(pass); if (P.length < 2) continue;
+        for (const r of g) { if (P.includes(r)) continue; const base = { swp: 1, ep: 1, tk: r.ticker, close: cl, coin: coin(r.series), side: r.side, done: !!r.result, won: !!r.won, z: r.vol?.z ?? null, win: 1, same: 1, off: false };
+          if (r.ask >= 0.85) { out.push({ ...base, sk: 'a', t: r.at, px: +Math.min(0.99, r.avgN || r.ask).toFixed(3), hr: etHour(r.at) }); continue; }
+          const q = (r.path || []).find(q => q[0] * 1000 > r.at && q[0] * 1000 < cl - 180000 && sAsk(r, q) != null && sAsk(r, q) >= 0.85 && sAsk(r, q) <= 0.97);
+          if (q) out.push({ ...base, sk: 'b', t: q[0] * 1000, px: +Math.min(0.99, sAsk(r, q) + 0.005).toFixed(3), hr: etHour(q[0] * 1000) }); } }
+      return out.sort((a, b) => a.t - b.t); })();
     const lsT = lsRows.filter(r => r.res !== 'void' && r.px != null).map(r => ({ ls: 1, ep: 1, tk: r.tk, t: r.at, close: r.close, coin: coin(r.s), side: r.side, px: +r.px.toFixed(3), done: !!r.res, won: !!r.won, z: null, win: 1, same: 1, hr: etHour(r.at), off: false })).sort((a, b) => a.t - b.t);
     // MC 2026-11-19 asked to fill the three Claude's pick labs back to when the others start (Nov 12). The tracker only began
     // saving minute-3, minute-4 and after-the-check readings on the evening of Nov 18, so the earlier part comes from Kalshi's
@@ -3142,9 +3163,9 @@ export function createKalshi(state, env, keep) {
     // only when something they read has changed: a trade taken, settled or given a reading, a setting on either book, the found
     // edges, the day, or ten minutes gone by. Anything that clears labRowsMem (the chart-reading fill) also runs them again.
     const lSig = (() => { const c = a => { let d = 0, x = 0, q = 0; for (const t of a) { if (t.fin ?? t.done) d++; if (t.xPx != null) x++; q += (t.pnl || 0) + (t.px || 0) + (t.z || 0) + (t.lk || 0) + (t.sw || 0) + (t.dp || 0) + (t.r2 || 0); } return a.length + ':' + d + ':' + x + ':' + q.toFixed(3); };
-      return [etDay(Date.now() - Date.now() % 900000), JSON.stringify(K), JSON.stringify(cfgL || {}), JSON.stringify(EDGE_FOUND).length, c(trades), c(lateT), c(m10T), c(epT), c(lsT), c(xT), c(bcT), c(scT), c(rcT), c(l2T), dipRows.length, fRows.length, fRows.filter(r => r.res).length, [...L.values()].filter(x => x.hand && x.result).length].join('|'); })();
+      return [etDay(Date.now() - Date.now() % 900000), JSON.stringify(K), JSON.stringify(cfgL || {}), JSON.stringify(EDGE_FOUND).length, c(trades), c(lateT), c(m10T), c(epT), c(lsT), c(xT), c(bcT), c(scT), c(rcT), c(l2T), c(swT), dipRows.length, fRows.length, fRows.filter(r => r.res).length, [...L.values()].filter(x => x.hand && x.result).length].join('|'); })();
     const labsOld = labsMemo && labsMemo.sig === lSig && labRowsMem && labRowsMem === labsMemo.rows && Date.now() - labsMemo.at < 600000;
-    const labs = labsOld ? labsMemo.labs : runLabs(trades, K, lateT, m10T, epT, lsT, xT, bcT, dpT, scT, rcT, l2T);
+    const labs = labsOld ? labsMemo.labs : runLabs(trades, K, lateT, m10T, epT, lsT, xT, bcT, dpT, scT, rcT, l2T, swT);
     if (!labsOld) labsMemo = { sig: lSig, labs, rows: labRowsMem, at: Date.now() };
     pnT = trades; pnBank = bal;
     const doneAll = trades.filter(t => t.done && !t.capped), done = doneAll.filter(t => t.run), today = done.filter(t => etDay(t.close) === etDay(Date.now()));
@@ -3227,7 +3248,7 @@ export function createKalshi(state, env, keep) {
     return Object.values(by).map(b => { b.d.sort((x, y) => x - y); const o = { coin: b.coin, n: b.d.length, med: b.d.length ? Math.round(b.d[b.d.length >> 1]) : null };
       for (const n of [100, 250, 500, 1000]) { const x = b.s[n]; o['n' + n] = x[0]; o['ok' + n] = x[0] ? +(x[1] / x[0]).toFixed(3) : null; o['c' + n] = x[1] ? +(x[2] / x[1]).toFixed(2) : null; } return o; }).sort((a, b) => (b.med ?? 0) - (a.med ?? 0));
   }
-  function runLabs(tradesIn, K, lateT = [], m10T = [], epT = [], lsT = [], xT = [], bcT = [], dpT = [], scT = [], rcT = [], l2T = []) {
+  function runLabs(tradesIn, K, lateT = [], m10T = [], epT = [], lsT = [], xT = [], bcT = [], dpT = [], scT = [], rcT = [], l2T = [], swT = []) {
     labRowsMem = {};
     // MC 2026-12-15 asked for Labs' own dollars a trade, as paper has. labSize (a paper setting, 0 or under $5 = use the paper
     // size) replaces the size for every line here and nowhere else; the paper book keeps its own.
@@ -3288,7 +3309,7 @@ export function createKalshi(state, env, keep) {
     const sim = (lab, from, baseline, cash = false, keep = false) => {
       const rows = keep ? [] : null;
       let bank = K.startUsd, peak = bank, dd = 0, n = 0, won = 0, sk = 0, skNet = 0; const day = {}, dayPk = {}, stopD = {}, eq = [], td = { n: 0, won: 0, net: 0 }, lockR = {}, wS = {}, tw = {}, wCap = K.winCap ?? 9; let ddRef = bank, ddLast = null;
-      const trades = lab.l2 ? l2T : lab.rc ? rcT : lab.scl ? scT : lab.dip ? dpT : lab.ls ? lsT : lab.bc ? bcT : lab.ep ? epT : lab.x && !baseline ? xMix[lab.x] : lab.m10Only && !baseline ? m10T : lab.late && !baseline ? withLate : plain;
+      const trades = lab.swp ? swT : lab.l2 ? l2T : lab.rc ? rcT : lab.scl ? scT : lab.dip ? dpT : lab.ls ? lsT : lab.bc ? bcT : lab.ep ? epT : lab.x && !baseline ? xMix[lab.x] : lab.m10Only && !baseline ? m10T : lab.late && !baseline ? withLate : plain;
       for (const t of trades) {
         const cx = cash && !t.late && t.xPx != null, held = t.hw ?? t.won;
         if (!(cx || (t.fin ?? t.done)) || t.close < from) continue;
@@ -3327,7 +3348,7 @@ export function createKalshi(state, env, keep) {
     return [...LABS.map(lab => {
       // MC 2026-11-19 a Claude's pick lab starts with its first trade of either kind, not its first early or later buy: with a
       // cushion bar of 1.75 the first later buy came on Nov 6, which left four days of its trade-check buys off the line
-      const trades = lab.l2 ? l2T : lab.rc ? rcT : lab.scl ? scT : lab.dip ? dpT : lab.ls ? lsT : lab.bc ? bcT : lab.ep ? epT : lab.x ? xMix[lab.x] : lab.m10Only ? m10T : plain;
+      const trades = lab.swp ? swT : lab.l2 ? l2T : lab.rc ? rcT : lab.scl ? scT : lab.dip ? dpT : lab.ls ? lsT : lab.bc ? bcT : lab.ep ? epT : lab.x ? xMix[lab.x] : lab.m10Only ? m10T : plain;
       const first = trades.find(t => t.done && t.win <= K.maxPerWindow && lab.filter(t) != null);
       if (!first) return { id: lab.id, name: lab.name, desc: lab.desc, color: lab.color, labOnly: !!(lab.m10Only || lab.ep || lab.bc || lab.found || (lab.x && !lab.run)), arch: ARCH.has(lab.id), since: null, n: 0, won: 0, net: 0, dd: 0, today: { n: 0, won: 0, net: 0 }, skipped: { n: 0, net: 0 }, eq: [], base: null, delta: null };
       const both = cash => { const r = sim(lab, first.close, false, cash, !cash), b = lab.id === 'rule' ? null : sim(lab, first.close, true, cash); if (r.rows) labRowsMem[lab.id] = r.rows.slice(-20000); delete r.rows;

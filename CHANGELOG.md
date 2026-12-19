@@ -2,6 +2,10 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.299 (Dec 18, 2026): Market sweep Labs lines
+
+- [new] Two Labs lines. Market sweep: when 2 or more coins pass Claude's pick and all 9 coins lean the same way, also buy every other leader at 85¢ or more at the trade check. Market sweep + later 85¢ coins: the same, plus the coins in those windows that reach 85¢ to 97¢ after the check, bought the first minute they do with 3+ minutes left. Both count only the extra coins, filled in from the tracker's records back to Nov 16. Labs only.
+
 ## 1.3.298 (Dec 18, 2026): Lead chip matches the trade check
 
 - [fixed] A scanner coin could show "Lead all new" next to Will buy, when the trade check read the same lead as held. The chip now measures from the same minute the trade check does, 20 minutes before the current one.
