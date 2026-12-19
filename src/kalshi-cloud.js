@@ -684,12 +684,21 @@ async function volAt(c, strike, side) {
     // Kraken's price sits a few hundredths of a percent off Coinbase's, which matters only for a coin that close to its target.
     if (!all || all.length < 20) { from = 'kraken'; all = await krCandles(c).catch(() => null); if (!all || all.length < 20) { console.log(`vol ${c}: no candles from Coinbase or Kraken`); return null; } }
     all.sort((a, b) => a[0] - b[0]);   // oldest first: [time, low, high, open, close, volume]
+    // MC 2026-12-19 Coinbase's exchange feed froze at 11:03 AM (BTC stuck at 47,159.99, BNB at 455.50, while Kraken and Coinbase's own
+    // spot price moved on) and Mitchell's charts went blank; readings after it put NEAR's 94c NO on the wrong side of its target.
+    // Fresh candles were only asked of Kraken when Coinbase sent fewer than 20, never when it sent plenty of old ones. Now when
+    // Coinbase's newest minute is over 2 minutes old, Kraken's minutes are asked for and used whole if theirs are fresher, so the
+    // cushion, likely line, trend and swing all come from live prices.
+    if (from !== 'kraken' && now - all[all.length - 1][0] > 120) { const kr = await krCandles(c).catch(() => null); if (kr && kr.length >= 20) { kr.sort((a, b) => a[0] - b[0]); const ka = now - kr[kr.length - 1][0], ca = now - all[all.length - 1][0]; if (ka < ca - 30) { console.log(`vol ${c}: Coinbase newest minute ${ca}s old, Kraken ${ka}s, using Kraken`); all = kr; from = 'kraken'; } } }
     CCACHE[c] = { at: Date.now(), all };
     const rows = all.slice(-61); if (rows.length < 20) { console.log(`vol ${c}: only ${rows.length} candles`); return null; }
     const age = Math.round(Date.now() / 1000 - rows[rows.length - 1][0]); let px = rows[rows.length - 1][4], src = 'candle';
     if (age > 120) { src = 'stale';
-      for (const [name, url, pick] of [['adv', `https://api.coinbase.com/api/v3/brokerage/market/products/${pid}`, j => j?.price], ['spot', `https://api.coinbase.com/v2/prices/${pid}/spot`, j => j?.data?.amount], ['ticker', `https://api.exchange.coinbase.com/products/${pid}/ticker`, j => j?.price],
-        ...(KRP[c] ? [['kraken', `https://api.kraken.com/0/public/Ticker?pair=${KRP[c]}`, j => { const k0 = j?.result && Object.values(j.result)[0]; return k0 ? (+k0.a?.[0] + +k0.b?.[0]) / 2 : null; }]] : []), ['bitstamp', `https://www.bitstamp.net/api/v2/ticker/${c.toLowerCase()}usd/`, j => j ? (+j.ask + +j.bid) / 2 : null]]) {
+      // MC 2026-12-19 asked in this order: Kraken and Coinbase's consumer spot price first, Coinbase's trading API and exchange
+      // ticker last. On Dec 19 the exchange ticker answered at once with an hour-old price (it has no "stale" flag), so asking it
+      // first could hand the reading a frozen price; it now only stands in when the live ones all fail.
+      for (const [name, url, pick] of [...(KRP[c] ? [['kraken', `https://api.kraken.com/0/public/Ticker?pair=${KRP[c]}`, j => { const k0 = j?.result && Object.values(j.result)[0]; return k0 ? (+k0.a?.[0] + +k0.b?.[0]) / 2 : null; }]] : []), ['spot', `https://api.coinbase.com/v2/prices/${pid}/spot`, j => j?.data?.amount],
+        ['bitstamp', `https://www.bitstamp.net/api/v2/ticker/${c.toLowerCase()}usd/`, j => j ? (+j.ask + +j.bid) / 2 : null], ['adv', `https://api.coinbase.com/api/v3/brokerage/market/products/${pid}`, j => j?.price], ['ticker', `https://api.exchange.coinbase.com/products/${pid}/ticker`, j => j?.price]]) {
         try { const t = await fetch(url, { headers: CBH }); if (!t.ok) { console.log(`vol ${c}: ${name} ${t.status}`); continue; } const v = Number(pick(await t.json())); if (v > 0) { px = v; src = name; break; } } catch (e) { console.log(`vol ${c}: ${name} threw`); } } }
     if (src === 'stale') console.log(`vol ${c}: STALE newest minute ${age}s old and no price source answered, so no likely line, trend, swing or dip for this check`);   // MC 2026-12-10 counted before deciding whether old minutes should stand in
     side = await side; if (side !== 'yes' && side !== 'no') return null;   // MC 2026-11-17 the trade check asks before it knows the side

@@ -2,6 +2,11 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.322 (Dec 19, 2026): Kraken stands in when Coinbase's prices stop
+
+- [fixed] Coinbase's exchange feed froze at 11:03 AM on Dec 19 and kept answering with the old price, so charts drew one dot and readings sat on an hour-old price. The tracker now uses Kraken's minute candles for a reading whenever Coinbase's newest minute is over 2 minutes old, and asks the price sources that are still moving first.
+- [fixed] The page takes Kraken's price for any coin with no current Coinbase price (45 seconds, by Coinbase's own timestamp), and fills chart history and the hour's volatility from Kraken where Coinbase's minutes stop. Coinbase takes over again by itself when it recovers.
+
 ## 1.3.321 (Dec 19, 2026): Trade check setting "skip a lone turn"
 
 - [new] "Trade check: skip a lone turn" in paper and live settings (off by default). Claude's pick skips a trade-check coin when it is the only coin in its window passing, the other coins leading the same way average under 80¢, and its 20-minute trend line ends on the wrong side of the target. Paper replays its record with it when turned on there; skipped coins show under "Lone turn" in the passes.
