@@ -2,6 +2,10 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.296 (Dec 18, 2026): Spike past the trend
+
+- [new] "Trade check: skip a spike past the trend (%)" in Paper and Live settings, each its own, off (0) until you set it. A Claude's pick trade-check buy is skipped when its likely line runs this far or more ahead of its 20-minute trend line: the look of a sharp dip or spike against the coin's own trend. Tested at 1.5: over 46 days those trades won 92.3% against 96.0% and lost money in both halves. Skips show with the reason, and in Passed, if taken as "Spike past the trend".
+
 ## 1.3.295 (Dec 18, 2026): final-minute win chance follows the settle average
 
 - [fixed] In the final minute, the open trade's win chance could read ">99%" while the settle average so far was on the losing side (Kalshi said 16%, and it lost). It now works from the same second-by-second average as the final-minute panel, the seconds already counted plus the seconds still to come.
