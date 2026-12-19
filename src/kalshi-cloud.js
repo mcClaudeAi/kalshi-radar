@@ -652,6 +652,14 @@ async function krCandles(c) {
   const j = await r.json(), rows = j?.result && Object.entries(j.result).find(([k]) => k !== 'last')?.[1]; if (!Array.isArray(rows)) return null;
   return rows.slice(-300).map(k => [+k[0], +k[3], +k[2], +k[1], +k[4], +k[6]]).filter(k => k[4] > 0);
 }
+// MC 2026-12-19 Mitchell, with Coinbase down for its upgrade and Kraken standing in: "i should have one more in place if kraken is
+// down too". Bitstamp is the third: it lists all 9 coins against USD and is one of the exchanges in the index Kalshi settles on.
+// Its last 300 minute candles in the same rows. Bitstamp lists every minute, a quiet one at the last price with no volume.
+async function bsCandles(c) {
+  const r = await fetch(`https://www.bitstamp.net/api/v2/ohlc/${c.toLowerCase()}usd/?step=60&limit=300`, { headers: { accept: 'application/json' }, signal: AbortSignal.timeout(4000) }); if (!r.ok) return null;
+  const rows = (await r.json())?.data?.ohlc; if (!Array.isArray(rows)) return null;
+  return rows.map(k => [+k.timestamp, +k.low, +k.high, +k.open, +k.close, +k.volume]).filter(k => k[4] > 0);
+}
 // MC 2026-12-17 the last minute candles each coin's reading pulled (volAt), kept so the Reading charts look can reuse them
 // instead of asking Coinbase again: { at, all } a coin, all oldest first.
 const CCACHE = {};
@@ -682,7 +690,10 @@ async function volAt(c, strike, side) {
     // turned the tracker away with 429s near the trade check before) there was no reading at all and the playbook skipped the
     // coin. Kraken's minute candles now stand in, in the same shape; the reading's source says kraken so it can be told apart.
     // Kraken's price sits a few hundredths of a percent off Coinbase's, which matters only for a coin that close to its target.
-    if (!all || all.length < 20) { from = 'kraken'; all = await krCandles(c).catch(() => null); if (!all || all.length < 20) { console.log(`vol ${c}: no candles from Coinbase or Kraken`); return null; } }
+    // MC 2026-12-19 during its upgrade Coinbase's exchange list kept adding a minute every minute at the frozen price with no volume,
+    // so the list looked current. Coinbase leaves out minutes with no trades, so a minute with no volume is filler and is dropped.
+    if (all) all = all.filter(k => +k[5] > 0);
+    if (!all || all.length < 20) { from = 'kraken'; all = await krCandles(c).catch(() => null); if (!all || all.length < 20) { from = 'bitstamp'; all = await bsCandles(c).catch(() => null); } if (!all || all.length < 20) { console.log(`vol ${c}: no candles from Coinbase, Kraken or Bitstamp`); return null; } }
     all.sort((a, b) => a[0] - b[0]);   // oldest first: [time, low, high, open, close, volume]
     // MC 2026-12-19 Coinbase's exchange feed froze at 11:03 AM (BTC stuck at 47,159.99, BNB at 455.50, while Kraken and Coinbase's own
     // spot price moved on) and Mitchell's charts went blank; readings after it put NEAR's 94c NO on the wrong side of its target.
@@ -690,6 +701,8 @@ async function volAt(c, strike, side) {
     // Coinbase's newest minute is over 2 minutes old, Kraken's minutes are asked for and used whole if theirs are fresher, so the
     // cushion, likely line, trend and swing all come from live prices.
     if (from !== 'kraken' && now - all[all.length - 1][0] > 120) { const kr = await krCandles(c).catch(() => null); if (kr && kr.length >= 20) { kr.sort((a, b) => a[0] - b[0]); const ka = now - kr[kr.length - 1][0], ca = now - all[all.length - 1][0]; if (ka < ca - 30) { console.log(`vol ${c}: Coinbase newest minute ${ca}s old, Kraken ${ka}s, using Kraken`); all = kr; from = 'kraken'; } } }
+    // MC 2026-12-19 and Bitstamp's when Kraken's were no fresher either (Kraken down too)
+    if (from !== 'bitstamp' && now - all[all.length - 1][0] > 120) { const bs = await bsCandles(c).catch(() => null); if (bs && bs.length >= 20) { bs.sort((a, b) => a[0] - b[0]); const ba = now - bs[bs.length - 1][0], ca = now - all[all.length - 1][0]; if (ba < ca - 30) { console.log(`vol ${c}: newest minute ${ca}s old (${from}), Bitstamp ${ba}s, using Bitstamp`); all = bs; from = 'bitstamp'; } } }
     CCACHE[c] = { at: Date.now(), all };
     const rows = all.slice(-61); if (rows.length < 20) { console.log(`vol ${c}: only ${rows.length} candles`); return null; }
     const age = Math.round(Date.now() / 1000 - rows[rows.length - 1][0]); let px = rows[rows.length - 1][4], src = 'candle';

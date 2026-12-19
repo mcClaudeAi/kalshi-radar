@@ -2,6 +2,11 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.325 (Dec 19, 2026): Bitstamp as a third price source, and charts fill while Coinbase is down
+
+- [new] Bitstamp stands in when Kraken is down too. It lists all 9 coins against USD and is one of the exchanges in the index Kalshi settles on. The order is now Coinbase, then Kraken, then Bitstamp, for the tracker's readings and for the page's prices and charts.
+- [fixed] Charts still drew a flat line at the frozen price through the whole window. During the upgrade, Coinbase's minute list keeps adding a minute at the frozen price with no trades in it, so the chart never saw that Coinbase had stopped and never used Kraken's history. Minutes with no trades are now ignored, so this window, the previous 15 minutes and the hour's volatility all fill from the backup until Coinbase trades again. The tracker's readings ignore those empty minutes too.
+
 ## 1.3.324 (Dec 19, 2026): Kraken prices reach phones
 
 - [fixed] Phones still had no charts during Coinbase's upgrade. The page asked Kraken directly, which worked on a computer but never answered on the phone, so there were no prices at all. The page now gets Kraken's prices and minute candles through the tracker's own server, and goes to Kraken directly only if that fails.
