@@ -2,6 +2,10 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.294 (Dec 18, 2026): window bar labels fit on a phone
+
+- [fixed] The window bar's middle label ran under "Final minute" on a phone. It stays short now (Holding, Holding (2), Later buys), and the line under the bar says how many markets are held and when later buys open, are watching, or have closed.
+
 ## 1.3.293 (Dec 18, 2026): window bar follows your later buys
 
 - [improved] The middle of the window bar follows your settings. Before the trade check it says when later buys open, after it says how many markets are held ("Holding (2)"), and while later buys are open it adds "& watching" (or "Watching for later buys" with nothing held). A purple tick marks where later buys open.
