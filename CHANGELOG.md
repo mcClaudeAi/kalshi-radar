@@ -2,6 +2,11 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.315 (Dec 19, 2026): Undo the last live change, expected win % on the live blocks
+
+- [new] Live settings shows the last live change at the top with an Undo button (hold to confirm). It puts back the rules and the size, daily stop, profit target and cash floor the last save replaced; saves made together count as one change. Undoing keeps what it replaced, so the same button then offers Redo. Main and the accounts that follow it; accounts with their own settings are not covered.
+- [new] Each live block on Home shows a small expected win %: paper's last 30 days on today's settings when it has 20 or more trades, otherwise live's own; Strong cushion and BTC catch-up from their logs, Market sweep from its tested record at your least price.
+
 ## 1.3.314 (Dec 19, 2026): Live settings never save from a half-loaded page
 
 - [fixed] Right after the tracker restarted, Live settings could draw its form with default values when one live update failed, and Save then wrote those defaults over the real settings. The form now waits for the real live settings ("Loading your live settings"), and Save refuses until they are in.

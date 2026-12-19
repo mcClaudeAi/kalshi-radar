@@ -801,7 +801,7 @@ export function createKalshi(state, env, keep) {
     ctlL = { enabled: false, sizeUsd: 10, dailyLossUsd: 100, sellAllAt: 0, ...((await kv.get('kctl')) || {}) };
     apiV = (await kv.get('kapi')) || null;
     { const e = await kv.get('kerrs'); if (Array.isArray(e)) errs.unshift(...e.slice(-50)); }
-    kmoney = (await kv.get('kmoney')) || null;
+    kmoney = (await kv.get('kmoney')) || null; undoL = (await kv.get('kundoL')) || null;
     klogos = (await kv.get('klogos')) || {};
     const s = (await kv.get('kst')) || {}; st.sellAllDone = s.sellAllDone || 0;
     await books.load(); await vault.load();
@@ -1318,7 +1318,7 @@ export function createKalshi(state, env, keep) {
   function liveView() {
     const c = ctl(), t = todayL().filter(x => x.fill > 0), done = t.filter(x => x.result), all = [...L.values()].sort((a, b) => b.at - a.at);
     return { pend: pendOf(L.values(), mainWait() ? mainPay.exp : 0, st.hist, st.bal), news: newsNext(Date.now()), newsEnd: NEWS[NEWS.length - 1][0], on: c.enabled, autoPause: c.autoPause, pauseToday: c.pauseToday, paused: c.paused, pauseTo: c.paused ? c.pauseTo : 0, pauseTxt: c.paused ? pauseText(c.pauseTo) : null, money: (kmoney?.list?.length ? kmoney.list : Array.isArray(ctlL.money) ? ctlL.money : []).filter(x => !(ctlL.moneyHide || []).includes(x.id)), moneyOut: kmoney?.list?.length ? kmoney.list.filter(x => (ctlL.moneyHide || []).includes(x.id)) : [], moneySrc: kmoney?.list?.length ? 'kalshi' : 'manual', moneyHand: Array.isArray(ctlL.money) ? ctlL.money : [], moneyAt: kmoney?.at || null, moneyErr: kmoney?.err || null, moneyPend: kmoney?.pend || 0, size: c.sizeUsd, dailyLossUsd: c.dailyLossUsd, allWinUsd: c.allWinUsd, since: c.at || null, keys: hasKeys(), keyOk: st.keyOk, bal: st.bal, balAt: st.balAt || null, shard: st.shard, crypto: st.shard[XI] ?? null, xfer: st.lastXfer, err: st.lastErr && Date.now() - st.errAt < 3600000 ? st.lastErr : null, stopped: st.stopped && (!st.stoppedTo || Date.now() < st.stoppedTo) ? st.stopped : null, stoppedDay: !!st.stoppedDay,
-      hard: { ...HARD, minBank: c.minBank }, // MC 2026-11-15 paper's Today line says how many trades its playbook passed on and how they went (5-1); live had no such count.
+      hard: { ...HARD, minBank: c.minBank }, undo: undoL ? { at: undoL.at, rev: undoL.rev ? 1 : 0, ch: (undoL.ch || []).slice(-30) } : null, // MC 2026-11-15 paper's Today line says how many trades its playbook passed on and how they went (5-1); live had no such count.
       // Same idea for live: today's markets the live playbook skipped, scored by how the market settled.
       today: { n: done.length, won: done.filter(wonL).length, net: +realized(done).toFixed(2), open: t.filter(x => !x.result).length, hand: (h => ({ n: h.length, won: h.filter(wonL).length, net: +realized(h).toFixed(2) }))(done.filter(x => x.hand)),
         // MC 2026-11-24 Mitchell: Today split four ways now, Claude's pick at the check and late, Full Signal picks early and late. mpe is
@@ -2973,6 +2973,14 @@ export function createKalshi(state, env, keep) {
   // (/portfolio/deposits, /portfolio/withdrawals, amounts in cents). Read every 6 hours, or soon after the Money box asks; only
   // applied ones count. When Kalshi answers, its list is the one used and hand-entered notes stay as a fallback for when it doesn't.
   let kmoney = null, moneyAt = 0;
+  // MC 2026-12-19 Mitchell, after a bad save reset 14 live settings: "add that", an Undo the last live change. Each Main live save
+  // (the rules, and the size, daily stop, profit target and cash floor) keeps the values it replaced; saves within two minutes
+  // of each other count as one change, since one Save on the page sends the rules and the limits apart. Undo puts those back and
+  // keeps what it replaced, so a second tap redoes. Main only: accounts with their own settings are not covered.
+  let undoL = null;
+  const UNDO_CTL = ['sizeUsd', 'dailyLossUsd', 'allWinUsd', 'minBank'];
+  async function undoKeep(part, prev, ch) { const now = Date.now(), u = undoL && !undoL.rev && now - undoL.at < 120000 ? undoL : { at: now, rules: {}, limits: {}, ch: [] };
+    for (const [k, v] of Object.entries(prev)) if (!(k in u[part])) u[part][k] = v; u.ch = [...(u.ch || []), ...ch].slice(-40); u.at = now; delete u.rev; undoL = u; await kv.put('kundoL', u); }
   async function moneySync(now, force = false) {
     if (!hasKeys() || (!force && (now - moneyAt < 600000 || (kmoney?.at && now - kmoney.at < 6 * 3600000 && !kmoney.want)))) return; moneyAt = now;
     const ms = t => +t > 0 ? (+t < 1e12 ? +t * 1000 : +t) : null, pull = async (path, key) => { const out = []; let cur = '';
@@ -3485,6 +3493,14 @@ export function createKalshi(state, env, keep) {
       const bk = a.book === 'live' && a.sub ? books.get(a.sub) : null; if (a.book === 'live' && a.sub && !bk) return { ok: false, msg: 'No such book.' };
       const isL = a.book === 'live', cur = bk ? { ...cfgL, ...(bk.cfg ? { ...OWN_NEW, ...bk.cfg } : {}) } : isL ? cfgL : { ...Object.fromEntries(FS_KEYS.map(k => [k, cfgL?.[k] ?? { mpEdge: MPE, mpZ: MPZ, mpDp: MPD, mpLk: MPLK, mpMin: 0.85, mpMax: MPX, mpCap: 2, mpEnd: 4, mpAfter: 8, mpNoPre: 0, mpPreZ: 2, mpNews: 1 }[k]])), ...Object.fromEntries(Object.entries(cfgP).filter(([, v]) => v != null)) }, out = {}, ch = [];   // MC 2026-12-13 paper's Full Signal boxes show live's values until paper has its own, so an untouched box is not saved as a change
       if (isL && who.locked) return { ok: false, msg: 'Live settings need an unlocked device.' };
+      if (isL && !bk && a.undo) { const u = undoL, R0 = u?.rules || {}, C0 = u?.limits || {}; if (!Object.keys(R0).length && !Object.keys(C0).length) return { ok: false, msg: 'Nothing to undo.' };
+        const now = Date.now(), rev = { at: now, rev: 1, rules: {}, limits: {}, ch: [] }, sh = v => v == null ? 'unset' : typeof v === 'object' ? JSON.stringify(v) : v;
+        if (Object.keys(R0).length) { const pin = {}; for (const k of FS_KEYS) if (k in R0 && cfgP[k] == null && JSON.stringify(R0[k] ?? null) !== JSON.stringify(cfgL?.[k] ?? null)) pin[k] = cfgL?.[k] ?? { mpEdge: MPE, mpZ: MPZ, mpDp: MPD, mpLk: MPLK, mpMin: 0.85, mpMax: MPX, mpCap: 2, mpEnd: 4, mpAfter: 8, mpNoPre: 0, mpPreZ: 2, mpNews: 1 }[k];
+          if (Object.keys(pin).length) { cfgP = { ...cfgP, ...pin }; await kv.put('kcfg', cfgP); say(`PAPER kept its own ${Object.keys(pin).join(', ')} while live changed`); }
+          const nx = { ...cfgL }; for (const [k, v] of Object.entries(R0)) { rev.rules[k] = cfgL[k] ?? null; rev.ch.push(`${k} ${sh(cfgL[k])} -> ${sh(v)}`); if (v == null) delete nx[k]; else nx[k] = v; }
+          if (LOCK_KEYS.some(k => k in R0)) { if (!lockLevel(cfgL, dayRunL().pk)?.on) nx.lockFrom = now; await books.lockMark(cfgL); } cfgL = nx; await kv.put('kcfgL', cfgL); }
+        if (Object.keys(C0).length) { const nx = { ...ctlL }; for (const [k, v] of Object.entries(C0)) { rev.limits[k] = ctlL[k] ?? null; rev.ch.push(`${k} ${sh(ctlL[k])} -> ${sh(v)}`); if (v == null) delete nx[k]; else nx[k] = v; } nx.at = now; nx.by = 'dashboard undo'; ctlL = nx; await kv.put('kctl', ctlL); }
+        undoL = rev; await kv.put('kundoL', rev); say(`LIVE undo: ${rev.ch.join(', ')}`); viewDirty = true; await publish(true); return { ok: true, msg: `Put back: ${rev.ch.join(', ')}.` }; }
       // MC 2026-12-13 copy paper to live took every live key from paper, and paper has no Full Signal settings or order-only
       // switches, so a copy would have reset live's Full Signal cushion, price band and likely line to the defaults. Those stay live's own now.
       // MC 2026-12-13 paper's own Full Signal settings go across now; where paper has none it was reading live's, so live's stay.
@@ -3541,7 +3557,8 @@ export function createKalshi(state, env, keep) {
       // none, so paper keeps the number it was running on and only changes when it is changed on the paper side.
       if (isL && !bk) { const pin = {}; for (const k of FS_KEYS) if (k in out && cfgP[k] == null && JSON.stringify(out[k] ?? null) !== JSON.stringify(cfgL?.[k] ?? null)) pin[k] = cfgL?.[k] ?? { mpEdge: MPE, mpZ: MPZ, mpDp: MPD, mpLk: MPLK, mpMin: 0.85, mpMax: MPX, mpCap: 2, mpEnd: 4, mpAfter: 8, mpNoPre: 0, mpPreZ: 2, mpNews: 1 }[k];
         if (Object.keys(pin).length) { cfgP = { ...cfgP, ...pin }; await kv.put('kcfg', cfgP); say(`PAPER kept its own ${Object.keys(pin).join(', ')} while live changed`); } }
-      if (isL) { if (lockCh) { if (!lockLevel(cfgL, dayRunL().pk)?.on) out.lockFrom = Date.now(); await books.lockMark(cfgL); } cfgL = { ...cfgL, ...out }; await kv.put('kcfgL', cfgL); say(`LIVE settings: ${ch.join(', ')}`); } else { cfgP = { ...cfgP, ...out }; await kv.put('kcfg', cfgP); }
+      if (isL) { { const prev = {}; for (const k of Object.keys(out)) if (k !== 'lockFrom') prev[k] = cfgL[k] ?? null; await undoKeep('rules', prev, ch); }
+        if (lockCh) { if (!lockLevel(cfgL, dayRunL().pk)?.on) out.lockFrom = Date.now(); await books.lockMark(cfgL); } cfgL = { ...cfgL, ...out }; await kv.put('kcfgL', cfgL); say(`LIVE settings: ${ch.join(', ')}`); } else { cfgP = { ...cfgP, ...out }; await kv.put('kcfg', cfgP); }
       viewDirty = true; await publish(true);
       return { ok: true, msg: `${isL ? 'Live' : 'Paper'} settings saved: ${ch.join(', ')}.` };
     }
@@ -3713,6 +3730,7 @@ export function createKalshi(state, env, keep) {
       if (a.moneyDel) { const was = (next.money || []).length; next.money = (next.money || []).filter(x => x.id !== a.moneyDel); if (next.money.length !== was) ch.push('money entry removed'); }
       if (!ch.length) return { ok: false, msg: 'Nothing changed.' };
       if (next.enabled && !hasKeys()) return { ok: false, msg: env.KEY_HELP || 'The Kalshi key is not set in Cloudflare yet. Run set-kalshi-secrets.bat on the PC once, then try again.' };
+      { const prev = {}; for (const k of UNDO_CTL) if ((next[k] ?? null) !== (ctlL[k] ?? null)) prev[k] = ctlL[k] ?? null; if (Object.keys(prev).length) await undoKeep('limits', prev, ch.filter(x => /^(size|daily loss|profit target|cash floor)/.test(x))); }
       next.at = Date.now(); next.by = 'dashboard'; ctlL = next; await kv.put('kctl', ctlL); say('LIVE ' + ch.join(', '));
       if (a.sellAll === true) { st.sellAllDone = next.sellAllAt; await kv.put('kst', { sellAllDone: st.sellAllDone }); try { await sellAll(); } catch (e) { fail('sell-all error: ' + e.message); } }
       // MC 2026-11-14 the dashboard header read "Paper only" for up to two minutes after live was turned on: the page's main view
