@@ -2,6 +2,11 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.307 (Dec 18, 2026): Market sweep card matches the paper bank at your least price
+
+- [fixed] "At N¢+" and the paper-setup figure now count exactly what the paper bank buys at your least price, including coins that reach it later in the window.
+- [improved] List rows under your least price say they are not in the bank.
+
 ## 1.3.306 (Dec 18, 2026): Market sweep card's paper line follows your least price
 
 - [fixed] The Market sweep card's "at your paper setup" figure counted every pick from 85¢. It now counts only picks at your Market sweep least price, the same ones the paper bank can take.
