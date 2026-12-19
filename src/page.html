@@ -635,10 +635,11 @@ html{overscroll-behavior-y:none;overflow-anchor:none}html.kbd-up .bnav{display:n
 .kb-ck{flex-direction:row!important;align-items:center;gap:8px!important;font-weight:500!important}.kx-pacc{display:flex;flex-direction:column;gap:8px;padding:10px 12px;border:1px solid var(--line2);border-radius:10px}.kx-pacc small,.kb-ck small{font-weight:400;color:var(--faint)}.kx-pat{margin:-4px 0 0 26px}
 @media (max-width:760px){.kb-sum{grid-template-columns:1fr 1fr}.kb-grid{grid-template-columns:1fr}.kb-head .btn{flex:1}.kb-hb{width:100%}}
 
-/* MC 2026-12-19 price source note at the top of Home while a coin is off Coinbase */
+/* MC 2026-12-19 price source note at the top of Home while a coin is off Coinbase. The green row's class is lh-src-ok, not ok:
+   the page-wide .ok badge turned it into a 22px circle with the words running down the screen. */
 .lh-src:empty{display:none}.lh-src{margin:12px 0 0;min-width:0}.lh-src-in{padding:10px 12px;border:1px solid color-mix(in srgb,var(--warn) 45%,transparent);background:color-mix(in srgb,var(--warn) 7%,transparent);border-radius:12px;font-size:13px;line-height:1.45;display:grid;gap:5px;min-width:0;overflow-wrap:anywhere}
 .lh-src-h{font-weight:600;display:flex;align-items:center;gap:7px}.lh-src-h i{width:8px;height:8px;border-radius:50%;background:var(--warn);flex:none}
-.lh-src-in.ok{padding:6px 12px;border-color:color-mix(in srgb,var(--good) 40%,transparent);background:color-mix(in srgb,var(--good) 7%,transparent)}.lh-src-in.ok .lh-src-h{font-weight:500;color:var(--mute)}.lh-src-in.ok .lh-src-h i{background:var(--good)}.lh-src small{display:block;color:var(--mute);font-size:12px;margin-top:2px}.lh-src-b{color:var(--mute)}
+.lh-src-in.lh-src-ok{padding:6px 12px;border-color:color-mix(in srgb,var(--good) 40%,transparent);background:color-mix(in srgb,var(--good) 7%,transparent)}.lh-src-in.lh-src-ok .lh-src-h{font-weight:500;color:var(--mute)}.lh-src-in.lh-src-ok .lh-src-h i{background:var(--good)}.lh-src small{display:block;color:var(--mute);font-size:12px;margin-top:2px}.lh-src-b{color:var(--mute)}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap">
 <style id="skin">
@@ -4100,7 +4101,7 @@ function kxStWhy(k){const S=KX.sst?.[k],nm=KXSRCN[k];if(!S)return `checking ${nm
   if(S.comps?.length)return `${esc(S.comps.join(', '))} · no end time given`;return `nothing posted on ${nm}'s status page`}
 // Coinbase; nothing for the first 8 seconds after opening, while Coinbase's live connection sends its first prices (it flashed the
 // warning before).
-function kxSrcHtml(){if(!KX.on||Date.now()-(KX.t0||0)<8000)return '';const C=Object.keys(KXPID),g={};for(const c of C)(g[kxSrcOf(c)]=g[kxSrcOf(c)]||[]).push(c);if((g.coinbase||[]).length===C.length)return `<div class="lh-src-in ok"><div class="lh-src-h"><i></i>Prices live from Coinbase · all ${C.length} coins</div></div>`;
+function kxSrcHtml(){if(!KX.on||Date.now()-(KX.t0||0)<8000)return '';const C=Object.keys(KXPID),g={};for(const c of C)(g[kxSrcOf(c)]=g[kxSrcOf(c)]||[]).push(c);if((g.coinbase||[]).length===C.length)return `<div class="lh-src-in lh-src-ok"><div class="lh-src-h"><i></i>Prices live from Coinbase · all ${C.length} coins</div></div>`;
   const off=C.length-(g.coinbase||[]).length,parts=['kraken','bitstamp','coinbase'].filter(k=>g[k]?.length).map(k=>`<b>${KXSRCN[k]}</b> for ${g[k].join(', ')}`);if(g.none?.length)parts.push(`<b class="neg">no price</b> for ${g.none.join(', ')}`);
   const lv=kxLv(),cb=+lv?.cfg?.cbOnly===1,bs=(g.bitstamp||[]).length>0||!!KX.kerr,nn=(g.none||[]).length>0;
   return `<div class="lh-src-in"><div class="lh-src-h"><i></i>Coinbase isn't sending prices for ${off===C.length?'any coin':off+' coin'+(off===1?'':'s')}</div><div>Reading ${parts.join(' · ')}</div>
@@ -7613,7 +7614,7 @@ function kxAutoUpd(){let repo='';try{repo=localStorage.getItem('kr-repo')||''}ca
     try{localStorage.setItem('kr-repo',r)}catch{}window.open(`https://github.com/${r}/new/main?filename=${encodeURIComponent('.github/workflows/update.yml')}&value=${encodeURIComponent(KR_WF)}`,'_blank','noopener');closeModal()}}
 // MC 2026-11-08 version and update check. Each copy updates itself once a day from the stable branch (GitHub Action in the repo);
 // this only tells the owner whether a newer release is out and when it will arrive.
-const KR_VERSION='1.3.328',KR_DATE='Dec 19, 2026';
+const KR_VERSION='1.3.329',KR_DATE='Dec 19, 2026';
 async function kxVerCheck(){const e=$('#kxver');if(!e)return;try{const r=await fetch('https://raw.githubusercontent.com/mcClaudeAi/kalshi-radar/stable/VERSION',{cache:'no-store'});if(!r.ok)return;const v=(await r.text()).trim();
   const cmp=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)-(y[i]||0)}return 0};
   e.innerHTML=cmp(v,KR_VERSION)>0?`<span class="warn">Version ${esc(v)} is out.</span> It installs on its own within the hour. <a href="#" onclick="kxUpdNow();return false">Update now</a>`:`released ${KR_DATE} · up to date`}catch{}}

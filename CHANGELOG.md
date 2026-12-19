@@ -2,6 +2,10 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.329 (Dec 19, 2026): green source row fixed
+
+- [fixed] The green "Prices live from Coinbase" row showed as a small circle with the words running down the screen. It shares no styling with the page's round badges now.
+
 ## 1.3.328 (Dec 19, 2026): backups only after 6 quiet minutes on Coinbase, and a green row when all is well
 
 - [new] The source note shows a short green row, "Prices live from Coinbase · all 9 coins", while every coin is live on Coinbase.
