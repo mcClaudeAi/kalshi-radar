@@ -2,6 +2,14 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.309 (Dec 18, 2026): No scrolling in phone pop-ups, Market sweep later-buy settings
+
+- [improved] On a phone, a pop-up taller than the screen is split into pages: the title and buttons stay put, with a 1 of N bar and swipe between pages. Checked on every pop-up at phone size.
+- [new] "Market sweep: later in the window" (buy at the check and later, or trade check only) and "Market sweep later: least price (¢)" in paper and live settings.
+- [new] The Market sweep card compares your current setting, trade check only, and later buys at 92¢+ on paper's settings.
+- [fixed] The cards now say the "Buy" switches for later-buy rules are in Live settings, not Paper settings.
+- [improved] The Market sweep fill-in runs much faster.
+
 ## 1.3.308 (Dec 18, 2026): Market sweep most per account
 
 - [new] "Market sweep: most per account ($)" in paper and live settings. Each sweep buy spends at most this much per account while your other trades keep their normal size. 0 (the default) means the normal size.
