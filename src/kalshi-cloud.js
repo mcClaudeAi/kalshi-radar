@@ -652,6 +652,7 @@ const KRP = { BTC: 'XBTUSD', ETH: 'ETHUSD', SOL: 'SOLUSD', XRP: 'XRPUSD', DOGE: 
 // Kraken's last 12 hours of minute candles as Coinbase's rows: [time, low, high, open, close, volume], the last 300
 // MC 2026-12-19 every Kraken address carries the time: Kraken's Cloudflare cache handed the page's server an old copy of the same
 // address for 15 minutes on Dec 19, and the age check below only catches it when the copy is over 2 minutes old.
+const CBSTALE = 360;   // seconds without a new minute before a coin's readings come from a backup exchange
 async function krCandles(c) {
   const pair = KRP[c]; if (!pair) return null; const r = await fetch(`https://api.kraken.com/0/public/OHLC?pair=${pair}&interval=1&_=${Date.now()}`, { headers: { accept: 'application/json' }, signal: AbortSignal.timeout(4000) }); if (!r.ok) return null;
   const j = await r.json(), rows = j?.result && Object.entries(j.result).find(([k]) => k !== 'last')?.[1]; if (!Array.isArray(rows)) return null;
@@ -705,9 +706,12 @@ async function volAt(c, strike, side) {
     // Fresh candles were only asked of Kraken when Coinbase sent fewer than 20, never when it sent plenty of old ones. Now when
     // Coinbase's newest minute is over 2 minutes old, Kraken's minutes are asked for and used whole if theirs are fresher, so the
     // cushion, likely line, trend and swing all come from live prices.
-    if (from !== 'kraken' && now - all[all.length - 1][0] > 120) { const kr = await krCandles(c).catch(() => null); if (kr && kr.length >= 20) { kr.sort((a, b) => a[0] - b[0]); const ka = now - kr[kr.length - 1][0], ca = now - all[all.length - 1][0]; if (ka < ca - 30) { console.log(`vol ${c}: Coinbase newest minute ${ca}s old, Kraken ${ka}s, using Kraken`); all = kr; from = 'kraken'; } } }
+    // MC 2026-12-19 the switch waits until Coinbase's newest minute is over 6 minutes old (it was 2). A coin can go a few minutes
+    // without a trade on Coinbase: over 10 quiet hours BNB had 23 gaps over 2 minutes, the longest 4, while the other 8 traded
+    // every minute or two. At 2 minutes a quiet BNB would have been read from Bitstamp, which is thinner still.
+    if (from !== 'kraken' && now - all[all.length - 1][0] > CBSTALE) { const kr = await krCandles(c).catch(() => null); if (kr && kr.length >= 20) { kr.sort((a, b) => a[0] - b[0]); const ka = now - kr[kr.length - 1][0], ca = now - all[all.length - 1][0]; if (ka < ca - 30) { console.log(`vol ${c}: Coinbase newest minute ${ca}s old, Kraken ${ka}s, using Kraken`); all = kr; from = 'kraken'; } } }
     // MC 2026-12-19 and Bitstamp's when Kraken's were no fresher either (Kraken down too)
-    if (from !== 'bitstamp' && now - all[all.length - 1][0] > 120) { const bs = await bsCandles(c).catch(() => null); if (bs && bs.length >= 20) { bs.sort((a, b) => a[0] - b[0]); const ba = now - bs[bs.length - 1][0], ca = now - all[all.length - 1][0]; if (ba < ca - 30) { console.log(`vol ${c}: newest minute ${ca}s old (${from}), Bitstamp ${ba}s, using Bitstamp`); all = bs; from = 'bitstamp'; } } }
+    if (from !== 'bitstamp' && now - all[all.length - 1][0] > CBSTALE) { const bs = await bsCandles(c).catch(() => null); if (bs && bs.length >= 20) { bs.sort((a, b) => a[0] - b[0]); const ba = now - bs[bs.length - 1][0], ca = now - all[all.length - 1][0]; if (ba < ca - 30) { console.log(`vol ${c}: newest minute ${ca}s old (${from}), Bitstamp ${ba}s, using Bitstamp`); all = bs; from = 'bitstamp'; } } }
     CCACHE[c] = { at: Date.now(), all };
     const rows = all.slice(-61); if (rows.length < 20) { console.log(`vol ${c}: only ${rows.length} candles`); return null; }
     const age = Math.round(Date.now() / 1000 - rows[rows.length - 1][0]); let px = rows[rows.length - 1][4], src = 'candle';

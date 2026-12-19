@@ -2,6 +2,11 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.328 (Dec 19, 2026): backups only after 6 quiet minutes on Coinbase, and a green row when all is well
+
+- [new] The source note shows a short green row, "Prices live from Coinbase · all 9 coins", while every coin is live on Coinbase.
+- [fixed] A coin now moves to a backup exchange only after 6 minutes with no Coinbase trade (it was 45 seconds on the page and 2 minutes for the tracker). DOGE, HYPE, NEAR and BNB can go past 45 seconds between trades in quiet hours (BNB up to 4 minutes), which flipped them to the backup and put the source note on and off the screen. A frozen market is hours old, so 6 minutes still catches it. The note also waits 8 seconds after opening, so it no longer flashes the warning while Coinbase's first prices arrive.
+
 ## 1.3.327 (Dec 19, 2026): price source note on Home, and Only buy on Coinbase readings
 
 - [new] While Coinbase isn't sending a coin's prices, a note at the top of Home says which coins are read from which exchange, the reason and expected time back from Coinbase's status page, and the same for Kraken when Bitstamp is standing in for it. It goes away once Coinbase sends every coin's prices again.
