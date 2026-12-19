@@ -2,6 +2,10 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.319 (Dec 19, 2026): Trades by day in Analytics
+
+- [new] Under the daily chart in Analytics: each day in the range, newest first, with trades, won, lost, win rate, net and how they were bought (Claude's pick, later, Full Signal, Strong cushion, Market sweep). Paper or live, whichever Analytics shows.
+
 ## 1.3.318 (Dec 19, 2026): Clear a finished money move card
 
 - [new] A finished or stopped money move card (Make even, Sweep, Move winnings) has a ✕ to clear it on this device. It still goes away by itself 30 minutes after it ends.

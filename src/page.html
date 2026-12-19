@@ -270,6 +270,8 @@ main.wrap{max-width:1320px;padding:20px 22px 40px}
 .modal.on{display:flex}
 .modal .bk{position:absolute;inset:0;background:rgba(5,7,10,.62);backdrop-filter:blur(3px)}
 .kx-pgh{display:none!important}
+.an-dt{margin-top:12px;border-top:1px solid var(--line);padding-top:8px}.an-dt summary{cursor:pointer;font-weight:600;font-size:13.5px;list-style:none}.an-dt summary::-webkit-details-marker{display:none}
+.an-dt summary small{font-weight:400;color:var(--mute);margin-left:6px}.an-dt td small{display:block;font-size:11px;color:var(--faint);margin-top:1px;white-space:normal}.an-dt .neg{color:var(--bad);font-size:12px}
 .kx-undo{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;margin-bottom:12px}
 .kx-undo b{font-size:14px}.kx-undo small{display:block;color:var(--mute);font-size:12px;margin-top:1px}
 .kx-undol{font-size:12px;color:var(--faint);margin-top:4px;overflow-wrap:anywhere}.kx-undo .btn{flex:none}
@@ -3437,6 +3439,13 @@ function kxStats(rows){const add=(o,k,r)=>{const x=o[k]=o[k]||{n:0,won:0,net:0,g
   S.pf=S.lossSum?S.winSum/-S.lossSum:null;S.exp=S.n?S.net/S.n:0;S.be=S.avgW-S.avgL?-S.avgL/(S.avgW-S.avgL):null;
   const dl=Object.entries(S.days).sort((a,b)=>a[0]<b[0]?-1:1);S.dayList=dl;S.best=dl.reduce((m,x)=>!m||x[1].net>m[1].net?x:m,null);S.worst=dl.reduce((m,x)=>!m||x[1].net<m[1].net?x:m,null);
   S.green=dl.filter(x=>x[1].net>=0).length;S.perfect=dl.filter(x=>x[1].won===x[1].n).length;return S}
+// it now: each ET day in the range, newest first, with trades, won, lost, win rate, net and how they were bought. Paper or live,
+// whichever Analytics is showing; paper leaves out buys the book had no room for, as the rest of Analytics does.
+const KXHOWN={chk:"Claude's pick",late:'later',mp:'Full Signal',sc:'Strong cushion',bc:'BTC catch-up',ms:'Market sweep',hand:'by hand'};
+function kxDayTbl(rows){const G={};for(const r of rows){const g=G[r.dk]||(G[r.dk]={n:0,w:0,net:0,h:{}});g.n++;if(r.won)g.w++;g.net+=r.pnl;const h=r.hand?'hand':(r.how||'chk');g.h[h]=(g.h[h]||0)+1}
+  const ks=Object.keys(G).sort().reverse();if(!ks.length)return '';const tot=ks.reduce((a,k)=>a+G[k].n,0);
+  return `<details class="an-dt" open><summary>Trades by day <small>${ks.length} day${ks.length===1?'':'s'} \u00b7 ${tot} trades \u00b7 ${(tot/ks.length).toFixed(1)} a day</small></summary><div class="tblwrap"><table class="tbl"><thead><tr><th>Day</th><th class="n">Trades</th><th class="n">Won</th><th class="n">Net</th></tr></thead><tbody>${ks.map(k=>{const g=G[k],l=g.n-g.w,mix=Object.entries(g.h).sort((a,b)=>b[1]-a[1]).map(([h,c])=>`${c} ${KXHOWN[h]||h}`).join(' \u00b7 ');
+    return `<tr><td>${new Date(k+'T12:00:00Z').toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric',timeZone:'UTC'})}<small>${esc(mix)}</small></td><td class="n">${g.n}</td><td class="n">${g.w}${l?` <span class="neg">\u00b7 ${l} lost</span>`:''}<small>${(g.w/g.n*100).toFixed(g.w===g.n?0:1)}%</small></td><td class="n ${cls(g.net)}">${usd(g.net)}</td></tr>`}).join('')}</tbody></table></div></details>`}
 function kxAnalyticsV(D,mode){const K=D.kalshi;if(!K)return `<div class="card"><div class="empty">No Kalshi data yet.</div></div>`;
   const rule=mode==='rule',labs=(K.labs||[]).filter(l=>l.n>0||l.id===KXLR.id),lab=rule?(labs.find(l=>l.id===KXLR.id)||labs[0]):null;if(rule&&lab&&lab.id!==KXLR.id)KXLR.id=lab.id;if(rule&&lab)kxLrLoad(lab.id);
   const seg=rule?'lab':KXSEG.an==='live'?'live':'paper',rng=KXSEG.anR||'30',lv=kxLv(),all=kxRowsOf(seg),cut=rng==='all'?0:Date.now()-(+rng)*86400000,inR=all.filter(r=>r.t>=cut);
@@ -3503,7 +3512,7 @@ function kxAnalyticsV(D,mode){const K=D.kalshi;if(!K)return `<div class="card"><
     for(const [d,x] of kxStats(all.filter(hwF)).dayList){const k=mon(d),w=W[k]||(W[k]={k,n:0,won:0,net:0,days:0});w.n+=x.n;w.won+=x.won;w.net=+(w.net+x.net).toFixed(2);w.days++}
     const f=(d,o)=>new Date(d+'T12:00:00Z').toLocaleDateString('en-US',o),cur=mon(kxToday());return Object.values(W).sort((a,b)=>a.k<b.k?-1:1).map(w=>{const e=new Date(w.k+'T12:00:00Z');e.setUTCDate(e.getUTCDate()+6);const ek=e.toISOString().slice(0,10),sameM=w.k.slice(0,7)===ek.slice(0,7);return {...w,now:w.k===cur,label:`${f(w.k,{month:'short',day:'numeric'})} to ${f(ek,sameM?{day:'numeric'}:{month:'short',day:'numeric'})}`}})})();
   const wkList=wkOn?(wkL.length?`<div class="an-wk">${wkL.slice().reverse().slice(0,26).map(w=>`<div><span><b>${w.label}</b>${w.now?'<i>so far</i>':''}</span><small>${w.days} day${w.days===1?'':'s'} · ${n0(w.n)} trades · ${(w.won/w.n*100).toFixed(1)}% won</small><b class="${cls(w.net)}">${usd(w.net)}</b></div>`).join('')}</div>`:'<div class="empty">No settled trades yet.</div>'):'';
-  const daily=`<div class="card an-card an-d"><h3>${wkOn?'Weekly':'Daily'} P&amp;L${kxSeg('anPL',[['d','Day'],['w','Week']],1)}<span class="r">${wkOn?`${wkL.length} week${wkL.length===1?'':'s'}, Monday to Sunday ET, all time`:`${Math.min(31,S.dayList.length)} most recent days`}</span></h3>${wkOn?'':kxDayHead(S,K,seg)}<div class="chart" id="andaily"></div>${wkList}</div><div class="card an-card an-c"><h3>Calendar<span class="r">ET days</span></h3>${kxCal(S.days)}${best}</div>`;
+  const daily=`<div class="card an-card an-d"><h3>${wkOn?'Weekly':'Daily'} P&amp;L${kxSeg('anPL',[['d','Day'],['w','Week']],1)}<span class="r">${wkOn?`${wkL.length} week${wkL.length===1?'':'s'}, Monday to Sunday ET, all time`:`${Math.min(31,S.dayList.length)} most recent days`}</span></h3>${wkOn?'':kxDayHead(S,K,seg)}<div class="chart" id="andaily"></div>${wkList}${wkOn?'':kxDayTbl(inR)}</div><div class="card an-card an-c"><h3>Calendar<span class="r">ET days</span></h3>${kxCal(S.days)}${best}</div>`;
   const coinKeys=Object.keys(S.coins).sort((a,b)=>S.coins[b].net-S.coins[a].net);
   const brk=`<div class="grid g3 an-row"><div class="card an-card"><h3>By half hour of day<span class="r">ET, net P&amp;L</span></h3>${kxHeat({byHour:S.hours})}<div class="note">Hover a cell for trades and win rate.</div></div>
     <div class="card an-card"><h3>By coin</h3>${kxBrk('',S.coins,coinKeys)}</div>
@@ -7542,7 +7551,7 @@ function kxAutoUpd(){let repo='';try{repo=localStorage.getItem('kr-repo')||''}ca
     try{localStorage.setItem('kr-repo',r)}catch{}window.open(`https://github.com/${r}/new/main?filename=${encodeURIComponent('.github/workflows/update.yml')}&value=${encodeURIComponent(KR_WF)}`,'_blank','noopener');closeModal()}}
 // MC 2026-11-08 version and update check. Each copy updates itself once a day from the stable branch (GitHub Action in the repo);
 // this only tells the owner whether a newer release is out and when it will arrive.
-const KR_VERSION='1.3.318',KR_DATE='Dec 19, 2026';
+const KR_VERSION='1.3.319',KR_DATE='Dec 19, 2026';
 async function kxVerCheck(){const e=$('#kxver');if(!e)return;try{const r=await fetch('https://raw.githubusercontent.com/mcClaudeAi/kalshi-radar/stable/VERSION',{cache:'no-store'});if(!r.ok)return;const v=(await r.text()).trim();
   const cmp=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)-(y[i]||0)}return 0};
   e.innerHTML=cmp(v,KR_VERSION)>0?`<span class="warn">Version ${esc(v)} is out.</span> It installs on its own within the hour. <a href="#" onclick="kxUpdNow();return false">Update now</a>`:`released ${KR_DATE} · up to date`}catch{}}
