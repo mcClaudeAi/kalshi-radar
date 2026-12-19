@@ -2,6 +2,10 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.320 (Dec 19, 2026): Labs line "skip a lone turn"
+
+- [new] Labs: "Claude's pick, later watched, skip a lone turn". The same as later watched, but it passes a trade-check buy when it is the only coin in its window passing, the other coins' leaders average under 80¢ on the same side, and the 20-minute trend line ends on the wrong side of the target. Two of the last 8 trade-check losses looked like that. Labs only, to see if it keeps catching losses.
+
 ## 1.3.319 (Dec 19, 2026): Trades by day in Analytics
 
 - [new] Under the daily chart in Analytics: each day in the range, newest first, with trades, won, lost, win rate, net and how they were bought (Claude's pick, later, Full Signal, Strong cushion, Market sweep). Paper or live, whichever Analytics shows.

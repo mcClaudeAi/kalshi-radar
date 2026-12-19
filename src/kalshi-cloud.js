@@ -241,6 +241,9 @@ function mixDesc(K) { const p = [], sz = K.mixSize || 'fixed';
 // MC 2026-11-10 colors re-picked as one set once there were fifteen playbooks: three pinks sat next to each other on the Labs
 // chart. Each hue is now used once (sky, orange, sea green, hot pink, royal blue, tan, grey, purple, mint, olive, yellow, red,
 // pale pink, lavender, dim grey). The Backtest page uses the same ones.
+// MC 2026-12-19 the other coins of each trade-check window, for the "skip a lone turn" Labs line (close -> rows). Filled from the
+// tracker's records just before Labs runs; empty anywhere else, so that line acts like later watched there.
+let LAB_WIN = new Map();
 function labDefs(K) {
   // MC 2026-11-19 chkZ: the least cushion Claude's pick needs at the trade check (1 = the playbook's own bar). Asked for after
   // the losers were looked at: on 3,551 of his rule's trades only the cushion told them apart (1 to 1.5 moves lost 6.6%, 2+ about
@@ -436,6 +439,13 @@ function labDefs(K) {
     // +$520 at $50; over 1, 97 trades won 92.8%, about +$16, with 8 of the 12 losses. But in the first half of those weeks the
     // over-1 trades won 98%, so it is a Labs line to watch and not a rule. Same as Claude's pick, later watched, except a
     // trade-check buy also needs sw at 1 or less. Later buys untouched. Not mvsw above: that cuts at 1.5 on a different playbook.
+    // MC 2026-12-19 Mitchell's 10:20 AM ZEC NO at 92.5c lost by 0.009% when all nine coins turned up in the last 90 seconds. Of the 8
+    // losses on his live rule in 30 days (316 trades), it and SOL on Dec 11 were alike: the only coin passing, the other coins'
+    // leaders averaging under 80c, the trend line just on the wrong side, a choppy path. That shape was 15 trades with 2 lost
+    // (net -$60 at $60) but was found from those two losses, so it goes in Labs to see whether it keeps catching them. Labs only.
+    { id: 'cplw', name: "Claude's pick, later watched, skip a lone turn", x: 'y', desc: "A test, Labs only. Claude's pick, later watched, but a trade-check buy is passed when it is the only coin in its window passing, the other coins' leaders average under 80¢ on the same side, and the 20-minute trend line ends on the wrong side of the target. Two of the last 8 losses looked like that (ZEC Dec 19, SOL Dec 11), in 15 trades over 30 days; it was found from those two losses, so this line is here to see if it keeps catching losses on new days.", color: '#FF9F1C', filter: t => { if (t.x) return true; if (t.z == null || t.dp == null || t.r2 == null) return null; if (!(t.z >= CZ - 1e-9 && LK(t) && t.px < PBX && t.dp > -2 && t.r2 < 0.7)) return false;
+      const g = LAB_WIN.get(t.close); if (!g || !(t.tl < 0)) return true; const pr = g.filter(r => r.coin !== t.coin && r.side === t.side), pm = pr.length ? pr.reduce((a2, r) => a2 + r.px, 0) / pr.length : 1;
+      const np = g.filter(r => r.z != null && r.dp != null && r.r2 != null && r.z >= CZ - 1e-9 && LK(r) && r.px < PBX && r.dp > -2 && r.r2 < 0.7).length; return !(np <= 1 && pm < 0.8); } },
     { id: 'cpsw', name: "Claude's pick, later watched, lead not new", x: 'y', desc: "A test, Labs only. Claude's pick, later watched, but a trade-check buy is passed when the whole lead is new: 20 minutes earlier the coin was on the other side of its target. Later buys are unchanged. On live trades Nov 3 to Dec 8 under today's rules, buys like that won 92.8% and about broke even, while the rest won 97.5%. The gap only showed in the second half of those weeks, so this line is here to see whether it lasts.", color: '#E0AAFF', filter: t => t.x ? true : (t.z == null || t.dp == null || t.r2 == null || t.sw == null ? null : t.z >= CZ - 1e-9 && LK(t) && t.px < PBX && t.dp > -2 && t.r2 < 0.7 && t.sw <= 1) },
     { id: 'btcu', name: 'BTC catch-up', bc: true, desc: 'A test, Labs only. When five or more other coins are at 85¢ or better on one side and BTC leans the same way but is still 80¢ to under 85¢ (cushion 0.6 or more, 7.5 to 8.5 minutes left: from Dec 16, after the later picks lost too often; the whole line is on that rule), it buys BTC. One buy a market. From Nov 25 it is priced at the real order book; before that the line is filled in from quoted prices, and before Nov 19 those quotes were estimated, so the early part flatters it. It needs about 84% to break even.', color: '#F7931A', filter: () => true },
     { id: 'mv15', name: 'Margin vs volatility, 1.5 moves', desc: 'Margin vs volatility under 95¢ with a higher bar: the coin must be at least 1.5 normal 10-minute moves past its target, not 1. About 40% of the trades and half the profit in the history, but the worst day and the worst drop were both about half as deep, and the win rate went from 94.2% to 95.2%.', color: '#80FFDB', filter: t => t.z == null ? null : t.z >= 1.5 && t.px < 0.95 },
@@ -3289,6 +3299,7 @@ export function createKalshi(state, env, keep) {
     const lSig = (() => { const c = a => { let d = 0, x = 0, q = 0; for (const t of a) { if (t.fin ?? t.done) d++; if (t.xPx != null) x++; q += (t.pnl || 0) + (t.px || 0) + (t.z || 0) + (t.lk || 0) + (t.sw || 0) + (t.dp || 0) + (t.r2 || 0); } return a.length + ':' + d + ':' + x + ':' + q.toFixed(3); };
       return [etDay(Date.now() - Date.now() % 900000), JSON.stringify(K), JSON.stringify(cfgL || {}), JSON.stringify(EDGE_FOUND).length, c(trades), c(lateT), c(m10T), c(epT), c(lsT), c(xT), c(bcT), c(scT), c(rcT), c(l2T), c(swT), dipRows.length, fRows.length, fRows.filter(r => r.res).length, [...L.values()].filter(x => x.hand && x.result).length].join('|'); })();
     const labsOld = labsMemo && labsMemo.sig === lSig && labRowsMem && labRowsMem === labsMemo.rows && Date.now() - labsMemo.at < 600000;
+    if (!labsOld) { const W = new Map(); for (const r of rec.values()) { if (!r.side || !r.vol || r.close < EP_FROM) continue; const a = W.get(r.close) || []; a.push({ coin: coin(r.series), side: r.side, px: r.avgN || r.ask, z: r.vol.z ?? null, lk: r.vol.lk ?? null, tl: r.vol.tl ?? null, sw: r.vol.sw ?? null, dp: r.vol.dp ?? null, r2: r.vol.r2 ?? null }); W.set(r.close, a); } LAB_WIN = W; }
     const labs = labsOld ? labsMemo.labs : runLabs(trades, K, lateT, m10T, epT, lsT, xT, bcT, dpT, scT, rcT, l2T, swT);
     if (!labsOld) labsMemo = { sig: lSig, labs, rows: labRowsMem, at: Date.now() };
     pnT = trades; pnBank = bal;
