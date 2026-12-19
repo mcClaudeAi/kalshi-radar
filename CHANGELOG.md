@@ -2,6 +2,10 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.293 (Dec 18, 2026): window bar follows your later buys
+
+- [improved] The middle of the window bar follows your settings. Before the trade check it says when later buys open, after it says how many markets are held ("Holding (2)"), and while later buys are open it adds "& watching" (or "Watching for later buys" with nothing held). A purple tick marks where later buys open.
+
 ## 1.3.292 (Dec 18, 2026): window bar says Later buys
 
 - [improved] The middle of the window bar reads Later buys instead of Holding, since later-watched coins, Full Signal picks and Strong cushion buys happen in that stretch.
