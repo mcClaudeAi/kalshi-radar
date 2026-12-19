@@ -2,6 +2,10 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.314 (Dec 19, 2026): Live settings never save from a half-loaded page
+
+- [fixed] Right after the tracker restarted, Live settings could draw its form with default values when one live update failed, and Save then wrote those defaults over the real settings. The form now waits for the real live settings ("Loading your live settings"), and Save refuses until they are in.
+
 ## 1.3.313 (Dec 19, 2026): Live blocks show from the start of the day
 
 - [improved] The live Today card shows its blocks (Claude's pick, late, Full Signal, Strong cushion, Market sweep) at 0 from the start of the day, like paper, instead of waiting for the first settled trade. Blocks whose buying is off stay hidden until they buy.
