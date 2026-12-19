@@ -2,6 +2,10 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.308 (Dec 18, 2026): Market sweep most per account
+
+- [new] "Market sweep: most per account ($)" in paper and live settings. Each sweep buy spends at most this much per account while your other trades keep their normal size. 0 (the default) means the normal size.
+
 ## 1.3.307 (Dec 18, 2026): Market sweep card matches the paper bank at your least price
 
 - [fixed] "At N¢+" and the paper-setup figure now count exactly what the paper bank buys at your least price, including coins that reach it later in the window.
