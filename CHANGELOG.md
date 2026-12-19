@@ -2,6 +2,10 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.292 (Dec 18, 2026): window bar says Later buys
+
+- [improved] The middle of the window bar reads Later buys instead of Holding, since later-watched coins, Full Signal picks and Strong cushion buys happen in that stretch.
+
 ## 1.3.291 (Dec 18, 2026): sturdier money moves
 
 - [new] Make even, Sweep to Main and Move winnings show their progress on Home step by step ("$103.27 out of Gamble City ✓"), and say where they stopped if they stop.
