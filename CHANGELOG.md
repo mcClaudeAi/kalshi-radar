@@ -2,6 +2,12 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.301 (Dec 18, 2026): Market sweep least price, paper filled in
+
+- [new] "Market sweep: least price (¢)" in Paper and Live settings, each its own, 85 unless set. Both Market sweep losses so far were bought under 89¢; at 89¢ and up the record was 153 of 153.
+- [new] Market sweep in the paper bank is filled in back to Nov 17 from the tracker's records, so the paper balance reads as if it had been on all along.
+- [new] Labs line "Market sweep, 89¢ and up" to compare against the 85¢ lines.
+
 ## 1.3.300 (Dec 18, 2026): Market sweep, a stand-beside rule
 
 - [new] Market sweep runs beside Claude's pick like Strong cushion. In a window where all 9 coins lean the same way at the trade check and 2 or more pass Claude's pick, it also buys every other coin once its leader costs 85¢ or more (up to your maximum price), at the check or any minute after with 3+ minutes left. Three parts: a log that always runs (the Market sweep card on the Paper header), the paper bank (Add it to the paper bank on that card) and live ("Buy Market sweep" in Live settings, each account's own, off until you turn it on). A Market sweep tile shows on Home once it is on.
