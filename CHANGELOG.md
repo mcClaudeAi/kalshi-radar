@@ -2,6 +2,10 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.295 (Dec 18, 2026): final-minute win chance follows the settle average
+
+- [fixed] In the final minute, the open trade's win chance could read ">99%" while the settle average so far was on the losing side (Kalshi said 16%, and it lost). It now works from the same second-by-second average as the final-minute panel, the seconds already counted plus the seconds still to come.
+
 ## 1.3.294 (Dec 18, 2026): window bar labels fit on a phone
 
 - [fixed] The window bar's middle label ran under "Final minute" on a phone. It stays short now (Holding, Holding (2), Later buys), and the line under the bar says how many markets are held and when later buys open, are watching, or have closed.
