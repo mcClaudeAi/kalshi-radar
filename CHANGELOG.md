@@ -2,6 +2,10 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.305 (Dec 18, 2026): Market sweep card can't stall the paper view
+
+- [fixed] If the Market sweep card's figures fail to build, the card shows empty and the error goes to Problems; the rest of the paper view keeps updating.
+
 ## 1.3.304 (Dec 18, 2026): Market sweep card counts the filled-in picks
 
 - [fixed] The Market sweep card read 0 picks while the paper bank already held sweep buys filled in from the tracker's records. The card now counts those too (at 85¢ and $50) and says how many were filled in.
