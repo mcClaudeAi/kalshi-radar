@@ -647,8 +647,10 @@ async function advCandles(pid, s, e) {
 }
 const KRP = { BTC: 'XBTUSD', ETH: 'ETHUSD', SOL: 'SOLUSD', XRP: 'XRPUSD', DOGE: 'DOGEUSD', HYPE: 'HYPEUSD', BNB: 'BNBUSD', ZEC: 'ZECUSD', NEAR: 'NEARUSD' };
 // Kraken's last 12 hours of minute candles as Coinbase's rows: [time, low, high, open, close, volume], the last 300
+// MC 2026-12-19 every Kraken address carries the time: Kraken's Cloudflare cache handed the page's server an old copy of the same
+// address for 15 minutes on Dec 19, and the age check below only catches it when the copy is over 2 minutes old.
 async function krCandles(c) {
-  const pair = KRP[c]; if (!pair) return null; const r = await fetch(`https://api.kraken.com/0/public/OHLC?pair=${pair}&interval=1`, { headers: { accept: 'application/json' }, signal: AbortSignal.timeout(4000) }); if (!r.ok) return null;
+  const pair = KRP[c]; if (!pair) return null; const r = await fetch(`https://api.kraken.com/0/public/OHLC?pair=${pair}&interval=1&_=${Date.now()}`, { headers: { accept: 'application/json' }, signal: AbortSignal.timeout(4000) }); if (!r.ok) return null;
   const j = await r.json(), rows = j?.result && Object.entries(j.result).find(([k]) => k !== 'last')?.[1]; if (!Array.isArray(rows)) return null;
   return rows.slice(-300).map(k => [+k[0], +k[3], +k[2], +k[1], +k[4], +k[6]]).filter(k => k[4] > 0);
 }
@@ -710,7 +712,7 @@ async function volAt(c, strike, side) {
       // MC 2026-12-19 asked in this order: Kraken and Coinbase's consumer spot price first, Coinbase's trading API and exchange
       // ticker last. On Dec 19 the exchange ticker answered at once with an hour-old price (it has no "stale" flag), so asking it
       // first could hand the reading a frozen price; it now only stands in when the live ones all fail.
-      for (const [name, url, pick] of [...(KRP[c] ? [['kraken', `https://api.kraken.com/0/public/Ticker?pair=${KRP[c]}`, j => { const k0 = j?.result && Object.values(j.result)[0]; return k0 ? (+k0.a?.[0] + +k0.b?.[0]) / 2 : null; }]] : []), ['spot', `https://api.coinbase.com/v2/prices/${pid}/spot`, j => j?.data?.amount],
+      for (const [name, url, pick] of [...(KRP[c] ? [['kraken', `https://api.kraken.com/0/public/Ticker?pair=${KRP[c]}&_=${Date.now()}`, j => { const k0 = j?.result && Object.values(j.result)[0]; return k0 ? (+k0.a?.[0] + +k0.b?.[0]) / 2 : null; }]] : []), ['spot', `https://api.coinbase.com/v2/prices/${pid}/spot`, j => j?.data?.amount],
         ['bitstamp', `https://www.bitstamp.net/api/v2/ticker/${c.toLowerCase()}usd/`, j => j ? (+j.ask + +j.bid) / 2 : null], ['adv', `https://api.coinbase.com/api/v3/brokerage/market/products/${pid}`, j => j?.price], ['ticker', `https://api.exchange.coinbase.com/products/${pid}/ticker`, j => j?.price]]) {
         try { const t = await fetch(url, { headers: CBH }); if (!t.ok) { console.log(`vol ${c}: ${name} ${t.status}`); continue; } const v = Number(pick(await t.json())); if (v > 0) { px = v; src = name; break; } } catch (e) { console.log(`vol ${c}: ${name} threw`); } } }
     if (src === 'stale') console.log(`vol ${c}: STALE newest minute ${age}s old and no price source answered, so no likely line, trend, swing or dip for this check`);   // MC 2026-12-10 counted before deciding whether old minutes should stand in
@@ -1639,7 +1641,7 @@ export function createKalshi(state, env, keep) {
   async function xDetail(row, s, b, v) {
     const t0 = Date.now(), yes = s.leader === 'yes', opp = yes ? b.noAsks : b.yesAsks, d = { cbpx: v?.px ?? null };
     d.ob = opp.slice(0, 6).map(([p0, q0]) => [Math.round((1 - p0) * 1000), Math.round(q0)]);
-    const [kt, cb, kr, bs] = await Promise.all([get(`/markets/trades?ticker=${s.tk}&limit=100`).catch(() => null), jget(`https://api.coinbase.com/api/v3/brokerage/market/products/${CBPID[s.coin]}/ticker?limit=100`), jget(`https://api.kraken.com/0/public/Ticker?pair=${KRPAIR[s.coin]}`), jget(`https://www.bitstamp.net/api/v2/ticker/${s.coin.toLowerCase()}usd/`)]);
+    const [kt, cb, kr, bs] = await Promise.all([get(`/markets/trades?ticker=${s.tk}&limit=100`).catch(() => null), jget(`https://api.coinbase.com/api/v3/brokerage/market/products/${CBPID[s.coin]}/ticker?limit=100`), jget(`https://api.kraken.com/0/public/Ticker?pair=${KRPAIR[s.coin]}&_=${Date.now()}`), jget(`https://www.bitstamp.net/api/v2/ticker/${s.coin.toLowerCase()}usd/`)]);
     { const T = (kt?.trades || []).map(t => { const y = t.yes_price_dollars != null ? +t.yes_price_dollars : t.yes_price != null ? (+t.yes_price > 1 ? +t.yes_price / 100 : +t.yes_price) : null; return { at: Date.parse(t.created_time), y, n: +(t.count_fp ?? t.count ?? 0), ty: t.taker_side === 'yes' }; }).filter(t => t.y != null && t.at > t0 - 60000 && t.n > 0);
       if (kt) { let nb = 0, ns = 0, cost = 0; for (const t of T) { const ours = t.ty === yes; if (ours) { nb += t.n; cost += t.n * (yes ? t.y : 1 - t.y); } else ns += t.n; } d.kt = [T.length, Math.round(nb), Math.round(ns), nb ? +(cost / nb).toFixed(4) : null]; } }
     if (cb?.trades) { const T = cb.trades.map(t => [Date.parse(t.time), +t.price]).filter(t => t[1] > 0 && t[0] > t0 - 60000), bk = Array.from({ length: 6 }, () => [0, 0]); for (const [at, p0] of T) { const i = Math.min(5, Math.max(0, 5 - Math.floor((t0 - at) / 10000))); bk[i][0] += p0; bk[i][1]++; }

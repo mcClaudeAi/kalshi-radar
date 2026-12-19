@@ -4070,7 +4070,9 @@ const kxCbStale=c=>!(KX.px[c]?.cbAt>Date.now()-45000);
 // they had stopped and Kraken was never asked. A real minute always has volume (Coinbase leaves out minutes with no trades), so
 // minutes with none are dropped before anything uses them.
 function kxCbReal(j){return (Array.isArray(j)?j:[]).filter(x=>+x[5]>0)}
-async function kxKrTick(){if(!KX.on||document.hidden||Date.now()-(KX.t0||0)<20000)return;const S=Object.keys(KXPID).filter(kxCbStale);KX.krOn=S.length?S:null;if(!S.length)return;
+// MC 2026-12-19 waited 20 seconds after opening before asking, so a freshly opened phone showed a dash for every coin Coinbase
+// wasn't trading. 5 seconds is enough for Coinbase's live connection to send its first prices.
+async function kxKrTick(){if(!KX.on||document.hidden||Date.now()-(KX.t0||0)<5000)return;const S=Object.keys(KXPID).filter(kxCbStale);KX.krOn=S.length?S:null;if(!S.length)return;
   // MC 2026-12-19 the phone never got an answer from api.kraken.com (the desktop did), so it had no prices at all. Ask Kraken through
   // our worker first and go straight to Kraken only if that fails.
   let px=null;try{const j=await (await kxGet('/api/kr',5000)).json();if(j?.px&&Object.keys(j.px).length)px=j.px}catch{}
@@ -7579,7 +7581,7 @@ function kxAutoUpd(){let repo='';try{repo=localStorage.getItem('kr-repo')||''}ca
     try{localStorage.setItem('kr-repo',r)}catch{}window.open(`https://github.com/${r}/new/main?filename=${encodeURIComponent('.github/workflows/update.yml')}&value=${encodeURIComponent(KR_WF)}`,'_blank','noopener');closeModal()}}
 // MC 2026-11-08 version and update check. Each copy updates itself once a day from the stable branch (GitHub Action in the repo);
 // this only tells the owner whether a newer release is out and when it will arrive.
-const KR_VERSION='1.3.325',KR_DATE='Dec 19, 2026';
+const KR_VERSION='1.3.326',KR_DATE='Dec 19, 2026';
 async function kxVerCheck(){const e=$('#kxver');if(!e)return;try{const r=await fetch('https://raw.githubusercontent.com/mcClaudeAi/kalshi-radar/stable/VERSION',{cache:'no-store'});if(!r.ok)return;const v=(await r.text()).trim();
   const cmp=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)-(y[i]||0)}return 0};
   e.innerHTML=cmp(v,KR_VERSION)>0?`<span class="warn">Version ${esc(v)} is out.</span> It installs on its own within the hour. <a href="#" onclick="kxUpdNow();return false">Update now</a>`:`released ${KR_DATE} · up to date`}catch{}}

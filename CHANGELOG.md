@@ -2,6 +2,11 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.326 (Dec 19, 2026): Kraken prices can't come from an old copy
+
+- [fixed] The backup prices stopped moving at about 1:12 PM. Kraken's own web cache kept handing the tracker's server the same old answer for 15 minutes, so coins Coinbase wasn't trading yet showed prices from 1:12. Every request to Kraken is now unique so no cache can answer it with an old copy. If BTC and ETH haven't moved at all on Kraken in a minute, or Kraken's newest minute is over 3 minutes old, Bitstamp answers instead.
+- [improved] A freshly opened page waits 5 seconds for Coinbase before using the backup, not 20, so coins Coinbase isn't trading no longer show a dash for the first 20 seconds.
+
 ## 1.3.325 (Dec 19, 2026): Bitstamp as a third price source, and charts fill while Coinbase is down
 
 - [new] Bitstamp stands in when Kraken is down too. It lists all 9 coins against USD and is one of the exchanges in the index Kalshi settles on. The order is now Coinbase, then Kraken, then Bitstamp, for the tracker's readings and for the page's prices and charts.
