@@ -2,6 +2,10 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.323 (Dec 19, 2026): charts stay on Kraken while Coinbase is frozen
+
+- [fixed] An hour into Coinbase's freeze the charts went back to the frozen price. With Coinbase's live connection down, the page asks Coinbase's ticker every few seconds, and it kept answering with the 11:04 price, which replaced Kraken's each time. A Coinbase price more than 45 seconds old now never replaces a newer one, so the charts and prices stay on Kraken until Coinbase is live again.
+
 ## 1.3.322 (Dec 19, 2026): Kraken stands in when Coinbase's prices stop
 
 - [fixed] Coinbase's exchange feed froze at 11:03 AM on Dec 19 and kept answering with the old price, so charts drew one dot and readings sat on an hour-old price. The tracker now uses Kraken's minute candles for a reading whenever Coinbase's newest minute is over 2 minutes old, and asks the price sources that are still moving first.

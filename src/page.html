@@ -4054,7 +4054,10 @@ const kxWpct=p=>p==null?'–':(p>=.995?'>99':p<=.005?'<1':(p*100).toFixed(p>.9&&
 // MC 2026-11-08 Coinbase stamps times with microseconds (.497787Z). iPhone Safari can return NaN for that, which left the live line
 // with almost no points on the phone. Trim to milliseconds before parsing and fall back to now if it still fails.
 const kxTs=t=>{if(!t)return Date.now();const m=Date.parse(String(t).replace(/(\.\d{3})\d+/,'$1'));return isFinite(m)?m:Date.now()};
-function kxPush(c,t,p,src){if(!isFinite(t))t=Date.now();const o=KX.px[c]=KX.px[c]||{last:null,t:0,ticks:[]};if(src==='kr')o.krAt=Date.now();else o.cbAt=Math.max(o.cbAt||0,t);o.last=p;o.t=t;const s=Math.floor(t/1000),L=o.ticks;if(L.length&&L[L.length-1][0]>=s){L[L.length-1][1]=p}else L.push([s,p]);const cut=s-1500;while(L.length&&L[0][0]<cut)L.shift()}
+// MC 2026-12-19 an hour into Coinbase's freeze the charts went back to the frozen price: with the socket down, kxRest asked the
+// exchange ticker every few seconds and it answered with the 11:04 price and time, which overwrote Kraken's each time. A Coinbase
+// price stamped more than 45 seconds ago now only records that Coinbase is behind; it never replaces the price on the page.
+function kxPush(c,t,p,src){if(!isFinite(t))t=Date.now();const o=KX.px[c]=KX.px[c]||{last:null,t:0,ticks:[]};if(src==='kr')o.krAt=Date.now();else{o.cbAt=Math.max(o.cbAt||0,t);if(Date.now()-t>45000||(o.krAt&&t<o.t))return}o.last=p;o.t=t;const s=Math.floor(t/1000),L=o.ticks;if(L.length&&L[L.length-1][0]>=s){L[L.length-1][1]=p}else L.push([s,p]);const cut=s-1500;while(L.length&&L[0][0]<cut)L.shift()}
 // MC 2026-12-19 Coinbase's exchange feed froze at 11:03 AM: its socket went quiet and its ticker and candles kept answering with
 // the 11:03 price, so every chart drew one dot and the readings sat on a price an hour old. Kraken stands in: a coin with no
 // Coinbase price newer than 45 seconds (by Coinbase's own timestamp, so a frozen answer counts as old) takes Kraken's mid every 3
@@ -7564,7 +7567,7 @@ function kxAutoUpd(){let repo='';try{repo=localStorage.getItem('kr-repo')||''}ca
     try{localStorage.setItem('kr-repo',r)}catch{}window.open(`https://github.com/${r}/new/main?filename=${encodeURIComponent('.github/workflows/update.yml')}&value=${encodeURIComponent(KR_WF)}`,'_blank','noopener');closeModal()}}
 // MC 2026-11-08 version and update check. Each copy updates itself once a day from the stable branch (GitHub Action in the repo);
 // this only tells the owner whether a newer release is out and when it will arrive.
-const KR_VERSION='1.3.322',KR_DATE='Dec 19, 2026';
+const KR_VERSION='1.3.323',KR_DATE='Dec 19, 2026';
 async function kxVerCheck(){const e=$('#kxver');if(!e)return;try{const r=await fetch('https://raw.githubusercontent.com/mcClaudeAi/kalshi-radar/stable/VERSION',{cache:'no-store'});if(!r.ok)return;const v=(await r.text()).trim();
   const cmp=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)-(y[i]||0)}return 0};
   e.innerHTML=cmp(v,KR_VERSION)>0?`<span class="warn">Version ${esc(v)} is out.</span> It installs on its own within the hour. <a href="#" onclick="kxUpdNow();return false">Update now</a>`:`released ${KR_DATE} · up to date`}catch{}}
