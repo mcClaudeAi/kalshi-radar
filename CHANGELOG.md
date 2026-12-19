@@ -2,6 +2,11 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.300 (Dec 18, 2026): Market sweep, a stand-beside rule
+
+- [new] Market sweep runs beside Claude's pick like Strong cushion. In a window where all 9 coins lean the same way at the trade check and 2 or more pass Claude's pick, it also buys every other coin once its leader costs 85¢ or more (up to your maximum price), at the check or any minute after with 3+ minutes left. Three parts: a log that always runs (the Market sweep card on the Paper header), the paper bank (Add it to the paper bank on that card) and live ("Buy Market sweep" in Live settings, each account's own, off until you turn it on). A Market sweep tile shows on Home once it is on.
+- [fixed] The BTC catch-up tile on Home now adds up all accounts, not just Main.
+
 ## 1.3.299 (Dec 18, 2026): Market sweep Labs lines
 
 - [new] Two Labs lines. Market sweep: when 2 or more coins pass Claude's pick and all 9 coins lean the same way, also buy every other leader at 85¢ or more at the trade check. Market sweep + later 85¢ coins: the same, plus the coins in those windows that reach 85¢ to 97¢ after the check, bought the first minute they do with 3+ minutes left. Both count only the extra coins, filled in from the tracker's records back to Nov 16. Labs only.
