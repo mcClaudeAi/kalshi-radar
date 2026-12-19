@@ -2,9 +2,13 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.302 (Dec 18, 2026): Market sweep note corrected
+
+- [fixed] The Market sweep least price note said 89¢ and up went 153 of 153. That was read off the 85¢ Labs line, which had skipped two 90¢+ losses on its daily limits; the 89¢ line came to 181 of 183.
+
 ## 1.3.301 (Dec 18, 2026): Market sweep least price, paper filled in
 
-- [new] "Market sweep: least price (¢)" in Paper and Live settings, each its own, 85 unless set. Both Market sweep losses so far were bought under 89¢; at 89¢ and up the record was 153 of 153.
+- [new] "Market sweep: least price (¢)" in Paper and Live settings, each its own, 85 unless set. Its first two losses were bought under 89¢; with an 89¢ floor the Labs line went 181 of 183, so the floor trims losses rather than ending them.
 - [new] Market sweep in the paper bank is filled in back to Nov 17 from the tracker's records, so the paper balance reads as if it had been on all along.
 - [new] Labs line "Market sweep, 89¢ and up" to compare against the 85¢ lines.
 
