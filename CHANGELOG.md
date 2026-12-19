@@ -2,6 +2,10 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.303 (Dec 18, 2026): Market sweep buys the strongest first
+
+- [improved] When a window qualifies for Market sweep, live buys the extra coins strongest first: highest price, then the bigger cushion at the trade check. Cash, the window cap and daily stops go to the safest coins before the cheaper ones. The paper bank uses the same order.
+
 ## 1.3.302 (Dec 18, 2026): Market sweep note corrected
 
 - [fixed] The Market sweep least price note said 89¢ and up went 153 of 153. That was read off the 85¢ Labs line, which had skipped two 90¢+ losses on its daily limits; the 89¢ line came to 181 of 183.
