@@ -2,6 +2,11 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.312 (Dec 19, 2026): Market sweep settings in one place
+
+- [improved] Every Market sweep setting now sits in its own Market sweep group in Paper and Live settings, below Full Signal picks: the switch (Buy Market sweep on live, In the paper bank on paper), least price, most per account, later in the window and its least price.
+- [improved] Compare settings lists them under their own Market sweep heading.
+
 ## 1.3.311 (Dec 18, 2026): Buy Market sweep switch saves
 
 - [fixed] "Buy Market sweep" in Live settings was not sent when saving, so turning it on did nothing. It saves now.
