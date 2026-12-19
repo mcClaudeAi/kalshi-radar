@@ -1916,9 +1916,15 @@ export function createKalshi(state, env, keep) {
       resv = 0; viewDirty = true;
     }
   }
-  function msView() { const d0 = etDay(Date.now()), done = mRows.filter(r => r.res === 'yes' || r.res === 'no'), S = h => ({ n: h.length, won: h.filter(r => r.won).length, net: +h.reduce((x, r) => x + bcPnl(r), 0).toFixed(2) });
-    return { today: { ...S(done.filter(r => etDay(r.close) === d0)), open: mRows.filter(r => !r.res).length }, all: S(done), chk: S(done.filter(r => r.k === 'chk')), late: S(done.filter(r => r.k === 'late')), min: msMinOf(cfgP), atMin: S(done.filter(r => r.ask >= msMinOf(cfgP) - 1e-9)), pap: { today: papP(done.filter(r => etDay(r.close) === d0)), all: papP(done) }, since: mRows[0]?.at || null, rule: MS,
-      rows: mRows.slice(-60).reverse().map(r => ({ tk: r.tk, c: r.c, strike: r.strike ?? null, final: rec.get(r.tk)?.final ?? null, mg: r.mg ?? null, lk: r.lk ?? null, at: r.at, close: r.close, side: r.side, px: r.px, n: r.n, z: r.z, left: r.left, k: r.k, pn: r.pn, res: r.res || null, won: r.won ?? null, pnl: r.res === 'yes' || r.res === 'no' ? bcPnl(r) : null })) }; }
+  // MC 2026-12-18 the card read "Logged 0" while the paper bank already held filled-in sweep buys: the card only counted its own
+  // log (started tonight), the bank also counted msSeed. The card now adds the filled-in picks at the rule's 85c floor and $50,
+  // marked fill, so both tell the same story. Cached a minute: msSeed walks every tracked market.
+  let msVMemo = null;
+  const msFill = () => { const m = Math.floor(Date.now() / 60000) + ':' + mRows.length + ':' + rec.size; if (msVMemo?.m === m) return msVMemo.r;
+    const r = msSeed({ ...cfgP, msMin: MS.lo }).map(x => ({ ...x, n: Math.floor(MS.usd / x.px), fill: 1 })); msVMemo = { m, r }; return r; };
+  function msView() { const all = [...msFill(), ...mRows].sort((a, b) => a.at - b.at), d0 = etDay(Date.now()), done = all.filter(r => r.res === 'yes' || r.res === 'no'), S = h => ({ n: h.length, won: h.filter(r => r.won).length, net: +h.reduce((x, r) => x + bcPnl(r), 0).toFixed(2) });
+    return { today: { ...S(done.filter(r => etDay(r.close) === d0)), open: mRows.filter(r => !r.res).length }, fill: all.filter(r => r.fill).length, all: S(done), chk: S(done.filter(r => r.k === 'chk')), late: S(done.filter(r => r.k === 'late')), min: msMinOf(cfgP), atMin: S(done.filter(r => r.ask >= msMinOf(cfgP) - 1e-9)), pap: { today: papP(done.filter(r => etDay(r.close) === d0)), all: papP(done) }, since: all[0]?.at || null, logAt: mRows[0]?.at || null, rule: MS,
+      rows: all.slice(-60).reverse().map(r => ({ fill: r.fill || 0, tk: r.tk, c: r.c, strike: r.strike ?? null, final: rec.get(r.tk)?.final ?? null, mg: r.mg ?? null, lk: r.lk ?? null, at: r.at, close: r.close, side: r.side, px: r.px, n: r.n, z: r.z, left: r.left, k: r.k, pn: r.pn, res: r.res || null, won: r.won ?? null, pnl: r.res === 'yes' || r.res === 'no' ? bcPnl(r) : null })) }; }
   function scView() { const d0 = etDay(Date.now()), done = sRows.filter(r => r.res === 'yes' || r.res === 'no'), S = h => ({ n: h.length, won: h.filter(r => r.won).length, net: +h.reduce((x, r) => x + bcPnl(r), 0).toFixed(2) });
     // new: the ones the paper book's trade check had not taken; fs: the ones Full Signal's paper log also picked (the overlap)
     const tookP = r => (pnT || []).some(t => t.mk === r.tk && !t.capped && !t.sc), isFs = r => fRows.some(f => f.tk === r.tk && !f.lo);

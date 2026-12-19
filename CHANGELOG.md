@@ -2,6 +2,10 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.304 (Dec 18, 2026): Market sweep card counts the filled-in picks
+
+- [fixed] The Market sweep card read 0 picks while the paper bank already held sweep buys filled in from the tracker's records. The card now counts those too (at 85¢ and $50) and says how many were filled in.
+
 ## 1.3.303 (Dec 18, 2026): Market sweep buys the strongest first
 
 - [improved] When a window qualifies for Market sweep, live buys the extra coins strongest first: highest price, then the bigger cushion at the trade check. Cash, the window cap and daily stops go to the safest coins before the cheaper ones. The paper bank uses the same order.
