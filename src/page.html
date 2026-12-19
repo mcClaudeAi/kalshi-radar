@@ -4066,9 +4066,14 @@ function kxPush(c,t,p,src){if(!isFinite(t))t=Date.now();const o=KX.px[c]=KX.px[c
 const KXKRP={BTC:'XBTUSD',ETH:'ETHUSD',SOL:'SOLUSD',XRP:'XRPUSD',DOGE:'DOGEUSD',HYPE:'HYPEUSD',BNB:'BNBUSD',ZEC:'ZECUSD',NEAR:'NEARUSD'},KXKRK={BTC:'XBT',ETH:'ETH',SOL:'SOL',XRP:'XRP',DOGE:'XDG',HYPE:'HYPE',BNB:'BNB',ZEC:'ZEC',NEAR:'NEAR'};
 const kxCbStale=c=>!(KX.px[c]?.cbAt>Date.now()-45000);
 async function kxKrTick(){if(!KX.on||document.hidden||Date.now()-(KX.t0||0)<20000)return;const S=Object.keys(KXPID).filter(kxCbStale);KX.krOn=S.length?S:null;if(!S.length)return;
-  try{const j=await (await kxGet('https://api.kraken.com/0/public/Ticker?pair='+Object.values(KXKRP).join(','),5000)).json();for(const [k,v] of Object.entries(j.result||{})){const c=Object.keys(KXKRK).find(x=>k.includes(KXKRK[x]));if(!c||!S.includes(c))continue;const p=(+v.a?.[0]+ +v.b?.[0])/2;if(p>0)kxPush(c,Date.now(),p,'kr')}}catch{}}
+  // MC 2026-12-19 the phone never got an answer from api.kraken.com (the desktop did), so it had no prices at all. Ask Kraken through
+  // our worker first and go straight to Kraken only if that fails.
+  let px=null;try{const j=await (await kxGet('/api/kr',5000)).json();if(j?.px&&Object.keys(j.px).length)px=j.px}catch{}
+  if(!px)try{const j=await (await kxGet('https://api.kraken.com/0/public/Ticker?pair='+Object.values(KXKRP).join(','),5000)).json();px={};for(const [k,v] of Object.entries(j.result||{})){const c=Object.keys(KXKRK).find(x=>k.includes(KXKRK[x]));const p=(+v.a?.[0]+ +v.b?.[0])/2;if(c&&p>0)px[c]=p}}catch{}
+  for(const c of S){const p=+px?.[c];if(p>0)kxPush(c,Date.now(),p,'kr')}}
 // Kraken's minute candles as Coinbase's rows [start, low, high, open, close], oldest first
-async function kxKrOHLC(c,fromS){try{const j=await (await kxGet(`https://api.kraken.com/0/public/OHLC?pair=${KXKRP[c]}&interval=1&since=${Math.floor(fromS)}`,6000)).json(),k=j.result&&Object.keys(j.result).find(x=>x!=='last');return k?j.result[k].map(x=>[+x[0],+x[3],+x[2],+x[1],+x[4]]).filter(x=>x[4]>0):[]}catch{return []}}
+async function kxKrOHLC(c,fromS){try{const j=await (await kxGet(`/api/kr?c=${c}&since=${Math.floor(fromS)}`,6000)).json();if(Array.isArray(j?.rows)&&j.rows.length)return j.rows}catch{}
+  try{const j=await (await kxGet(`https://api.kraken.com/0/public/OHLC?pair=${KXKRP[c]}&interval=1&since=${Math.floor(fromS)}`,6000)).json(),k=j.result&&Object.keys(j.result).find(x=>x!=='last');return k?j.result[k].map(x=>[+x[0],+x[3],+x[2],+x[1],+x[4]]).filter(x=>x[4]>0):[]}catch{return []}}
 async function kxRest(){if(!KX.on||KX.wsOk)return;for(const c of Object.keys(KXPID)){try{const r=await fetch(`https://api.exchange.coinbase.com/products/${KXPID[c]}/ticker`);const j=await r.json();if(+j.price>0)kxPush(c,j.time?kxTs(j.time):Date.now(),+j.price)}catch{}}}
 // 1-minute closes from Coinbase for the part of a window that was before this page opened (cached per coin and window)
 // MC 2026-11-09 the phone chart came back as a short stub again: a Coinbase request that never answers (phone asleep, network
@@ -4771,7 +4776,9 @@ function kxFrame0(force){if(!KX.on)return;if($('#kxck'))ckPaint(force);const el=
     const cde=card.querySelector('[data-k=cd]');cde.textContent=done?Math.max(0,Math.round((now-o.close)/1000))+'s':kxCd(o.close-now);cde.nextElementSibling&&(cde.nextElementSibling.textContent=done?'waiting on Kalshi':'to settle');card.querySelector('[data-k=px]').textContent=kxFmt(r.px,r.tgt);const mge=card.querySelector('[data-k=mg]');mge.textContent=mg==null?'–':(mg>=0?'+':'')+(mg*100).toFixed(Math.abs(mg)<.001?3:2)+'% '+(mg>=0?'in our favor':'against us');mge.className=mg==null?'':mg>=0?'pos':'neg';
     card.querySelector('[data-k=avg]').textContent=r.a60!=null?kxFmt(r.a60,r.tgt):'–';
     if(force||KX.frame%2===0){const w=kxWinP(o.coin,o,o.side),we=card.querySelector('[data-k=wp]'),wk=card.querySelector('[data-k=wpk]'),kp=o.side==='yes'?o.ya:(o.yb!=null?1-o.yb:null);if(we){we.textContent=w?kxWpct(w.p):'–';we.className=w?kxPcl(w.p):''}if(wk)wk.textContent=kp!=null&&!w?.done?`Kalshi ${Math.round(kp*100)}%`:''}}}
-  const sel=$('#kxscan');if(sel&&(force||KX.frame%4===0)){for(const s of KX.live?.scan||[]){const t=sel.querySelector(`[data-tk="${CSS.escape(s.tk)}"]`);if(!t)continue;const p=KX.px[s.coin],px=p?.last??s.last??null;const mark=s.close-10*60000,left=mark-now;
+  // MC 2026-12-19 with no coin price the scanner fell back to s.last, which is Kalshi's last contract price (0.27 showed as ETH $0.27,
+  // -99.98% vs target). No coin price now shows a dash.
+  const sel=$('#kxscan');if(sel&&(force||KX.frame%4===0)){for(const s of KX.live?.scan||[]){const t=sel.querySelector(`[data-tk="${CSS.escape(s.tk)}"]`);if(!t)continue;const p=KX.px[s.coin],px=p?.last??null;const mark=s.close-10*60000,left=mark-now;
       t.querySelector('[data-k=t]').textContent=left>0?'mark in '+kxCd(left):s.close>now?'settles '+kxCd(s.close-now):'settling';const pe=t.querySelector('[data-k=px]');const nt=kxFmt(px,s.strike);
       if(pe.textContent!==nt){const was=parseFloat(pe.dataset.v||'');pe.textContent=nt;if(px!=null&&isFinite(was)&&was!==px){pe.classList.remove('up','dn');void pe.offsetWidth;pe.classList.add(px>was?'up':'dn')}}if(px!=null)pe.dataset.v=px;
       const re=t.querySelector('[data-k=rd]');if(re&&(force||KX.frame%8===0)){const hot=s.close>now&&(KX.hot?.[s.tk]??kxRdHot(s)),mm=s.close>now&&(KX.mm?.[s.tk]??kxMitch(s));t.classList.toggle('mm',!!mm);const h=s.close>now?(mm?`<span class="kx-rd mm" title="${esc(KXMM)}"><b>Full Signal pick</b></span>`:'')+kxMpNote(s,mm)+(hot?'<span class="kx-rd hot" title="Every reading lines up: a wide cushion, a price from 85¢ to under 95¢, a win chance at least as high as the price, a path that is not a straight run, and the coins agreeing. A strong reading, not a promise."><b>Strong setup</b></span>':'')+kxRdChips(s):'';t.classList.toggle('hot',!!hot);if(re.dataset.h!==h){re.dataset.h=h;re.innerHTML=h}const he=t.querySelector('[data-k=h2]');if(he&&he.offsetParent){const hh=kxH2Sum(s);if(he.dataset.h!==hh){he.dataset.h=hh;he.innerHTML=hh}}}
@@ -7567,7 +7574,7 @@ function kxAutoUpd(){let repo='';try{repo=localStorage.getItem('kr-repo')||''}ca
     try{localStorage.setItem('kr-repo',r)}catch{}window.open(`https://github.com/${r}/new/main?filename=${encodeURIComponent('.github/workflows/update.yml')}&value=${encodeURIComponent(KR_WF)}`,'_blank','noopener');closeModal()}}
 // MC 2026-11-08 version and update check. Each copy updates itself once a day from the stable branch (GitHub Action in the repo);
 // this only tells the owner whether a newer release is out and when it will arrive.
-const KR_VERSION='1.3.323',KR_DATE='Dec 19, 2026';
+const KR_VERSION='1.3.324',KR_DATE='Dec 19, 2026';
 async function kxVerCheck(){const e=$('#kxver');if(!e)return;try{const r=await fetch('https://raw.githubusercontent.com/mcClaudeAi/kalshi-radar/stable/VERSION',{cache:'no-store'});if(!r.ok)return;const v=(await r.text()).trim();
   const cmp=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)-(y[i]||0)}return 0};
   e.innerHTML=cmp(v,KR_VERSION)>0?`<span class="warn">Version ${esc(v)} is out.</span> It installs on its own within the hour. <a href="#" onclick="kxUpdNow();return false">Update now</a>`:`released ${KR_DATE} · up to date`}catch{}}

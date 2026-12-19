@@ -2,6 +2,11 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.324 (Dec 19, 2026): Kraken prices reach phones
+
+- [fixed] Phones still had no charts during Coinbase's upgrade. The page asked Kraken directly, which worked on a computer but never answered on the phone, so there were no prices at all. The page now gets Kraken's prices and minute candles through the tracker's own server, and goes to Kraken directly only if that fails.
+- [fixed] With no coin price, the scanner showed Kalshi's last contract price as the coin price (ETH $0.27, -99.98% vs target). It now shows a dash.
+
 ## 1.3.323 (Dec 19, 2026): charts stay on Kraken while Coinbase is frozen
 
 - [fixed] An hour into Coinbase's freeze the charts went back to the frozen price. With Coinbase's live connection down, the page asks Coinbase's ticker every few seconds, and it kept answering with the 11:04 price, which replaced Kraken's each time. A Coinbase price more than 45 seconds old now never replaces a newer one, so the charts and prices stay on Kraken until Coinbase is live again.
