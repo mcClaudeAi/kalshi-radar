@@ -2,6 +2,10 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.298 (Dec 18, 2026): Lead chip matches the trade check
+
+- [fixed] A scanner coin could show "Lead all new" next to Will buy, when the trade check read the same lead as held. The chip now measures from the same minute the trade check does, 20 minutes before the current one.
+
 ## 1.3.297 (Dec 18, 2026): Trend gap on every coin
 
 - [new] A Trend gap chip on each scanner coin and on a bought trade's readings: how far the likely line runs ahead of the 20-minute trend line, the number the Spike past the trend setting checks. Red with "skips" once it reaches your setting, amber from 1.5%, grey below. Trades bought from now on keep it with their readings.
