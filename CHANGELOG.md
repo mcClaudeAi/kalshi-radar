@@ -2,6 +2,10 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.321 (Dec 19, 2026): Trade check setting "skip a lone turn"
+
+- [new] "Trade check: skip a lone turn" in paper and live settings (off by default). Claude's pick skips a trade-check coin when it is the only coin in its window passing, the other coins leading the same way average under 80¢, and its 20-minute trend line ends on the wrong side of the target. Paper replays its record with it when turned on there; skipped coins show under "Lone turn" in the passes.
+
 ## 1.3.320 (Dec 19, 2026): Labs line "skip a lone turn"
 
 - [new] Labs: "Claude's pick, later watched, skip a lone turn". The same as later watched, but it passes a trade-check buy when it is the only coin in its window passing, the other coins' leaders average under 80¢ on the same side, and the 20-minute trend line ends on the wrong side of the target. Two of the last 8 trade-check losses looked like that. Labs only, to see if it keeps catching losses.
