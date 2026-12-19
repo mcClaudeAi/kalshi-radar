@@ -2,6 +2,12 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.317 (Dec 19, 2026): Purple glow follows Full Signal timing, money job card fixed
+
+- [fixed] The purple Full Signal glow lit up before the trade check even with early buys off. It now uses the same window the tracker buys in: with early buys off, from your "start" minute (8 left unless set) down to 4; with them on, from 13 left, needing the early cushion before the check.
+- [fixed] A finished money move (Sweep, Make even) drew its card squashed over the cash box: its state class clashed with a page-wide badge style.
+- [fixed] The expected win % line on the live blocks wraps on a phone instead of being cut off.
+
 ## 1.3.316 (Dec 19, 2026): Full Signal's expected win % follows your current bars
 
 - [improved] The Full Signal block's expected win % now comes from its logged picks replayed at your live Full Signal settings, instead of live's last 30 days (which were mostly the looser days of Nov 23 to 25). Small samples show their count.
