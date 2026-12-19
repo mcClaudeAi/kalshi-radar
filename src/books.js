@@ -540,6 +540,7 @@ export function createBooks(D) {
           const j2 = r2.j?.order || r2.j || {}, got = D.fillMerge(row, o.side, j2); if (got.fill > 0) { row.id = row.id || j2.order_id || null; row.tries = k; Lb.set(o.tk, row); saveRow(b, row); spend(got.cost); } });
         s.balAt = 0;
         if (!(row.fill > 0) || row.px == null) return { name: nm, ok: false, msg: 'nothing filled, the price moved' + (retry ? (tried ? `, and ${tried} more tr${tried === 1 ? 'y' : 'ies'} found nothing at your price` : ', and nothing was on offer at your price when it looked again') : '') };
+        if (o.rd) o.rd.then(x => { if (x && !row.fl) { row.vol = x.vol; row.fl = x.fl; saveRow(b, row); D.touch?.(); } }).catch(() => { });   // MC 2026-12-19 the readings at the buy (kalshi-cloud.js reads them once for every book)
         D.say(`BOOK ${nm} bought ${o.tk} ${o.side.toUpperCase()} by hand: ${row.fill}/${n} at ${(row.px * 100).toFixed(1)}c${row.again ? ` (${row.again} second tr${row.again === 1 ? 'y' : 'ies'} filled)` : ''}`);
         return { name: nm, ok: true, msg: `bought ${row.fill}${row.fill < n ? ` of ${n}` : ''} at ${(row.px * 100).toFixed(1)}¢ for $${row.cost.toFixed(2)}${row.again ? ' (with a second try)' : ''}` };
       } catch (e) { return { name: nm, ok: false, msg: e.message }; } }));

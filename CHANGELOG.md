@@ -2,6 +2,12 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.330 (Dec 19, 2026): hand buys on every account keep their readings and say why an account got nothing
+
+- [fixed] A hand buy that filled only on subaccounts showed no readings at the buy on its card. Subaccounts now keep the same readings at the buy as Main (cushion, likely line, swing and the rest).
+- [fixed] An account that got nothing from a hand buy now says why on the trade card, for example "not bought by hand: nothing left on offer at 95.3¢ or less once the accounts that filled had bought, nothing spent". It used to say "Main kept no note for this market" and show nothing for the subaccounts.
+- [new] The hand buy quote warns when there isn't enough on offer at your top price to fill every account it can go to, and says how many it covers.
+
 ## 1.3.329 (Dec 19, 2026): green source row fixed
 
 - [fixed] The green "Prices live from Coinbase" row showed as a small circle with the words running down the screen. It shares no styling with the page's round badges now.

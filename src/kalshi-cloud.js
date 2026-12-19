@@ -1298,6 +1298,19 @@ export function createKalshi(state, env, keep) {
     if (ordersOf(t, busy) >= HARD.maxPerDay) return 'Live has reached its daily order limit.';
     return null;
   }
+  // MC 2026-12-19 Mitchell bought BNB NO by hand on six accounts at 2:56 PM: two filled, and the card said "Main kept no note for this
+  // market" with nothing at all for the other three. An account that got nothing kept no record of trying (Main's empty row is undone,
+  // a book's is never kept), so the reason only flashed by in the reply. It is now kept beside the market for an hour (handTry), one
+  // reason per account, for the trade card.
+  const handTry = new Map();
+  function handNote(tk, close, maxPx, mr, br) {
+    const now = Date.now(), any = !!mr?.ok || br.some(x => x.ok), e = { close, at: now, acc: {} };
+    const why = msg => /nothing (bought|filled|more)/i.test(String(msg)) ? `nothing left on offer at ${(maxPx * 100).toFixed(1)}¢ or less${any ? ' once the accounts that filled had bought' : ''}, nothing spent` : String(msg || 'no answer').replace(/^Main: /, '').replace(/\.$/, '');
+    if (mr && !mr.ok) e.acc.main = why(mr.msg);
+    for (const x of br) if (!x.ok) e.acc[x.name] = why(x.msg);
+    for (const [k, v] of handTry) if (v.close < now - 3600000) handTry.delete(k);
+    if (Object.keys(e.acc).length) handTry.set(tk, e); else handTry.delete(tk);
+  }
   const handMkt = (tk, side) => { const s = SERIES.find(z => String(tk).startsWith(z + '-')); return s && (side === 'yes' || side === 'no') ? s : null; };
   async function buyQuote(tk, side) {
     tk = String(tk || ''); const s = handMkt(tk, side); if (!s) return { ok: false, msg: 'Unknown market.' };
@@ -1322,6 +1335,10 @@ export function createKalshi(state, env, keep) {
     notes.push(now < mark ? `${Math.round((mark - now) / 60000)} min before the trade check` : `after the trade check (${Math.max(0, Math.round((close - now) / 60000))} min left)`);
     if (best < 0.5) notes.push(`${side.toUpperCase()} is behind, under 50¢`);
     else if (best < (cfgL.minAsk ?? 0.9) || best > (cfgL.maxAsk ?? 0.99)) notes.push(`${(best * 100).toFixed(1)}¢ is outside your live price band (${Math.round((cfgL.minAsk ?? 0.9) * 100)} to ${Math.round((cfgL.maxAsk ?? 0.99) * 100)}¢)`);
+    // MC 2026-12-19 the BNB hand buy filled on two of six accounts: there was only about two accounts' worth on offer at the price.
+    // When what is on offer at your top price can't fill every account the quote can go to, it says so before you buy.
+    { const need = [{ size, ok: !mainHeld }, ...bkL].filter(b => b.ok).map(b => Math.floor((b.size || 0) / maxPx)).filter(k => k > 0); let left = depth, k = 0; for (const q of need) { if (left + 1e-9 < q) break; left -= q; k++; }
+      if (need.length > 1 && k < need.length) notes.push(`about ${Math.floor(depth)} contracts are on offer at ${(maxPx * 100).toFixed(1)}¢ or less, enough for ${k} of ${need.length} accounts; the rest get nothing unless more comes up at your price`); }
     if (cfgL.coins?.length && !cfgL.coins.includes(cn)) notes.push(`${cn} is not one of your live coins`);
     if (coldSet(now, cfgL).has(cn)) notes.push(`${cn} is benched`);
     if (holOff(cfgL, now, etHour)) notes.push(`today is ${holName(now, etHour)} and Main sits out holidays`); else if (offAt(cfgL, now, etHour)) notes.push(`${slotName(slotOf(now, etHour))} is one of your off half hours`);
@@ -1393,7 +1410,7 @@ export function createKalshi(state, env, keep) {
       // the minute-10 check from the paper record of the same market (m10: sale price, best bid, trend direction, share of lead kept)
       recent: all.slice(0, 150).map(x => { const rr = rec.get(x.tk), e = rr?.exit || (rr?.m10 ? { ...rr.m10, dir: null } : null); return { fl: (f => f && f.sw === undefined && rr?.vol?.sw != null && rr.at && Math.abs((x.at || 0) - rr.at) <= 120000 ? { ...f, sw: rr.vol.sw } : f)(x.fl || flOf(rr) || null), tk: x.tk, coin: x.coin, side: x.side, at: x.at, close: x.close, want: x.want ?? null, fill: x.fill ?? 0, px: x.px ?? null, paperPx: x.paperPx, cost: x.cost ?? null, result: x.result || null, won: x.won ?? null, pnl: x.pnl ?? null, err: x.err || null, skipped: x.skipped || null, mres: rr?.result === 'yes' || rr?.result === 'no' ? rr.result : x.mr || null, sold: x.sold || null, strat: x.strat || null, hand: x.hand || null, late: x.late || null, was: x.was || null, strike: x.strike ?? rr?.strike ?? rec4?.get(x.tk)?.strike ?? null, title: x.title || null, final: x.final ?? null,
         ask: x.ask ?? null, limit: x.limit ?? null, limWhy: x.limWhy || null, size: x.size ?? null, fees: x.fees ?? null, sent: x.sent ?? null, sentB: x.sentB ?? null, volMs: x.volMs ?? null, allMs: x.allMs ?? null, slow: x.slow ?? null, tm: x.tm ?? null, turnMs: x.turnMs ?? null, readyMs: x.readyMs ?? null, rtt: x.rtt ?? null, again: x.again || 0, missAsk: x.missAsk ?? null, missQty: x.missQty ?? null, m10: e ? [e.px ?? null, e.best ?? null, e.dir, e.keep ?? null, e.pct] : null }; }),
-      playbook: { id: stratAt(c.strat, Date.now()), since: stratSince(c.strat, Date.now()), log: (c.strat || []).slice(-12) }, books: books.view(), mjob: books.jobView ? books.jobView() : null, idx: idxInfo(), api: apiV, vault: vault.view(), logos: Object.fromEntries(Object.entries(klogos).map(([k, x]) => [k, x.at])) };
+      playbook: { id: stratAt(c.strat, Date.now()), since: stratSince(c.strat, Date.now()), log: (c.strat || []).slice(-12) }, books: books.view(), mjob: books.jobView ? books.jobView() : null, idx: idxInfo(), api: apiV, vault: vault.view(), logos: Object.fromEntries(Object.entries(klogos).map(([k, x]) => [k, x.at])), handTry: Object.fromEntries(handTry) };
   }
 
   // ---------- the rule: record the leader at the 10-minute mark ----------
@@ -3662,7 +3679,11 @@ export function createKalshi(state, env, keep) {
         if (!wantMain && !held) return { ok: false, msg: 'A hand buy for a subaccount goes with Main, unless Main already holds that market.' };
         const maxPx = Math.min(0.99, Math.max(0.01, Number(a.maxPx) || 0)); if (!(Number(a.maxPx) > 0)) return { ok: false, msg: 'No price to buy at. Open the quote again.' };
         let m = null; try { m = await get(`/markets/${tk}`); m = m?.market || m; } catch { } const close = Date.parse(m?.close_time); if (!(close > Date.now() + 15000)) return { ok: false, msg: 'That market is about to close, too late to buy.' };
-        const [mr, br] = await Promise.all([wantMain ? command('kalshiBuyOne', { tk, side: a.side, maxPx: a.maxPx, ask: a.ask, one: 1, prot: !!a.prot }, who) : null, ids.length ? books.handBuy(ids, { tk, coin: coin(s), side: a.side, maxPx, close, prot: !!a.prot, strike: kStrike(m) ?? null, title: m?.title || null, ask: Number(a.ask) || null, cfg: cfgL, retry: handRetry }) : []]);
+        // MC 2026-12-19 a book's hand buy now keeps the chart readings at the buy too (only Main's did, so a buy that filled only on
+        // books showed no readings on its card). Read once for all of them, after the orders are sent so none is held up.
+        const strike0 = kStrike(m) ?? null, at0 = Date.now(), rd = ids.length && strike0 > 0 ? volAt(coin(s), strike0, a.side).then(v => v && v.z != null ? { vol: volPick(v), fl: flOf({ close, side: a.side, ask: Number(a.ask) || null, left: (close - at0) / 60000 }, v) } : null).catch(() => null) : null;
+        const [mr, br] = await Promise.all([wantMain ? command('kalshiBuyOne', { tk, side: a.side, maxPx: a.maxPx, ask: a.ask, one: 1, prot: !!a.prot }, who) : null, ids.length ? books.handBuy(ids, { tk, coin: coin(s), side: a.side, maxPx, close, prot: !!a.prot, strike: strike0, title: m?.title || null, ask: Number(a.ask) || null, cfg: cfgL, retry: handRetry, rd }) : []]);
+        handNote(tk, close, maxPx, mr, br);
         viewDirty = true; await publish(true);
         return { ok: !!mr?.ok || br.some(x => x.ok), msg: [mr ? `Main: ${mr.msg}` : '', ...br.map(x => `${x.name}: ${x.msg}.`)].filter(Boolean).join(' ') }; }
       const tk = String(a.tk || ''), side = a.side, s = handMkt(tk, side); if (!s) return { ok: false, msg: 'Unknown market.' };

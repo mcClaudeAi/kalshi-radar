@@ -4491,17 +4491,18 @@ function kxLvMiss(o,lv,c){const z=o.vol?.z??o.z??null,late=!!(o.late||o.lw||(o.l
     if(z!=null&&z<(c.lateZ??1)-1e-9)return `a later buy at cushion ${z}, under live's later-buy bar of ${c.lateZ}`;return 'a later buy that did not clear live\'s own later-buy bars when the tracker read it'}
   if(z!=null&&c.chkZ>1&&z<c.chkZ-1e-9)return `cushion ${z} is under live's trade-check bar of ${c.chkZ}`;
   return 'Main kept no note for this market (it was not in live\'s list at the trade check)'}
+// MC 2026-12-19 a hand buy that got nothing on an account now says why (the tracker keeps it, handTry), in place of "kept no note"
 function kxLvOf(o,grp){const lv=kxLv();if(!lv)return null;const x=(lv.recent||[]).find(r=>r.tk===o.tk),L=kxLvNm();
-  if(!x){if(!lv.on||o.late)return null;const c=lv.cfg||{},lo=c.minAsk??.9,hi=c.maxAsk??.99,p=o.ask??o.px;
+  if(!x){const hm=lv.handTry?.[o.tk]?.acc?.main;if(hm)return {cls:'lvx',txt:`${L} · not bought by hand: ${esc(hm)}`};if(!lv.on||o.late)return null;const c=lv.cfg||{},lo=c.minAsk??.9,hi=c.maxAsk??.99,p=o.ask??o.px;
     return {cls:'lvx',txt:c.coins?.length&&!c.coins.includes(o.coin)?`${L} · not taken: ${esc(o.coin)} is not one of live's coins`:p>hi+1e-9?`${L} · not taken: ${kxC(p)} is over live's maximum price of ${kxC(hi)}`:p<lo-1e-9?`${L} · not taken: ${kxC(p)} is under live's minimum price of ${kxC(lo)}`:`${L} · not taken: ${kxLvMiss(o,lv,c)}`}}
   if(x.fill>0)return {cls:'lv'+(x.strat==='mp'&&!x.hand?' mp':''),txt:`${L} · bought ${x.fill}${x.px!=null?' at '+kxC(x.px):''}${kxHowS(x)}${x.sold?' · '+(x.sold.cash?'cashed out':'sold')+(x.sold.fill<x.fill?' '+x.sold.fill:''):''}`};
   if(x.pend)return {cls:'lv',txt:`${L} · sending`};if(x.skipped)return grp?{skip:kxSkipWhy(x.skipped)}:{cls:'lvx',txt:`${L} skipped: ${esc(kbBooks().length?kxSkipWhy(x.skipped):kxPlain(x.skipped))}`};if(x.err)return {cls:'lvx',txt:`${L} · Kalshi refused the order (tap the trade in Trades for the reason)`};
   return {cls:'lvx',txt:`${L} · no fill: nothing was for sale at ${x.limit!=null?kxC(x.limit):'the top price'} or better when the order arrived${x.missAsk!=null?', the price right after was '+kxC(x.missAsk):''}`}}
 const kxPbTag=o=>{const b=kxPbOf(o),BK=kxHandOn()?kbBooks():[],l=kxLvOf(o,BK.length>0),lvOn=!!kxLv()?.on;if(b&&lvOn)b.txt=b.txt.replace(/^In your book/,'Paper took it').replace(/^Skipped/,'Paper skipped');
-  const sk=[];if(l?.skip)sk.push(['Main',l.skip]);
-  const bt=BK.map(b=>{const p=(b.open||[]).find(x=>x.tk===o.tk);if(p){const h=p.strat||p.hand?p:(b.recent||[]).find(x=>x.tk===o.tk)||p;return `<span class="kx-pbtag lv bk${h.strat==='mp'&&!h.hand?' mp':''}">${esc(b.name)} · ${p.fill} at ${kxC(p.px)}${kxHowS(h)}</span>`}const r=b.on&&(b.recent||[]).find(x=>x.tk===o.tk);if(r?.skipped)sk.push([b.name,kxSkipWhy(r.skipped)]);return ''}).join('');
-  const nm=L=>L.length<3?L.join(' and '):L.slice(0,-1).join(', ')+' and '+L[L.length-1],G=new Map();for(const [n,w] of sk)G.set(w,[...(G.get(w)||[]),n]);
-  return (b?`<span class="kx-pbtag ${b.cls}">${b.txt}</span>`:'')+(l&&!l.skip?`<span class="kx-pbtag ${l.cls}">${l.txt}</span>`:'')+bt+[...G].map(([w,N])=>`<span class="kx-pbtag lvx">${esc(nm(N))} skipped: ${esc(w)}</span>`).join('')};
+  const sk=[],hmL=[];if(l?.skip)sk.push(['Main',l.skip]);
+  const bt=BK.map(b=>{const p=(b.open||[]).find(x=>x.tk===o.tk);if(p){const h=p.strat||p.hand?p:(b.recent||[]).find(x=>x.tk===o.tk)||p;return `<span class="kx-pbtag lv bk${h.strat==='mp'&&!h.hand?' mp':''}">${esc(b.name)} · ${p.fill} at ${kxC(p.px)}${kxHowS(h)}</span>`}const r=b.on&&(b.recent||[]).find(x=>x.tk===o.tk);if(r?.skipped)sk.push([b.name,kxSkipWhy(r.skipped)]);else if(!r){const hm=kxLv()?.handTry?.[o.tk]?.acc?.[b.name];if(hm)hmL.push([b.name,hm])}return ''}).join('');
+  const nm=L=>L.length<3?L.join(' and '):L.slice(0,-1).join(', ')+' and '+L[L.length-1],G=new Map(),H=new Map();for(const [n,w] of sk)G.set(w,[...(G.get(w)||[]),n]);for(const [n,w] of hmL)H.set(w,[...(H.get(w)||[]),n]);
+  return (b?`<span class="kx-pbtag ${b.cls}">${b.txt}</span>`:'')+(l&&!l.skip?`<span class="kx-pbtag ${l.cls}">${l.txt}</span>`:'')+bt+[...G].map(([w,N])=>`<span class="kx-pbtag lvx">${esc(nm(N))} skipped: ${esc(w)}</span>`).join('')+[...H].map(([w,N])=>`<span class="kx-pbtag lvx">${esc(nm(N))} · not bought by hand: ${esc(w)}</span>`).join('')};
 // MC 2026-11-14 the sell row has its own slot under the card. It first rode inside the tag slot, which is redrawn whenever its
 // HTML changes, so a moving price rebuilt the Sell button between press and release and the tap was lost. kxSlot swaps only the
 // text parts (.tx) while the buttons stay the same; the row is rebuilt only when a button changes (Sell to Sell the rest, Buy to
@@ -7614,7 +7615,7 @@ function kxAutoUpd(){let repo='';try{repo=localStorage.getItem('kr-repo')||''}ca
     try{localStorage.setItem('kr-repo',r)}catch{}window.open(`https://github.com/${r}/new/main?filename=${encodeURIComponent('.github/workflows/update.yml')}&value=${encodeURIComponent(KR_WF)}`,'_blank','noopener');closeModal()}}
 // MC 2026-11-08 version and update check. Each copy updates itself once a day from the stable branch (GitHub Action in the repo);
 // this only tells the owner whether a newer release is out and when it will arrive.
-const KR_VERSION='1.3.329',KR_DATE='Dec 19, 2026';
+const KR_VERSION='1.3.330',KR_DATE='Dec 19, 2026';
 async function kxVerCheck(){const e=$('#kxver');if(!e)return;try{const r=await fetch('https://raw.githubusercontent.com/mcClaudeAi/kalshi-radar/stable/VERSION',{cache:'no-store'});if(!r.ok)return;const v=(await r.text()).trim();
   const cmp=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)-(y[i]||0)}return 0};
   e.innerHTML=cmp(v,KR_VERSION)>0?`<span class="warn">Version ${esc(v)} is out.</span> It installs on its own within the hour. <a href="#" onclick="kxUpdNow();return false">Update now</a>`:`released ${KR_DATE} · up to date`}catch{}}
