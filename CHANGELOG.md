@@ -2,6 +2,12 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.327 (Dec 19, 2026): price source note on Home, and Only buy on Coinbase readings
+
+- [new] While Coinbase isn't sending a coin's prices, a note at the top of Home says which coins are read from which exchange, the reason and expected time back from Coinbase's status page, and the same for Kraken when Bitstamp is standing in for it. It goes away once Coinbase sends every coin's prices again.
+- [new] Live setting "Only buy on Coinbase readings" (Buying group, off to start). On, it skips every automatic buy, on every account, for a coin whose reading came from Kraken or Bitstamp. Bitstamp is thin on some coins, so its minutes come in steps and the cushion can look bigger than it is. Paper isn't affected.
+- [improved] When Kraken fails, the note shows why (refused, no answer, or prices not moving).
+
 ## 1.3.326 (Dec 19, 2026): Kraken prices can't come from an old copy
 
 - [fixed] The backup prices stopped moving at about 1:12 PM. Kraken's own web cache kept handing the tracker's server the same old answer for 15 minutes, so coins Coinbase wasn't trading yet showed prices from 1:12. Every request to Kraken is now unique so no cache can answer it with an old copy. If BTC and ETH haven't moved at all on Kraken in a minute, or Kraken's newest minute is over 3 minutes old, Bitstamp answers instead.

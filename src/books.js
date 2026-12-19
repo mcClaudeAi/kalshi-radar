@@ -307,6 +307,7 @@ export function createBooks(D) {
     const s = S[b.id], Lb = L[b.id]; if (Lb.has(r.ticker)) return; s.resv = s.resv || 0;
     const cn = D.coin(r.series), t = today(b), why = (() => {
       { const g = D.newsWhy?.(r.close, cfgP); if (g) return g; }   // release blackout, every automatic buy (kalshi-cloud.js newsWhy)
+      { const g = D.srcWhy?.(r.vol ? r : { vol: D.volOf?.(r.ticker) }, cfgP, cn); if (g) return g; }   // MC 2026-12-19 Only buy on Coinbase readings (kalshi-cloud.js srcWhy)
       if (bench.has(cn)) return `${cn} is benched (down over its last ${cfgP.coldDays} days)`;
       if (realized(t) <= -b.loss) return `daily loss cap hit (${realized(t).toFixed(2)})`;
       if (cfgP.dailyWinUsd > 0 && realized(t) >= cfgP.dailyWinUsd) return `daily profit target hit (+$${realized(t).toFixed(2)})`;
