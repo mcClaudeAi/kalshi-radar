@@ -3535,7 +3535,7 @@ async function kxEqOpen(id){const g=KXEQL.view[id];if(!g)return;const day=Math.f
     const chips=v.z!=null?kxFlChips({...v,ask:m?.ask??g.px/g.k,left:m?.left??10},g.side):'';
     const grid=`<div class="grid">${cell('Result',`<em class="${cls(g.pnl)}">${usd(g.pnl)}</em>`,g.ok?'won':'lost')}${cell('Price',(g.px/g.k*100).toFixed(1)+'¢',`${n0(g.n)} contracts${g.k>1?`, ${g.k} accounts`:''}`)}${cell('Bought',tm(d.at||m?.at),g.hand?'by hand':'')}${cell('Closed',tm(g.t))}
       ${cell('Target',d.strike?num(d.strike,d.strike<10?4:2):'–',g.side==='yes'?'YES at or above':'NO below')}${cell('Settled at',d.final?num(d.final,d.final<10?4:2):'–',mg==null?'':`${mg>=0?'+':''}${mg.toFixed(2)}% ${mg>=0?'on our side':'on the wrong side'}`)}
-      ${cell('Cushion',num(v.z,2),'usual moves from the target')}${cell('Likely line',pc(v.lk),'clear of the target')}${cell('Swing',num(v.dp,2),'in the 30 min before')}${cell('Lead age',v.sw==null?'–':v.sw>1?'all new':num(v.sw,2),'over 1: crossed in the last 20 min')}
+      ${cell('Cushion',num(v.z,2),'usual moves from the target')}${cell('Likely line',pc(v.lk),'clear of the target')}${v.lk!=null&&v.tl!=null?cell('Trend gap',`${(v.lk-v.tl)>=0?'+':''}${((v.lk-v.tl)*100).toFixed(2)}%`,'likely line ahead of the trend line'):''}${cell('Swing',num(v.dp,2),'in the 30 min before')}${cell('Lead age',v.sw==null?'–':v.sw>1?'all new':num(v.sw,2),'over 1: crossed in the last 20 min')}
       ${cell('Path',v.r2==null?'–':v.r2>=0.5?'steady':'choppy',v.r2==null?'':`fit ${num(v.r2,2)}`)}${cell('Margin at the buy',pc(v.margin),'coin vs target')}${cell('Volatility',pc(v.sigma15??v.sigma,3),'a usual move')}${cell('Trend',pc(v.tl,3),'projected to the close')}</div>`;
     const path=m?.path?.length?(()=>{const W=320,H=120,pad=6,pts=m.path.map((p,i)=>({x:(m.close/1000-p[0])/60,a:g.side==='yes'?p[2]:1-p[1],l:m.lead?.[i]??null})),xs=x=>pad+(10-x)/10*(W-2*pad),ya=a=>pad+(1-a)*(H-2*pad);
       const mgs=pts.map(p=>p.l!=null&&m.strike>0?(g.side==='yes'?1:-1)*(p.l-m.strike)/m.strike*100:null),lead=pts.map((p,i)=>({x:p.x,m:mgs[i]})).filter(p=>p.m!=null),mx=Math.max(0.2,...lead.map(p=>Math.abs(p.m))),ym=q=>H/2-q/mx*(H/2-pad);
@@ -3837,8 +3837,8 @@ function kxRd(s,side){side=side||s?.leader;if(!s||!side||!(s.strike>0))return nu
   const spr=s.ya!=null&&s.yb!=null?Math.round((s.ya-s.yb)*100):null;
   // lk is kxLk (the server's likely line, same arithmetic); sw is the server's lead-age reading from the same candles: how much of
   // today's lead is new against the close 20 minutes back (over 1 means it was on the other side then, the trade check's rule).
-  const lk=kxLk(s,side);let sw=null;if(cl&&cl.length>=20&&mg>0)sw=+((mg-sgn(cl[cl.length-20]))/mg).toFixed(3);
-  return {side,z,mg,w:w&&!w.done?w.p:null,ask,r2,same,n:L.length,left:(s.close-Date.now())/60000,dp,dz,pv,spr,el:(Date.now()-s.open)/60000,lk,sw}}
+  const lk=kxLk(s,side),tl=kxTl(s,side);let sw=null;if(cl&&cl.length>=20&&mg>0)sw=+((mg-sgn(cl[cl.length-20]))/mg).toFixed(3);
+  return {side,z,mg,w:w&&!w.done?w.p:null,ask,r2,same,n:L.length,left:(s.close-Date.now())/60000,dp,dz,pv,spr,el:(Date.now()-s.open)/60000,lk,tl,sw}}
 // MC 2026-11-21 asked if the check was as accurate as it could get. Retested on every minute a leader sat at 80c to 97c from
 // Aug 21 to Nov 20 (291,000 chances), fit on two months and checked on the third, every way round. The old count treated six
 // warnings alike, and its "won X% at Y¢" line was an average over 85c to 96c whatever this coin cost (an 80c buy got the 89c
@@ -3890,7 +3890,7 @@ const kxRdZ=z=>z==null?['','no reading yet']:z>=2?['pos','wide']:z>=1?['warn','f
 // and kxFlChips draws them with the scanner's own chips. Win chance is not kept: it is worked out from the live ticks in the
 // browser and the tracker has no copy of it.
 const kxRdChips=s=>kxRdChipsR(kxRd(s));
-const kxFlChips=(fl,side)=>fl&&fl.z!=null?kxRdChipsR({side,z:fl.z,dp:fl.dp??null,pv:fl.pv==null?null:!!fl.pv,spr:fl.spr??null,r2:fl.r2??null,same:fl.same??0,n:fl.n??0,left:fl.left??10,ask:fl.ask??null,w:null,mg:null,lk:fl.lk??null,sw:fl.sw??null}):'';
+const kxFlChips=(fl,side)=>fl&&fl.z!=null?kxRdChipsR({side,z:fl.z,dp:fl.dp??null,pv:fl.pv==null?null:!!fl.pv,spr:fl.spr??null,r2:fl.r2??null,same:fl.same??0,n:fl.n??0,left:fl.left??10,ask:fl.ask??null,w:null,mg:null,lk:fl.lk??null,tl:fl.tl??null,sw:fl.sw??null}):'';
 function kxRdChipsR(r){if(!r)return '';const [zc,zw]=kxRdZ(r.z),S=r.side.toUpperCase(),split=r.n>=4&&r.same/r.n<.75,edge=r.w!=null&&r.ask!=null?r.w-r.ask:null;
   const h=kxHcEst(r),W=kxHcList(r,h).filter(x=>x[0]!=null&&x[0]<=-.5).map(x=>x[1]);
   return (r.z!=null?`<span class="kx-rd ${kxHcCls(h)}" title="${esc(`The hand-buy check for ${S}: an edge after fees from the price, the cushion, any swing the other way, the time left, the last window and the spread.${W.length?' Costing it now: '+W.join(', ')+'.':''} ${kxHcTip(r,h)}`)}"><i>Check</i><b>${kxHcE(h)}</b></span>`:'')+
@@ -3903,6 +3903,10 @@ function kxRdChipsR(r){if(!r)return '';const [zc,zw]=kxRdZ(r.z),S=r.side.toUpper
    (r.r2!=null?`<span class="kx-rd" title="How the coin moved over the last 15 minutes. Once the price was counted, a straight run did better in August and worse in November, so the hand-buy check leaves it out.">${r.r2>=.7?'<i>Path</i><b>straight run</b>':r.r2>=.35?'<i>Path</i><b>steady</b>':'<i>Path</i><b>choppy</b>'}</span>`:'')+
    // MC 2026-12-07 asked for on the trade's At the buy row: where the likely line was headed at the buy, as a margin past the target
    (r.lk!=null?`<span class="kx-rd ${r.lk>=.006?'pos':r.lk<0?'warn':''}" title="Where the coin was headed by the close at the buy, past the target on this side. 0.6% or more is the bar for the likely line setting; under 0 it was headed to the wrong side."><i>Likely line</i><b>${r.lk<0?'':'+'}${(r.lk*100).toFixed(2)}%</b> ${r.lk<0?'wrong side':'clear'}</span>`:'')+
+   // MC 2026-12-18 asked for the Spike past the trend number on every coin's row and on a bought trade's row: how far the likely
+   // line runs ahead of the 20-minute trend line. Red once it reaches the trade-check setting (live or paper, as Home shows), amber
+   // from 1.5% (where the test first lost money), grey under that.
+   (r.lk!=null&&r.tl!=null?(()=>{const g=(r.lk-r.tl)*100,cf=KXSEG.home==='live'?(kxLv()?.cfg||{}):(ST.D?.kalshi?.cfg||{}),set=+cf.chkGap||0,hit=set>0&&g>=set-1e-9,c=hit?'neg':g>=1.5?'warn':'';return `<span class="kx-rd ${c}" title="${esc(`Trend gap: the likely line (${(r.lk*100).toFixed(2)}%) against the 20-minute trend line (${(r.tl*100).toFixed(2)}%), both past the target on this side. A big gap is a sharp dip or spike against the coin's own trend, which tends to snap back. ${set>0?`Your trade check skips ${set}% or more${hit?', so this one is skipped':''}.`:'The Spike past the trend setting is off.'} 1.5% and up lost money in testing.`)}"><i>Trend gap</i><b>${g>=0?'+':''}${g.toFixed(2)}%</b> ${hit?'· skips':g>=0?'ahead':'behind'}</span>`})():'')+
    // MC 2026-12-14 the all-new lead tag, wanted once the swing rule was switched off so these trades can be followed on their own
    (r.sw!=null?(r.sw>1?`<span class="kx-rd warn" title="Twenty minutes earlier this coin was on the other side of its target, so the whole lead is new. The trade check can pass these (Trade check: pass a lead that is all new)."><i>Lead</i><b>all new</b> in 20 min</span>`:`<span class="kx-rd" title="Twenty minutes earlier this coin was already on this side of its target, so the lead is not all new. The trade check's lead rule lets it through."><i>Lead</i><b>held</b> 20 min</span>`):'')+
    (r.n>=3?`<span class="kx-rd ${split?'warn':r.same===r.n?'pos':''}" title="How many of this window's coins lean the same way as this one. Your own hand buys did far better when the coins all agreed than when they were split.${split?' They are split now.':''}"><i>Coins</i><b>${r.same} of ${r.n}</b> lean ${S}${split?' · split':''}</span>`:'')}
@@ -3922,6 +3926,14 @@ function kxLk(s,side){const v=KX.v1h[s.coin],px=KX.px[s.coin]?.last;if(!v?.cl||!
   if(now>T[T.length-1][0])T.push([Math.min(now,T[T.length-1][0]+90),px]);else T[T.length-1][1]=px;
   const A=T.slice(-4),m=A.length,mx=A.reduce((a,q)=>a+q[0],0)/m,my=A.reduce((a,q)=>a+q[1],0)/m;let sxy=0,sxx=0;for(const q of A){sxy+=(q[0]-mx)*(q[1]-my);sxx+=(q[0]-mx)**2}
   if(!(sxx>0))return null;const e=px+sxy/sxx*130*(1-Math.exp(-600/130));return (side==='yes'?e-s.strike:s.strike-e)/s.strike}
+// MC 2026-12-18 the trend line for the Spike past the trend chip: least squares through the same last 20 one-minute closes plus
+// the live price, read 10 minutes past the last point, the way volCalc's tl is on the tracker. Signed for the side, so the gap
+// lk - tl is how far the likely line runs ahead of the trend line.
+function kxTl(s,side){const v=KX.v1h[s.coin],px=KX.px[s.coin]?.last;if(!v?.cl||!v.ct||px==null||v.cl.length<12||!(s.strike>0))return null;
+  const n=v.cl.length,T=[];for(let i=Math.max(0,n-20);i<n;i++)T.push([v.ct[i]+60,v.cl[i]]);const now=Date.now()/1000;
+  if(now>T[T.length-1][0])T.push([Math.min(now,T[T.length-1][0]+90),px]);else T[T.length-1][1]=px;
+  const m=T.length,mx=T.reduce((a,q)=>a+q[0],0)/m,my=T.reduce((a,q)=>a+q[1],0)/m;let sxy=0,sxx=0;for(const q of T){sxy+=(q[0]-mx)*(q[1]-my);sxx+=(q[0]-mx)**2}
+  if(!(sxx>0))return null;const e=my+sxy/sxx*(T[m-1][0]+600-mx);return (side==='yes'?e-s.strike:s.strike-e)/s.strike}
 // MC 2026-11-23 the cushion a Full Signal pick needs went from 1 to 1.2 (same number as MPZ on the server, backtest note there)
 const KXMPZ=1.3;
 // MC 2026-11-24 the Check a Full Signal pick needs is a live setting now, each account its own, +2c to start (mpEdge, MPE on the
@@ -7417,7 +7429,7 @@ function kxAutoUpd(){let repo='';try{repo=localStorage.getItem('kr-repo')||''}ca
     try{localStorage.setItem('kr-repo',r)}catch{}window.open(`https://github.com/${r}/new/main?filename=${encodeURIComponent('.github/workflows/update.yml')}&value=${encodeURIComponent(KR_WF)}`,'_blank','noopener');closeModal()}}
 // MC 2026-11-08 version and update check. Each copy updates itself once a day from the stable branch (GitHub Action in the repo);
 // this only tells the owner whether a newer release is out and when it will arrive.
-const KR_VERSION='1.3.296',KR_DATE='Dec 18, 2026';
+const KR_VERSION='1.3.297',KR_DATE='Dec 18, 2026';
 async function kxVerCheck(){const e=$('#kxver');if(!e)return;try{const r=await fetch('https://raw.githubusercontent.com/mcClaudeAi/kalshi-radar/stable/VERSION',{cache:'no-store'});if(!r.ok)return;const v=(await r.text()).trim();
   const cmp=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)-(y[i]||0)}return 0};
   e.innerHTML=cmp(v,KR_VERSION)>0?`<span class="warn">Version ${esc(v)} is out.</span> It installs on its own within the hour. <a href="#" onclick="kxUpdNow();return false">Update now</a>`:`released ${KR_DATE} · up to date`}catch{}}

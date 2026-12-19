@@ -2,6 +2,10 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.297 (Dec 18, 2026): Trend gap on every coin
+
+- [new] A Trend gap chip on each scanner coin and on a bought trade's readings: how far the likely line runs ahead of the 20-minute trend line, the number the Spike past the trend setting checks. Red with "skips" once it reaches your setting, amber from 1.5%, grey below. Trades bought from now on keep it with their readings.
+
 ## 1.3.296 (Dec 18, 2026): Spike past the trend
 
 - [new] "Trade check: skip a spike past the trend (%)" in Paper and Live settings, each its own, off (0) until you set it. A Claude's pick trade-check buy is skipped when its likely line runs this far or more ahead of its 20-minute trend line: the look of a sharp dip or spike against the coin's own trend. Tested at 1.5: over 46 days those trades won 92.3% against 96.0% and lost money in both halves. Skips show with the reason, and in Passed, if taken as "Spike past the trend".
