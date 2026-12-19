@@ -1937,7 +1937,7 @@ export function createKalshi(state, env, keep) {
   // log (started tonight), the bank also counted msSeed. The card now adds the filled-in picks at the rule's 85c floor and $50,
   // marked fill, so both tell the same story. Cached a minute: msSeed walks every tracked market.
   let msVMemo = null;
-  const msFill = () => { const m = Math.floor(Date.now() / 60000) + ':' + mRows.length + ':' + rec.size; if (msVMemo?.m === m) return msVMemo.r;
+  const msFill = () => { const m = Math.floor(Date.now() / 60000) + ':' + mRows.length + ':' + rec.size; if (msVMemo?.m === m) return msVMemo;   // MC 2026-12-18 returned .r, left from when the memo held one list: the card failed on every second look in a minute
     let r = [], b = [], alt = null; try { const f = x => ({ ...x, n: Math.floor(MS.usd / x.px), fill: 1 }); r = msSeed({ ...cfgP, msMin: MS.lo }).map(f); b = msSeed(cfgP).map(f); alt = { off: msSeed({ ...cfgP, msNoLate: 1 }).map(f), l92: msSeed({ ...cfgP, msNoLate: 0, msLateMin: Math.max(0.92, msMinOf(cfgP)) }).map(f) }; } catch (e) { if (msVMemo?.e !== e.message) say('Market sweep card fill error: ' + e.message); msVMemo = { m, r, b, alt, e: e.message }; return msVMemo; } msVMemo = { m, r, b, alt }; return msVMemo; };
   // MC 2026-12-18 the card's paper-setup line counted every pick from 85c while the bank only takes picks at the least price;
   // it now counts the same picks the bank can take (still before the bank's own skips: markets already held, daily limits).
