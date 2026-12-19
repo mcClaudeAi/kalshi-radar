@@ -2,6 +2,10 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.306 (Dec 18, 2026): Market sweep card's paper line follows your least price
+
+- [fixed] The Market sweep card's "at your paper setup" figure counted every pick from 85¢. It now counts only picks at your Market sweep least price, the same ones the paper bank can take.
+
 ## 1.3.305 (Dec 18, 2026): Market sweep card can't stall the paper view
 
 - [fixed] If the Market sweep card's figures fail to build, the card shows empty and the error goes to Problems; the rest of the paper view keeps updating.
