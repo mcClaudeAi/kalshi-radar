@@ -1827,13 +1827,13 @@ export function createKalshi(state, env, keep) {
   // Paper header, always on, judged on paper's settings), the paper bank (msPaper) and live (msBuy, each account's own, off until
   // switched on). Labs over Nov 17 to Dec 18: at the check 185 buys, 184 won; with the later coins 205, 203 won. The coins in a
   // sweep move together, so a window that turns can lose several at once.
-  const MS = { lo: 0.85, l0: 3, usd: 50 }, MSL = { id: 'ms', name: 'Market sweep' }, msDone = new Map(), msMemo = new Map();
+  const MS = { lo: 0.85, l0: 3, usd: 50, chkL: 9.25 }, MSL = { id: 'ms', name: 'Market sweep' }, msDone = new Map(), msMemo = new Map();
   const msQual = (cfg, close, g0) => { const key = close + JSON.stringify([cfg.chkZ, cfg.chkLk, cfg.chkSw, cfg.chkGap, cfg.pbMax, cfg.minAsk, cfg.maxAsk]), m = msMemo.get(key); if (m && Date.now() - m.at < 50000) return m.q;
     const g = g0 || [...rec.values()].filter(r => r.close === close && r.side && r.result !== 'void'); let q = null;   // MC 2026-12-18 g0: msSeed's own group, so a fill-in no longer walks every tracked market once per window
     if (g.length === 9 && g.every(r => r.side === g[0].side)) { const cplD = labDefs(cfg).find(l => l.id === 'cpl');
       const pass = r => { const v = r.vol || {}; if (!cplD || !(r.ask >= (cfg.minAsk ?? 0.9) - 1e-9 && r.ask <= (cfg.maxAsk ?? 0.99) + 1e-9)) return false; return cplD.filter({ px: r.avgN || r.ask, win: 9, same: 9, z: v.z ?? null, z2: v.z2 ?? null, z10: v.z10 ?? null, tl: v.tl ?? null, lk: v.lk ?? null, sw: v.sw ?? null, dp: v.dp ?? null, r2: v.r2 ?? null }) === true; };
       const P = g.filter(pass); if (P.length >= 2) q = { side: g[0].side, pass: new Set(P.map(r => r.ticker)), n: P.length }; }
-    msMemo.set(key, { at: Date.now(), q }); if (msMemo.size > 400) msMemo.clear(); return q; };
+    if (g.length >= 9) msMemo.set(key, { at: Date.now(), q }); if (msMemo.size > 400) msMemo.clear(); return q; };   // MC 2026-12-18 an answer from before the check's readings were all in is not kept: it hid the window from the look right after the check
   // MC 2026-12-18 msMin, each book's own least price for a sweep buy (85c unless set): the one loss in the trade-check line (HYPE
   // at 88.6c, Nov 19) and the one more in the later line (NEAR at 85.5c) were both under 89c, and 89c and up went 153 of 153.
   // The log keeps everything from 85c so the card can show both; the paper bank and live use the account's own floor.
@@ -1846,7 +1846,7 @@ export function createKalshi(state, env, keep) {
   const msNoLateOf = cfg => +cfg?.msNoLate === 1 ? 1 : 0;
   const msLateOf = cfg => +cfg?.msNoLate === 1 ? null : Math.max(msMinOf(cfg), Number(cfg?.msLateMin) >= MS.lo ? Math.min(0.97, Number(cfg.msLateMin)) : 0);
   const msHit = (cfg, s, now) => { const left = (s.close - now) / 60000; if (!s.leader || s.lask == null || !(s.strike > 0) || left < MS.l0 || left > 10.05) return null; const q = msQual(cfg, s.close); if (!q || s.leader !== q.side || q.pass.has(s.tk)) return null;
-    const lo = cfg === cfgP ? MS.lo : left >= 9.5 ? msMinOf(cfg) : msLateOf(cfg); if (lo == null) return null;   // the log (cfgP) keeps every 85c pick
+    const lo = cfg === cfgP ? MS.lo : left >= MS.chkL ? msMinOf(cfg) : msLateOf(cfg); if (lo == null) return null;   // the log (cfgP) keeps every 85c pick
     if (!(s.lask >= lo - 1e-9 && s.lask <= Math.min(0.99, cfg.maxAsk ?? 0.99) + 1e-9)) return null; return { left, q }; };
   // MC 2026-12-18 Mitchell: "backfill paper balance too". The paper bank takes Market sweep's picks from the tracker's own
   // records back to Nov 16 (every coin led at 60c+ is kept with its reading and minute prices), the same way the Labs lines are
@@ -1866,11 +1866,19 @@ export function createKalshi(state, env, keep) {
     for (const s of out) { const h = msHit(cfgP, s, now); if (!h || mRows.some(r => r.tk === s.tk)) continue; if (++reads > 4) break;
       const b = book(await get(`/markets/${s.tk}/orderbook`)), asks = s.leader === 'yes' ? b.yesAsks : b.noAsks, ask = asks[0]?.[0]; if (ask == null || !(ask >= MS.lo - 1e-9 && ask <= Math.min(0.99, cfgP.maxAsk ?? 0.99) + 1e-9)) continue;
       const n = Math.floor(MS.usd / ask), a = walk(asks, n); if (a == null || !(n > 0)) continue; const v = rec.get(s.tk)?.vol || {};
-      mRows.push({ tk: s.tk, c: s.coin, at: now, close: s.close, side: s.leader, strike: s.strike, ask, px: +a.toFixed(4), n, z: v.z ?? null, lk: v.lk ?? null, mg: v.margin ?? null, left: +h.left.toFixed(1), k: h.left >= 9.5 ? 'chk' : 'late', pn: h.q.n, lad: asks.slice(0, 10).map(([p0, q0]) => [Math.round(p0 * 1000), Math.round(q0)]) }); mSave(etDay(s.close)); viewDirty = true;
+      mRows.push({ tk: s.tk, c: s.coin, at: now, close: s.close, side: s.leader, strike: s.strike, ask, px: +a.toFixed(4), n, z: v.z ?? null, lk: v.lk ?? null, mg: v.margin ?? null, left: +h.left.toFixed(1), k: h.left >= MS.chkL ? 'chk' : 'late', pn: h.q.n, lad: asks.slice(0, 10).map(([p0, q0]) => [Math.round(p0 * 1000), Math.round(q0)]) }); mSave(etDay(s.close)); viewDirty = true;
       say(`${s.tk} ${s.leader.toUpperCase()} at ${(ask * 100).toFixed(1)}c <- Market sweep (paper log): ${h.q.n} coins passed Claude's pick, all 9 ${h.q.side.toUpperCase()}, ${h.left.toFixed(1)} min left`);
     }
   }
   const msOk = (cfg, cn, t, s) => cfg.msBuy === 1 && (!cfg.coins?.length || cfg.coins.includes(cn)) && !offAt(cfg, t, etHour) && !!msHit(cfg, s, t);
+  // MC 2026-12-18 Mitchell asked how to put Market sweep on live without the later buys. Live only looked on the minute run, and at
+  // the trade-check minute that run lands while the check is still reading and buying (entryBusy), and the window's readings are
+  // not in yet, so it passed; its next look, a minute on, already counts as later. With later buys off live would almost never
+  // have bought. It now also looks the moment the check is done, from the check's own records (price at the check), the same
+  // price the paper fill-in uses. "At the check" is now 9.25 minutes left or more (was 9.5), room for a slow check.
+  async function msAtCheck() { const now = Date.now(), out = [];
+    for (const r of rec.values()) { if (r.result || !r.side || r.ask == null || !(r.close - now >= MS.chkL * 60000 && r.close - now <= 10.05 * 60000)) continue; out.push({ coin: coin(r.series), tk: r.ticker, close: r.close, strike: r.strike ?? null, leader: r.side, lask: r.ask }); }
+    if (!out.length) return; try { await msLive(out, now); } catch (e) { say('Market sweep buy error: ' + e.message); } try { await msLook(out, Date.now()); } catch (e) { say('Market sweep log error: ' + e.message); } }
   async function msLive(out, now) { if (mpBusy) return; mpBusy = true; try { await msLive1(out, now); } finally { mpBusy = false; } }
   async function msLive1(out, now) {
     const c = ctl(); if (!c.enabled || c.autoPause || !hasKeys() || entryBusy) return;
@@ -1884,7 +1892,7 @@ export function createKalshi(state, env, keep) {
     for (const s of ord) { if (msDone.has(s.tk) || !s.leader || s.lask == null || s.lask < MS.lo - 1e-9) continue;
       const ok = (cfg, cn, t) => msOk(cfg, cn, t, s), series = liveSeries().find(x => coin(x) === s.coin) || null, p = L.get(s.tk);
       const mainWants = !!series && !c.paused && ok(cfgL, s.coin, now) && (!p || !!p.skipped), bkWants = books.scOpen(s.tk, s.coin, now, cfgL, ok); if (!mainWants && !bkWants) continue;
-      const b = book(await get(`/markets/${s.tk}/orderbook`)), asks = s.leader === 'yes' ? b.yesAsks : b.noAsks, ask = asks[0]?.[0]; if (ask == null || !(ask >= MS.lo - 1e-9 && ask <= 0.99) || (mainWants && !bkWants && ask < (((s.close - now) / 60000 >= 9.5 ? msMinOf(cfgL) : msLateOf(cfgL)) ?? 9) - 1e-9)) continue;   // the real offer is outside the band: looked at again next minute
+      const b = book(await get(`/markets/${s.tk}/orderbook`)), asks = s.leader === 'yes' ? b.yesAsks : b.noAsks, ask = asks[0]?.[0]; if (ask == null || !(ask >= MS.lo - 1e-9 && ask <= 0.99) || (mainWants && !bkWants && ask < (((s.close - now) / 60000 >= MS.chkL ? msMinOf(cfgL) : msLateOf(cfgL)) ?? 9) - 1e-9)) continue;   // the real offer is outside the band: looked at again next minute
       msDone.set(s.tk, s.close + 60000);
       const rc = rec.get(s.tk), v = rc?.vol || {}, left = (s.close - now) / 60000, avgN = walk(asks, BOOK_N), ser = series || scanSeries().find(x => coin(x) === s.coin);
       const r = { lad: asks.slice(0, 10).map(([p0, q0]) => [Math.round(p0 * 1000), Math.round(q0)]), ticker: s.tk, late: 1, ms: 1, series: ser, at: Date.now(), close: s.close, left: +left.toFixed(2), side: s.leader, ask, depthAtAsk: asks[0][1], avgN: avgN == null ? null : +avgN.toFixed(4), strike: s.strike, title: rc?.title || null, ya: b.yesAsks[0]?.[0] ?? null, na: b.noAsks[0]?.[0] ?? null, depth: asks.reduce((q0, x) => q0 + x[1], 0), vol: v, src: 'cloud' };
@@ -2162,7 +2170,7 @@ export function createKalshi(state, env, keep) {
     try { await edgeFetch(now); } catch (e) { console.log('edge search: ' + e.message); }
     try { await checkFetch(now); } catch (e) { console.log('check fit: ' + e.message); }
     // a missed mark (alarm didn't fire) is caught here up to a minute late
-    const mk = nextMark(now) - Q; if (now - mk < 60000 && st.lastMark < mk) await entry(now);
+    const mk = nextMark(now) - Q; if (now - mk < 60000 && st.lastMark < mk) { await entry(now); await msAtCheck(); }
     for (const s of activeSeries()) {
       const j = await get(`/markets?series_ticker=${s}&status=open&limit=6`);
       const ms = (j?.markets || []).map(m => ({ m, o: Date.parse(m.open_time), c: Date.parse(m.close_time) })).filter(x => x.c > now).sort((a, b) => a.c - b.c);
@@ -2486,7 +2494,7 @@ export function createKalshi(state, env, keep) {
     // below keep the pace they had (coreAt is when they were next due; unknown after a restart, so the full run happens)
     if (coreAt && now < coreAt - 1500) { try { await fastLook(now); } catch (e) { say('Full Signal pick look error: ' + e.message); } await state.storage.setAlarm(nextAlarm(Date.now())); if (viewDirty) await publish(true); return; }
     try { await fastLook(now); } catch (e) { say('Full Signal pick look error: ' + e.message); }
-    if (now - mk < 60000 && st.lastMark < mk) { try { await entry(now); } catch (e) { say('entry error: ' + e.message); } }
+    if (now - mk < 60000 && st.lastMark < mk) { try { await entry(now); } catch (e) { say('entry error: ' + e.message); } await msAtCheck(); }
     { const c = Math.ceil(now / Q) * Q, left = c - now; if (left <= 31500 && left >= 12000 && lsDone !== c) { lsDone = c; try { await lastLook(now, c); } catch (e) { say('last look error: ' + e.message); } } }
     let moved = false; try { moved = await settleSome(now, true); } catch (e) { say('quick settle error: ' + e.message); }
     if (moved && hasKeys()) { try { await balance(); } catch (e) { fail(e.message); } }

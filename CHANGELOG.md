@@ -2,6 +2,10 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.310 (Dec 18, 2026): Market sweep buys right after the trade check
+
+- [fixed] Live looked for Market sweep coins only on the minute run, which at the trade check usually came while the check was still running, so its first real look was a minute later and counted as a later buy. It now looks the moment the trade check is done, at the check's prices, the same prices the paper record uses. Needed for "trade check only".
+
 ## 1.3.309 (Dec 18, 2026): No scrolling in phone pop-ups, Market sweep later-buy settings
 
 - [improved] On a phone, a pop-up taller than the screen is split into pages: the title and buttons stay put, with a 1 of N bar and swipe between pages. Checked on every pop-up at phone size.
