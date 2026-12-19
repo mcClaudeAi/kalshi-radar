@@ -1,15 +1,15 @@
 {
  "v": 1,
- "at": "2026-12-18T14:08:03+00:00",
+ "at": "2026-12-19T13:26:30+00:00",
  "mode": "daily",
  "days": [
-  "2026-09-19",
-  "2026-12-17"
+  "2026-09-20",
+  "2026-12-18"
  ],
- "holdFrom": "2026-11-18",
- "markets": 75263,
+ "holdFrom": "2026-11-19",
+ "markets": 75273,
  "tested": 840,
- "screened": 748,
+ "screened": 736,
  "base": {
   "spec": {
    "q": 5,
@@ -28,13 +28,13 @@
   "label": "Claude's pick at the trade check: 90\u00a2 to under 95\u00a2, cushion 1.2+, dip above -2, straightness under 0.7; later buys at cushion 1.75+, margin 0.2, crowd rule on",
   "hold": {
    "days": 30,
-   "n": 743,
-   "perDay": 24.8,
-   "won": 94.2,
+   "n": 739,
+   "perDay": 24.6,
+   "won": 94.3,
    "paid": 92.3,
-   "edge": 1.9,
-   "usdDay": 7.26,
-   "green": 57.0,
+   "edge": 2.0,
+   "usdDay": 7.74,
+   "green": 60.0,
    "worst": -52.0,
    "drop": 83.0
   }
@@ -43,37 +43,37 @@
   "rule": {
    "d7": {
     "days": 7,
-    "n": 203,
-    "perDay": 29.0,
-    "won": 96.6,
-    "paid": 92.3,
-    "edge": 4.3,
-    "usdDay": 23.02,
+    "n": 197,
+    "perDay": 28.1,
+    "won": 96.4,
+    "paid": 92.2,
+    "edge": 4.2,
+    "usdDay": 21.84,
     "green": 86.0,
     "worst": -16.0,
     "drop": 16.0
    },
    "d30": {
     "days": 30,
-    "n": 743,
-    "perDay": 24.8,
-    "won": 94.2,
+    "n": 739,
+    "perDay": 24.6,
+    "won": 94.3,
     "paid": 92.3,
-    "edge": 1.9,
-    "usdDay": 7.26,
-    "green": 57.0,
+    "edge": 2.0,
+    "usdDay": 7.74,
+    "green": 60.0,
     "worst": -52.0,
     "drop": 83.0
    },
    "d90": {
     "days": 90,
-    "n": 2495,
-    "perDay": 27.7,
-    "won": 94.9,
+    "n": 2483,
+    "perDay": 27.6,
+    "won": 95.0,
     "paid": 92.3,
     "edge": 2.7,
-    "usdDay": 12.56,
-    "green": 68.0,
+    "usdDay": 12.83,
+    "green": 69.0,
     "worst": -78.0,
     "drop": 100.0
    }
@@ -81,26 +81,26 @@
   "market": {
    "d7": {
     "days": 7,
-    "n": 433,
-    "perDay": 61.9,
-    "won": 94.0,
+    "n": 442,
+    "perDay": 63.1,
+    "won": 95.2,
     "paid": 92.0,
-    "edge": 2.0,
-    "usdDay": 18.53,
-    "green": 71.0,
-    "worst": -87.0,
+    "edge": 3.3,
+    "usdDay": 36.89,
+    "green": 86.0,
+    "worst": -37.0,
     "drop": 37.0
    },
    "d30": {
     "days": 30,
-    "n": 1916,
-    "perDay": 63.9,
-    "won": 92.8,
+    "n": 1895,
+    "perDay": 63.2,
+    "won": 93.4,
     "paid": 91.9,
-    "edge": 1.0,
-    "usdDay": 5.79,
-    "green": 63.0,
-    "worst": -186.0,
+    "edge": 1.5,
+    "usdDay": 13.37,
+    "green": 67.0,
+    "worst": -87.0,
     "drop": 136.0
    }
   }
@@ -125,43 +125,43 @@
      "crowd": true
     }
    },
-   "p": 0.033,
+   "p": 0.015,
    "hold": {
     "days": 30,
-    "n": 559,
-    "perDay": 18.6,
-    "won": 96.2,
+    "n": 576,
+    "perDay": 19.2,
+    "won": 96.4,
     "paid": 93.5,
-    "edge": 2.7,
-    "usdDay": 8.9,
-    "green": 70.0,
+    "edge": 2.9,
+    "usdDay": 9.83,
+    "green": 73.0,
     "worst": -22.0,
     "drop": 47.0
    },
    "all": {
     "days": 90,
-    "n": 1797,
-    "perDay": 20.0,
+    "n": 1813,
+    "perDay": 20.1,
     "won": 95.9,
-    "paid": 93.5,
+    "paid": 93.4,
     "edge": 2.4,
-    "usdDay": 8.33,
+    "usdDay": 8.35,
     "green": 70.0,
     "worst": -75.0,
     "drop": 89.0
    },
-   "overlap": 57.0
+   "overlap": 56.0
   }
  ],
  "near": [
   {
-   "id": "6e5b0ba46ex",
-   "kind": "new",
+   "id": "11e77f8759",
+   "kind": "better",
    "family": "A",
-   "label": "Claude's pick at the trade check: 88\u00a2 to under 97\u00a2, cushion 1+, dip above -2, straightness under 0.7; later buys at cushion 1.5+, margin 0, crowd rule on",
+   "label": "Claude's pick at the trade check: 90\u00a2 to under 97\u00a2, cushion 1+, dip above -2, straightness under 0.7; later buys at cushion 1.5+, margin 0.2, crowd rule on",
    "spec": {
     "q": 5,
-    "lo": 0.88,
+    "lo": 0.9,
     "hi": 0.97,
     "z": 1,
     "dp": -2,
@@ -169,38 +169,50 @@
     "side": "both",
     "late": {
      "z": 1.5,
-     "m": 0,
+     "m": 0.2,
      "crowd": true
     }
    },
-   "p": 0.099,
+   "p": 0.09,
    "hold": {
     "days": 30,
-    "n": 839,
-    "perDay": 28.0,
-    "won": 94.5,
-    "paid": 92.1,
-    "edge": 2.4,
-    "usdDay": 11.21,
+    "n": 1269,
+    "perDay": 42.3,
+    "won": 95.1,
+    "paid": 92.8,
+    "edge": 2.3,
+    "usdDay": 16.0,
+    "green": 73.0,
+    "worst": -60.0,
+    "drop": 85.0
+   },
+   "holdBase": {
+    "days": 30,
+    "n": 739,
+    "perDay": 24.6,
+    "won": 94.3,
+    "paid": 92.3,
+    "edge": 2.0,
+    "usdDay": 7.74,
     "green": 60.0,
-    "worst": -37.0,
-    "drop": 40.0
+    "worst": -52.0,
+    "drop": 83.0
    },
    "all": {
     "days": 90,
-    "n": 2855,
-    "perDay": 31.7,
-    "won": 93.9,
-    "paid": 91.9,
-    "edge": 2.1,
-    "usdDay": 10.39,
-    "green": 63.0,
-    "worst": -88.0,
-    "drop": 138.0
+    "n": 4159,
+    "perDay": 46.2,
+    "won": 95.4,
+    "paid": 92.8,
+    "edge": 2.6,
+    "usdDay": 21.02,
+    "green": 73.0,
+    "worst": -74.0,
+    "drop": 85.0
    },
-   "overlap": 45.0,
+   "gain": 8.26,
    "why": [
-    "holdout result could be luck (p 0.10)"
+    "holdout gain could be luck (p 0.09)"
    ]
   },
   {
@@ -222,107 +234,95 @@
      "crowd": true
     }
    },
-   "p": 0.108,
+   "p": 0.157,
    "hold": {
     "days": 30,
-    "n": 1480,
-    "perDay": 49.3,
-    "won": 94.3,
+    "n": 1494,
+    "perDay": 49.8,
+    "won": 94.4,
     "paid": 92.1,
     "edge": 2.2,
-    "usdDay": 17.19,
-    "green": 70.0,
+    "usdDay": 17.97,
+    "green": 73.0,
     "worst": -56.0,
     "drop": 82.0
    },
    "holdBase": {
     "days": 30,
-    "n": 743,
-    "perDay": 24.8,
-    "won": 94.2,
+    "n": 739,
+    "perDay": 24.6,
+    "won": 94.3,
     "paid": 92.3,
-    "edge": 1.9,
-    "usdDay": 7.26,
-    "green": 57.0,
+    "edge": 2.0,
+    "usdDay": 7.74,
+    "green": 60.0,
     "worst": -52.0,
     "drop": 83.0
    },
    "all": {
     "days": 90,
-    "n": 5021,
+    "n": 5022,
     "perDay": 55.8,
-    "won": 94.5,
+    "won": 94.6,
     "paid": 92.0,
-    "edge": 2.5,
-    "usdDay": 23.26,
-    "green": 70.0,
+    "edge": 2.6,
+    "usdDay": 23.95,
+    "green": 71.0,
     "worst": -82.0,
     "drop": 115.0
    },
-   "gain": 9.93,
+   "gain": 10.23,
    "why": [
-    "holdout gain could be luck (p 0.11)"
+    "holdout gain could be luck (p 0.16)"
    ]
   },
   {
-   "id": "11e77f8759",
-   "kind": "better",
+   "id": "a236a1ae16x",
+   "kind": "new",
    "family": "A",
-   "label": "Claude's pick at the trade check: 90\u00a2 to under 97\u00a2, cushion 1+, dip above -2, straightness under 0.7; later buys at cushion 1.5+, margin 0.2, crowd rule on",
+   "label": "Claude's pick at the trade check: 90\u00a2 to under 97\u00a2, cushion 1+, dip above -1.5, straightness under 0.7; later buys at cushion 1.5+, margin 0, crowd rule on",
    "spec": {
     "q": 5,
     "lo": 0.9,
     "hi": 0.97,
     "z": 1,
-    "dp": -2,
+    "dp": -1.5,
     "r2": 0.7,
     "side": "both",
     "late": {
      "z": 1.5,
-     "m": 0.2,
+     "m": 0,
      "crowd": true
     }
    },
-   "p": 0.162,
+   "p": 0.17,
    "hold": {
     "days": 30,
-    "n": 1256,
-    "perDay": 41.9,
-    "won": 95.0,
-    "paid": 92.8,
-    "edge": 2.2,
-    "usdDay": 14.58,
+    "n": 597,
+    "perDay": 19.9,
+    "won": 95.8,
+    "paid": 93.4,
+    "edge": 2.4,
+    "usdDay": 8.09,
     "green": 70.0,
-    "worst": -60.0,
-    "drop": 85.0
-   },
-   "holdBase": {
-    "days": 30,
-    "n": 743,
-    "perDay": 24.8,
-    "won": 94.2,
-    "paid": 92.3,
-    "edge": 1.9,
-    "usdDay": 7.26,
-    "green": 57.0,
-    "worst": -52.0,
-    "drop": 83.0
+    "worst": -44.0,
+    "drop": 61.0
    },
    "all": {
     "days": 90,
-    "n": 4155,
-    "perDay": 46.2,
-    "won": 95.4,
-    "paid": 92.8,
-    "edge": 2.6,
-    "usdDay": 20.72,
-    "green": 73.0,
-    "worst": -74.0,
-    "drop": 85.0
+    "n": 1902,
+    "perDay": 21.1,
+    "won": 95.5,
+    "paid": 93.4,
+    "edge": 2.1,
+    "usdDay": 7.16,
+    "green": 69.0,
+    "worst": -73.0,
+    "drop": 95.0
    },
-   "gain": 7.32,
+   "overlap": 53.0,
    "why": [
-    "holdout gain could be luck (p 0.16)"
+    "holdout result could be luck (p 0.17)"
    ]
   }
  ]
