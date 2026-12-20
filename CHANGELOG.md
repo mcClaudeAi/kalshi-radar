@@ -2,6 +2,10 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.343 (Dec 20, 2026): balance reads a little further apart
+
+- [improved] Balance reads are now 1.4 seconds apart (was 1.1). At 1.1 Kalshi still refused a few when one read arrived late and the next early.
+
 ## 1.3.342 (Dec 20, 2026): balance reads take turns
 
 - [fixed] "Kalshi asked to slow down, balance kept" kept filling the problems list. Kalshi allows one balance read a second across all accounts, and the tracker was asking for up to three per account at the same moment. Balance reads now go one at a time, just over a second apart, so they are answered instead of refused and balances are current sooner after a fill or a payout.

@@ -632,9 +632,13 @@ const kTurned = (acct, method, p, body, hd) => { const now = Date.now(), near = 
 // used, which is what a refusal led to anyway. Any other read waits for its slot, up to 25 s, then gives up the same way.
 // Tried and left: reading one pool and taking the other as the difference, which would save a read but drops the check that
 // tells when Kalshi counted the books' money in Main's pools (see balance()).
+// MC 2026-12-20 (1.3.343) 1.1 s apart still drew a few refusals in the first minutes: Kalshi answered with 7 or 9 of the 10 back
+// and 0.3 or 0.1 s to go. The gap is between sends and Kalshi counts arrivals, so one read arriving late and the next early
+// lands them under a second apart. 1.4 s covers the 0.3 s seen; Main and five books is 8.4 s, inside the 9 s the early read has.
 let balNext = 0;
-const balTurn = async quick => { const now = Date.now(); if (quick) { if (now < balNext) return false; balNext = now + 1100; return true; }
-  const at = Math.max(now, balNext); if (at - now > 25000) return false; balNext = at + 1100; if (at > now) await sleep(at - now); return true; };
+const BAL_GAP = 1400;
+const balTurn = async quick => { const now = Date.now(); if (quick) { if (now < balNext) return false; balNext = now + BAL_GAP; return true; }
+  const at = Math.max(now, balNext); if (at - now > 25000) return false; balNext = at + BAL_GAP; if (at > now) await sleep(at - now); return true; };
 async function getQ(p) {
   for (let i = 0; i < 3; i++) {
     try { kSeen('public', 'GET', p); const r = await fetch(BASE + p, { headers: { accept: 'application/json' }, signal: AbortSignal.timeout(2500) }); if (r.status === 429) kTurned('public', 'GET', p, '', kHd(r)); if (r.status === 429 || r.status >= 500) { await sleep(250 * (i + 1)); continue; } return r.ok ? await r.json() : null; }
