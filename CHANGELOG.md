@@ -2,6 +2,10 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.341 (Dec 20, 2026): a record of Kalshi's "slow down" answers
+
+- [new] When Kalshi turns a request away, the tracker now keeps what Kalshi said and what else was being asked in that moment, so the cause can be found. Nothing about trading changes.
+
 ## 1.3.340 (Dec 20, 2026): live export of passed orders
 
 - [new] The live export can list the orders live passed on, each with its reason and how the market settled. Add all=skips to the export address. The normal export is unchanged.

@@ -612,16 +612,26 @@ const thin = p => !p || p.length <= 72 ? (p || null) : p.filter((x, i) => i % Ma
 // slow to open"). get() waits 0.8 s, then 1.6 s, then 2.4 s when Kalshi answers 429 or 5xx, and has no time limit of its own, so
 // a quote could take five seconds or hang. getQ is for a person waiting on a button: 2.5 s limit a try, and it tries again
 // after a quarter and then half a second.
+// MC 2026-12-20 Mitchell asked why Kalshi keeps answering "slow down" on the balance reads. The note said that it happened and
+// nothing else: not what Kalshi answered, not what else was being asked in that moment. kSeen keeps the last 400 calls to Kalshi
+// (when, which account or public, which endpoint) and kTurned keeps the last 60 it turned away: Kalshi's own words and any
+// rate-limit headers, how many calls went out in the second and three seconds before, and which ones. In memory only, read at
+// /api/klive?all=slow. Nothing about how or when anything is asked changes.
+const kLog = [], kSlow = [];
+const kSeen = (acct, method, p) => { kLog.push([Date.now(), acct, method + ' ' + String(p).split('?')[0].replace(/KX[A-Z0-9]+-[A-Z0-9]+(-[A-Z0-9.]+)?/g, ':tk')]); if (kLog.length > 400) kLog.splice(0, kLog.length - 400); };
+const kHd = r => { const h = {}; try { for (const [k, v] of r.headers) if (/retry|rate-?limit/i.test(k)) h[k] = v; } catch { } return h; };
+const kTurned = (acct, method, p, body, hd) => { const now = Date.now(), near = kLog.filter(x => now - x[0] < 3000), by = {}; for (const x of near) { const k = x[1] + ' ' + x[2]; by[k] = (by[k] || 0) + 1; }
+  kSlow.push({ at: now, acct, call: method + ' ' + p, body: String(body || '').slice(0, 200), hd, last1s: kLog.filter(x => now - x[0] < 1000).length, last3s: near.length, by }); if (kSlow.length > 60) kSlow.shift(); };
 async function getQ(p) {
   for (let i = 0; i < 3; i++) {
-    try { const r = await fetch(BASE + p, { headers: { accept: 'application/json' }, signal: AbortSignal.timeout(2500) }); if (r.status === 429 || r.status >= 500) { await sleep(250 * (i + 1)); continue; } return r.ok ? await r.json() : null; }
+    try { kSeen('public', 'GET', p); const r = await fetch(BASE + p, { headers: { accept: 'application/json' }, signal: AbortSignal.timeout(2500) }); if (r.status === 429) kTurned('public', 'GET', p, '', kHd(r)); if (r.status === 429 || r.status >= 500) { await sleep(250 * (i + 1)); continue; } return r.ok ? await r.json() : null; }
     catch { await sleep(250 * (i + 1)); }
   }
   return null;
 }
 async function get(p) {
   for (let i = 0; i < 3; i++) {
-    try { const r = await fetch(BASE + p, { headers: { accept: 'application/json' } }); if (r.status === 429 || r.status >= 500) { await sleep(800 * (i + 1)); continue; } return r.ok ? await r.json() : null; }
+    try { kSeen('public', 'GET', p); const r = await fetch(BASE + p, { headers: { accept: 'application/json' } }); if (r.status === 429) kTurned('public', 'GET', p, '', kHd(r)); if (r.status === 429 || r.status >= 500) { await sleep(800 * (i + 1)); continue; } return r.ok ? await r.json() : null; }
     catch { await sleep(800 * (i + 1)); }
   }
   return null;
@@ -959,8 +969,10 @@ export function createKalshi(state, env, keep) {
     for (let i = 0; i < HOSTS.length; i++) {
       const h = HOSTS[(st.host + i) % HOSTS.length], full = API + p;
       try {
+        kSeen('Main', method, p);
         const r = await fetch(h + full, { method, headers: { accept: 'application/json', ...(body ? { 'content-type': 'application/json' } : {}), ...(await sign(method, full)) }, body: body ? JSON.stringify(body) : undefined });
         const t = await r.text(); let j = null; try { j = JSON.parse(t); } catch {}
+        if (r.status === 429) kTurned('Main', method, p, t, kHd(r));
         last = { ok: r.ok, status: r.status, j, t: t.slice(0, 300) };
         if (r.status === 404 && i < HOSTS.length - 1) continue;
         if (r.ok) st.host = (st.host + i) % HOSTS.length;
@@ -972,7 +984,7 @@ export function createKalshi(state, env, keep) {
   async function kreq(method, p, body) { for (let a = 0; a < 4; a++) { const r = await kreq1(method, p, body); if (r?.status !== 429 || a === 3) return r; await sleep(700 * (a + 1)); } }
   const errOf = r => r?.j?.error?.message || r?.j?.message || r?.j?.error || r?.t || 'no answer';
   // MC 2026-11-11 live books on subaccounts (books.js): each with its own locked key, made and funded with the main key
-  const books = createBooks({ touch: () => { viewDirty = true; }, newsWhy, srcWhy, dropWhy, askNow: (tk, side) => askNow(tk, side), mainCfg: () => cfgL, allWhy: () => allWhy(), pendOf: (rows, pay, h, b) => pendOf(rows, pay, h, b), paidAlready: (h, b, c, k) => paidAlready(h, b, c, k), state, env, say, HOSTS, API, XI, coin, etDay, etHour, pauseOn, pauseText, fee, passNet, passHist, volOf: tk => rec.get(tk)?.vol, stratAt, stratSince, mainReq: (m, p, b) => kreq(m, p, b), mainKeys: () => hasKeys(), mainShards: async () => { st.balAt = 0; const b = await balance(true); return b == null ? null : st.shard; }, orderLimit, fillMerge, resOf: tk => { const r = rec.get(tk)?.result; return r === 'yes' || r === 'no' ? r : null; }, strikeOf: tk => rec.get(tk)?.strike ?? rec4?.get(tk)?.strike ?? null, flOf: tk => { try { return flTk(tk); } catch { return null; } }, labName: id => labDefs(cfgP).find(l => l.id === id)?.name || id });
+  const books = createBooks({ kSeen, kTurned, kHd, touch: () => { viewDirty = true; }, newsWhy, srcWhy, dropWhy, askNow: (tk, side) => askNow(tk, side), mainCfg: () => cfgL, allWhy: () => allWhy(), pendOf: (rows, pay, h, b) => pendOf(rows, pay, h, b), paidAlready: (h, b, c, k) => paidAlready(h, b, c, k), state, env, say, HOSTS, API, XI, coin, etDay, etHour, pauseOn, pauseText, fee, passNet, passHist, volOf: tk => rec.get(tk)?.vol, stratAt, stratSince, mainReq: (m, p, b) => kreq(m, p, b), mainKeys: () => hasKeys(), mainShards: async () => { st.balAt = 0; const b = await balance(true); return b == null ? null : st.shard; }, orderLimit, fillMerge, resOf: tk => { const r = rec.get(tk)?.result; return r === 'yes' || r === 'no' ? r : null; }, strikeOf: tk => rec.get(tk)?.strike ?? rec4?.get(tk)?.strike ?? null, flOf: tk => { try { return flTk(tk); } catch { return null; } }, labName: id => labDefs(cfgP).find(l => l.id === id)?.name || id });
   // MC 2026-12-19 audit, notifications: alerts beyond buys, wins and losses. aq holds ones raised where they happen (an order Kalshi
   // refused, a hand buy that missed on some accounts); events() adds the ones it can see from state (daily stop or target hit, live
   // switched off, a coin read from a backup exchange, two losing windows in a row, the day's summary at 9 PM). Each has its own
@@ -3070,7 +3082,8 @@ export function createKalshi(state, env, keep) {
   // MC 2026-12-20 Mitchell asked how often live passes because the price fell since the read, and how those markets ended. The
   // export held fills only and the page keeps the last 150 orders, about a day. skips=true returns the orders that were passed
   // instead, each with its reason, the price read and how the market settled. The normal export is unchanged.
-  async function liveAll(skips = false) { await load(); await books.load();
+  async function liveAll(skips = false) { if (skips === 'slow') return { now: Date.now(), calls: kLog.length, from: kLog[0]?.[0] || null, slow: kSlow };
+    await load(); await books.load();
     if (skips) { const sk = (x, acct) => ({ acct, tk: x.tk, coin: x.coin, side: x.side, at: x.at, close: x.close, ask: x.ask ?? x.paperPx ?? null, why: x.skipped, strat: x.strat || null, late: x.late ? 1 : 0, result: rec.get(x.tk)?.result || null });
       return [...[...L.values()].filter(x => x.skipped && !(x.fill > 0)).map(x => sk(x, 'Main')), ...books.allRows().filter(x => x.skipped && !(x.fill > 0)).map(x => sk(x, books.nameOf(x)))].sort((a, b) => b.at - a.at); }
     const one = (x, acct) => ({ acct, tk: x.tk, coin: x.coin, side: x.side, at: x.at, close: x.close, px: x.px ?? null, fill: x.fill ?? 0, cost: x.cost ?? null, hand: x.hand ? 1 : 0, strat: x.strat || null, result: x.result || null, won: x.won ?? null, pnl: x.pnl ?? null, strike: x.strike ?? rec.get(x.tk)?.strike ?? null, final: x.final ?? rec.get(x.tk)?.final ?? null, sold: x.sold ? { px: x.sold.px, fill: x.sold.fill } : null, mpE: x.mpE ?? null, v: x.vol || (x.hand ? null : x.late && rec4.get(x.tk)?.vol ? volPick(rec4.get(x.tk).vol) : (rec.get(x.tk)?.vol ? volPick(rec.get(x.tk).vol) : null)), late: x.late ? 1 : 0 });

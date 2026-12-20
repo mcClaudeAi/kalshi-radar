@@ -210,8 +210,10 @@ export function createBooks(D) {
       const h = D.HOSTS[(s.host + i) % D.HOSTS.length], full = D.API + p, ts = String(Date.now());
       const sig = await crypto.subtle.sign(k.alg, k.k, enc.encode(ts + method + full.split('?')[0]));
       try {
+        D.kSeen?.(b.name, method, p);   // MC 2026-12-20 the call log behind /api/klive?all=slow (kalshi-cloud.js kSeen)
         const r = await fetch(h + full, { method, headers: { accept: 'application/json', ...(body ? { 'content-type': 'application/json' } : {}), 'KALSHI-ACCESS-KEY': k.id, 'KALSHI-ACCESS-TIMESTAMP': ts, 'KALSHI-ACCESS-SIGNATURE': B64(sig) }, body: body ? JSON.stringify(body) : undefined });
         const t = await r.text(); let j = null; try { j = JSON.parse(t); } catch { }
+        if (r.status === 429) D.kTurned?.(b.name, method, p, t, D.kHd?.(r) || {});
         last = { ok: r.ok, status: r.status, j, t: t.slice(0, 300) };
         if (r.status === 404 && i < D.HOSTS.length - 1) continue;
         if (r.ok) s.host = (s.host + i) % D.HOSTS.length;
