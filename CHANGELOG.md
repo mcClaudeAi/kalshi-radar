@@ -2,6 +2,10 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.339 (Dec 20, 2026): paper export with skipped trades
+
+- [new] The paper export can include the trades the paper bank passed over or bought smaller, each with the reason (protect profit, window cap, a daily stop, schedule). Add all=1 to the export address. The normal export is unchanged.
+
 ## 1.3.338 (Dec 20, 2026): off half hour cushion keeps its decimals
 
 - [fixed] The new off half hour cushion saved 1.6 as 2: it was being rounded to a whole number. It keeps two decimals now. If you entered it before this update, enter it again.
