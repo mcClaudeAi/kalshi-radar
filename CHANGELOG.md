@@ -2,6 +2,19 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.331 (Dec 19, 2026): site audit, boxes, settings groups, alerts
+
+- [fixed] A box a little too tall for the screen is drawn smaller to fit, so the coin box no longer scrolls (21px on a phone, about 100px on a computer).
+- [fixed] The phone's back gesture closes an open box, then steps back through the pages you visited. It used to leave the app.
+- [fixed] The page behind an open box stays still, and closing a box puts the keyboard focus back where it was.
+- [fixed] "Last live change" names the setting and says off or on, not "chkLone null -> 1".
+- [fixed] Every page load asked the backup exchange for 8 coins' history even with Coinbase fine. Coinbase's minute list is now asked with a time range, which is current, so the backup is only used when it is needed.
+- [improved] Live settings on a computer opens with one group showing, not 17 screens of every group. A group you open stays open.
+- [new] Settings groups: Stand-beside rules (Strong cushion and BTC catch-up, moved out of Later buys) and Price sources (Only buy on Coinbase readings).
+- [new] Alerts, one switch each under Notifications: daily stop or profit target hit, live switched off, a coin read from a backup exchange, a hand buy that missed on some accounts, Kalshi refusing an order, two losing windows in a row, and a daily summary at 9 PM ET. Quiet hours hold everything back from 11 PM to 7 AM ET except losses, a daily stop and a refused order.
+- [new] A pill at the top says when the phone is offline or the tracker is not answering.
+- [improved] Tables over 30 rows show the first 20 with Show all, and a Top button appears on a phone two screens down. Small buttons on phones are at least 40px tall.
+
 ## 1.3.330 (Dec 19, 2026): hand buys on every account keep their readings and say why an account got nothing
 
 - [fixed] A hand buy that filled only on subaccounts showed no readings at the buy on its card. Subaccounts now keep the same readings at the buy as Main (cushion, likely line, swing and the rest).

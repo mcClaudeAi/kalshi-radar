@@ -691,7 +691,8 @@ async function volAt(c, strike, side) {
   try {
     const now = Math.floor(Date.now() / 1000); let all = null, from = 'adv';
     try { all = await advCandles(pid, now - 299 * 60, now); } catch (e) { console.log(`vol ${c}: ${e.message}`); }
-    if (!all || all.length < 20) { from = 'exchange'; try { const r = await fetch(`https://api.exchange.coinbase.com/products/${pid}/candles?granularity=60`, { headers: CBH }); if (r.ok) all = (await r.json()).slice(0, 300); else { console.log(`vol ${c}: exchange list ${r.status}`); all = null; } } catch (e) { console.log(`vol ${c}: exchange list threw`); all = null; } }
+    // MC 2026-12-19 the exchange list is asked with a time range: asked without one, Coinbase answers from a copy 3 to 4 minutes old
+    if (!all || all.length < 20) { from = 'exchange'; try { const r = await fetch(`https://api.exchange.coinbase.com/products/${pid}/candles?granularity=60&start=${new Date(Date.now() - 299 * 60000).toISOString()}&end=${new Date().toISOString()}`, { headers: CBH }); if (r.ok) all = (await r.json()).slice(0, 300); else { console.log(`vol ${c}: exchange list ${r.status}`); all = null; } } catch (e) { console.log(`vol ${c}: exchange list threw`); all = null; } }
     // MC 2026-11-22 Mitchell: if Coinbase errors out, read the price somewhere else. With both Coinbase lists refused (it has
     // turned the tracker away with 429s near the trade check before) there was no reading at all and the playbook skipped the
     // coin. Kraken's minute candles now stand in, in the same shape; the reading's source says kraken so it can be told apart.
@@ -967,7 +968,12 @@ export function createKalshi(state, env, keep) {
   const errOf = r => r?.j?.error?.message || r?.j?.message || r?.j?.error || r?.t || 'no answer';
   // MC 2026-11-11 live books on subaccounts (books.js): each with its own locked key, made and funded with the main key
   const books = createBooks({ touch: () => { viewDirty = true; }, newsWhy, srcWhy, dropWhy, askNow: (tk, side) => askNow(tk, side), mainCfg: () => cfgL, allWhy: () => allWhy(), pendOf: (rows, pay, h, b) => pendOf(rows, pay, h, b), paidAlready: (h, b, c, k) => paidAlready(h, b, c, k), state, env, say, HOSTS, API, XI, coin, etDay, etHour, pauseOn, pauseText, fee, passNet, passHist, volOf: tk => rec.get(tk)?.vol, stratAt, stratSince, mainReq: (m, p, b) => kreq(m, p, b), mainKeys: () => hasKeys(), mainShards: async () => { st.balAt = 0; const b = await balance(true); return b == null ? null : st.shard; }, orderLimit, fillMerge, resOf: tk => { const r = rec.get(tk)?.result; return r === 'yes' || r === 'no' ? r : null; }, strikeOf: tk => rec.get(tk)?.strike ?? rec4?.get(tk)?.strike ?? null, flOf: tk => { try { return flTk(tk); } catch { return null; } }, labName: id => labDefs(cfgP).find(l => l.id === id)?.name || id });
-  const fail = m => { st.lastErr = m; st.errAt = Date.now(); say('LIVE ' + m); };
+  // MC 2026-12-19 audit, notifications: alerts beyond buys, wins and losses. aq holds ones raised where they happen (an order Kalshi
+  // refused, a hand buy that missed on some accounts); events() adds the ones it can see from state (daily stop or target hit, live
+  // switched off, a coin read from a backup exchange, two losing windows in a row, the day's summary at 9 PM). Each has its own
+  // switch per device (push.js alert prefs).
+  const aq = []; let aqK = 0;
+  const fail = m => { st.lastErr = m; st.errAt = Date.now(); say('LIVE ' + m); if (/refus|reject/i.test(String(m)) && Date.now() - aqK > 600000) { aqK = Date.now(); aq.push({ cat: 'kalshi', title: 'Kalshi refused an order', body: String(m).slice(0, 180) }); } };
   const vq = [];   // vault notices waiting for the next push
   const vault = createVault({ kv, say, XI, etDay, etHour, fail, mainReq: (m, p, b) => kreq(m, p, b), mainKeys: () => hasKeys(),
     mainBal: async force => { if (force) st.balAt = 0; await balance(true); return st.bal == null ? null : { bal: st.bal, shard: st.shard }; }, mainCash: () => st.bal,
@@ -1309,7 +1315,7 @@ export function createKalshi(state, env, keep) {
     if (mr && !mr.ok) e.acc.main = why(mr.msg);
     for (const x of br) if (!x.ok) e.acc[x.name] = why(x.msg);
     for (const [k, v] of handTry) if (v.close < now - 3600000) handTry.delete(k);
-    if (Object.keys(e.acc).length) handTry.set(tk, e); else handTry.delete(tk);
+    if (Object.keys(e.acc).length) { handTry.set(tk, e); const N = Object.keys(e.acc).map(k => k === 'main' ? 'Main' : k); aq.push({ cat: 'hand', title: `Hand buy missed on ${N.length} account${N.length === 1 ? '' : 's'}`, body: `${N.join(', ')}: ${Object.values(e.acc)[0]}`, tag: 'hand-' + tk }); } else handTry.delete(tk);
   }
   const handMkt = (tk, side) => { const s = SERIES.find(z => String(tk).startsWith(z + '-')); return s && (side === 'yes' || side === 'no') ? s : null; };
   async function buyQuote(tk, side) {
@@ -2744,6 +2750,21 @@ export function createKalshi(state, env, keep) {
       if (m.st === 'gone' && now - (S.gone || 0) > 3 * 86400000) { S.gone = now; put = true; out.push({ book: 'live', kind: 'edge', tag: 'kedge-mon', url: '/', title: 'Edge check: two weeks under the price paid', body: `This week ${w(m.w1)}. The week before ${w(m.w2)}. Think about pausing live or cutting the trade size until it turns.` }); }
       while (eq.length) out.push(eq.shift());
       if (put) await kv.put('kedge', edgeS); }
+    try { const A = (await kv.get('kalert')) || {}, was = JSON.stringify(A), c = ctl(), al = (cat, title, body, tag) => out.push({ kind: 'alert', cat, title, body, tag: 'kal-' + (tag || cat), url: '/' });
+      while (aq.length) { const e = aq.shift(); al(e.cat, e.title, e.body, e.tag); }
+      const dayRows = [...L.values(), ...books.allRows()].filter(x => x.result && x.fill > 0 && etDay(x.at) === D), net = allNet();
+      if (c.enabled && c.dailyLossUsd > 0 && realized(todayL()) <= -c.dailyLossUsd && A.stop !== D) { A.stop = D; al('stop', 'Daily stop hit', `Main is down ${usd(realized(todayL()))} today, at its ${usd(c.dailyLossUsd)} stop. No more automatic buys on Main today.`); }
+      if (c.enabled && c.allWinUsd > 0 && net >= c.allWinUsd && A.tgt !== D) { A.tgt = D; al('stop', 'Profit target hit', `All accounts are up ${usd(net)} today, past your ${usd(c.allWinUsd)} target.`); }
+      if (A.on === true && !c.enabled) al('pause', 'Live trading is off', 'Live was switched off. Nothing will be bought until it is turned back on.');
+      A.on = !!c.enabled;
+      { const bk2 = [...new Set([...rec].filter(([, r]) => r.close > now && r.vol?.from && r.vol.from !== 'adv' && r.vol.from !== 'exchange').map(([tk]) => SERIES.find(z => String(tk).startsWith(z + '-'))).filter(Boolean).map(coin))];
+        if (bk2.length && !A.src) { A.src = now; al('source', 'Coinbase prices missing', `${bk2.join(', ')} ${bk2.length === 1 ? 'is' : 'are'} being read from a backup exchange.${+cfgL.cbOnly === 1 ? ' Only buy on Coinbase readings is on, so they are skipped.' : ' The tracker still buys on these readings.'}`); }
+        else if (!bk2.length && A.src && now - A.src > 120000) { A.src = 0; al('source', 'Coinbase is back', 'Every coin is read from Coinbase again.'); } }
+      { const byC = {}; for (const x of dayRows) byC[x.close] = (byC[x.close] || 0) + (x.pnl || 0); const W = Object.entries(byC).map(([k, v]) => [+k, v]).sort((a, b) => a[0] - b[0]), l2 = W.slice(-2);
+        if (l2.length === 2 && l2[0][1] < 0 && l2[1][1] < 0 && A.streak !== l2[1][0]) { A.streak = l2[1][0]; al('streak', 'Two losing windows in a row', `Live lost ${usd(l2[0][1])} and ${usd(l2[1][1])} in its last two windows. Today ${sg(net)}.`); } }
+      if (etHour(now) >= 21 && A.sum !== D) { A.sum = D; if (dayRows.length) { const w = dayRows.filter(x => (x.pnl || 0) > 0).length; al('sum', `Today: ${sg(net)}`, `${w} won, ${dayRows.length - w} lost across all live accounts.`); } }
+      if (JSON.stringify(A) !== was) await kv.put('kalert', A);
+    } catch (e) { console.log('alerts: ' + e.message); }
     return out;
   }
 

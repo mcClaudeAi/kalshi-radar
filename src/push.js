@@ -9,10 +9,14 @@ const b64u = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\
 const unb64u = s => Uint8Array.from(atob(String(s).replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
 const cat = (...a) => { const o = new Uint8Array(a.reduce((n, x) => n + x.length, 0)); let i = 0; for (const x of a) { o.set(x, i); i += x.length; } return o; };
 const HOSTS = [/^web\.push\.apple\.com$/, /(^|\.)push\.apple\.com$/, /^fcm\.googleapis\.com$/, /^updates\.push\.services\.mozilla\.com$/, /\.notify\.windows\.com$/];
+export const ALERT_DEF = { stop: true, pause: true, source: true, hand: true, kalshi: true, streak: true, sum: false };
 export const PUSH_DEF = { paper: { open: true, win: true, loss: true }, live: { open: true, win: true, loss: true } };
 const okEndpoint = e => { try { const u = new URL(e); return u.protocol === 'https:' && HOSTS.some(h => h.test(u.hostname)); } catch { return false; } };
 // MC 2026-11-11 chat: messages from friends, one switch, on unless turned off
-const cleanPrefs = p => { const o = {}; for (const b of ['paper', 'live']) { o[b] = {}; for (const k of ['open', 'win', 'loss']) o[b][k] = p?.[b]?.[k] === undefined ? PUSH_DEF[b][k] : p[b][k] === true; } o.chat = p?.chat !== false; o.edge = p?.edge !== false; return o; };
+const cleanPrefs = p => { const o = {}; for (const b of ['paper', 'live']) { o[b] = {}; for (const k of ['open', 'win', 'loss']) o[b][k] = p?.[b]?.[k] === undefined ? PUSH_DEF[b][k] : p[b][k] === true; } o.chat = p?.chat !== false; o.edge = p?.edge !== false;
+  // MC 2026-12-19 alerts, one switch each (ALERT_DEF is what a device hears before it chooses), and quiet hours 11 PM to 7 AM ET,
+  // which hold back everything but losses, a daily stop and Kalshi refusing an order
+  o.alert = {}; for (const k of Object.keys(ALERT_DEF)) o.alert[k] = p?.alert?.[k] === undefined ? ALERT_DEF[k] : p.alert[k] === true; o.quiet = p?.quiet === true; return o; };
 
 async function vapid(storage) {
   let v = await storage.get('pushvapid');
@@ -48,6 +52,8 @@ export async function pushSend(storage, events, contact) {
   const subs = (await storage.get('pushsubs')) || []; if (!subs.length) return 0;
   const v = await vapid(storage); let sent = 0; const dead = new Set();
   for (const s of subs) for (const e of events) {
+    if (s.prefs?.quiet === true && !(e.loss || (e.kind === 'alert' && (e.cat === 'stop' || e.cat === 'kalshi')))) { const h = +new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hour: 'numeric', hourCycle: 'h23' }).format(Date.now()); if (h >= 23 || h < 7) continue; }
+    if (e.kind === 'alert') { const a = s.prefs?.alert?.[e.cat]; if (a === false || (a === undefined && !ALERT_DEF[e.cat])) continue; } else
     if (e.kind === 'chat') { if (s.prefs?.chat === false) continue; } else if (e.kind === 'edge') { if (s.prefs?.edge === false) continue; } else { const p = s.prefs?.[e.book] || {}; if (!(e.kind === 'open' ? p.open : ((e.win && p.win) || (e.loss && p.loss)))) continue; }
     try { const st = await sendOne(v, s, { title: e.title, body: e.body, tag: e.tag, url: e.url || '/', ...(e.snd ? { snd: e.snd } : {}) }, contact); if (st === 404 || st === 410) dead.add(s.endpoint); else if (st >= 200 && st < 300) sent++; else console.log('push ' + st); } catch (x) { console.log('push error ' + x.message); }
   }
