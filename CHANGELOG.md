@@ -2,6 +2,10 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.338 (Dec 20, 2026): off half hour cushion keeps its decimals
+
+- [fixed] The new off half hour cushion saved 1.6 as 2: it was being rounded to a whole number. It keeps two decimals now. If you entered it before this update, enter it again.
+
 ## 1.3.337 (Dec 20, 2026): strong coins can still be bought in an off half hour
 
 - [new] Schedule setting "In an off half hour, still buy if the cushion is at least" (paper and live, 0 = off to start). An off half hour normally buys nothing; with a cushion set, the trade check there buys only coins at least that many usual moves clear and passes the rest. Over 35 days the off half hours hid 57 trade-check buys: the 40 under a 1.6 cushion lost 4 times, the 17 at 1.6 or more all won. Later buys, Full Signal, Market sweep, Strong cushion and BTC catch-up still sit out, and holidays stay off.
