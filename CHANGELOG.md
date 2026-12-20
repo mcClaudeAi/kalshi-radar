@@ -2,6 +2,10 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.340 (Dec 20, 2026): live export of passed orders
+
+- [new] The live export can list the orders live passed on, each with its reason and how the market settled. Add all=skips to the export address. The normal export is unchanged.
+
 ## 1.3.339 (Dec 20, 2026): paper export with skipped trades
 
 - [new] The paper export can include the trades the paper bank passed over or bought smaller, each with the reason (protect profit, window cap, a daily stop, schedule). Add all=1 to the export address. The normal export is unchanged.

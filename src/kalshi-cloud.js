@@ -3067,7 +3067,13 @@ export function createKalshi(state, env, keep) {
   // every live trade with a fill, Main's and the books', for the export under Trades
   // MC 2026-11-19 a later-watched buy exported the trade check's readings (cushion 0.41 on a buy made at 1.0 or more), which
   // made it look like the tracker bought under its own bar. It now exports the readings taken when it was bought.
-  async function liveAll() { await load(); await books.load(); const one = (x, acct) => ({ acct, tk: x.tk, coin: x.coin, side: x.side, at: x.at, close: x.close, px: x.px ?? null, fill: x.fill ?? 0, cost: x.cost ?? null, hand: x.hand ? 1 : 0, strat: x.strat || null, result: x.result || null, won: x.won ?? null, pnl: x.pnl ?? null, strike: x.strike ?? rec.get(x.tk)?.strike ?? null, final: x.final ?? rec.get(x.tk)?.final ?? null, sold: x.sold ? { px: x.sold.px, fill: x.sold.fill } : null, mpE: x.mpE ?? null, v: x.vol || (x.hand ? null : x.late && rec4.get(x.tk)?.vol ? volPick(rec4.get(x.tk).vol) : (rec.get(x.tk)?.vol ? volPick(rec.get(x.tk).vol) : null)), late: x.late ? 1 : 0 });
+  // MC 2026-12-20 Mitchell asked how often live passes because the price fell since the read, and how those markets ended. The
+  // export held fills only and the page keeps the last 150 orders, about a day. skips=true returns the orders that were passed
+  // instead, each with its reason, the price read and how the market settled. The normal export is unchanged.
+  async function liveAll(skips = false) { await load(); await books.load();
+    if (skips) { const sk = (x, acct) => ({ acct, tk: x.tk, coin: x.coin, side: x.side, at: x.at, close: x.close, ask: x.ask ?? x.paperPx ?? null, why: x.skipped, strat: x.strat || null, late: x.late ? 1 : 0, result: rec.get(x.tk)?.result || null });
+      return [...[...L.values()].filter(x => x.skipped && !(x.fill > 0)).map(x => sk(x, 'Main')), ...books.allRows().filter(x => x.skipped && !(x.fill > 0)).map(x => sk(x, books.nameOf(x)))].sort((a, b) => b.at - a.at); }
+    const one = (x, acct) => ({ acct, tk: x.tk, coin: x.coin, side: x.side, at: x.at, close: x.close, px: x.px ?? null, fill: x.fill ?? 0, cost: x.cost ?? null, hand: x.hand ? 1 : 0, strat: x.strat || null, result: x.result || null, won: x.won ?? null, pnl: x.pnl ?? null, strike: x.strike ?? rec.get(x.tk)?.strike ?? null, final: x.final ?? rec.get(x.tk)?.final ?? null, sold: x.sold ? { px: x.sold.px, fill: x.sold.fill } : null, mpE: x.mpE ?? null, v: x.vol || (x.hand ? null : x.late && rec4.get(x.tk)?.vol ? volPick(rec4.get(x.tk).vol) : (rec.get(x.tk)?.vol ? volPick(rec.get(x.tk).vol) : null)), late: x.late ? 1 : 0 });
     return [...[...L.values()].filter(x => x.fill > 0).map(x => one(x, 'Main')), ...books.allRows().filter(x => x.fill > 0).map(x => one(x, books.nameOf(x)))].sort((a, b) => b.at - a.at); }
   let tfAt = 0, tfN = 0, tfReset = false;
   // MC 2026-11-16 asked for: find deposits and withdrawals on their own, for Steven's copy and his. Kalshi lists both
