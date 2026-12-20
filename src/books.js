@@ -249,7 +249,11 @@ export function createBooks(D) {
     // MC 2026-12-15 (1.3.244) only on the way to an order (quick). 1.3.243 made every balance read one-shot, and the payout reads
     // after a win fire for several books at once: one 429 each and the book sat on its pre-payout cash (Gamble City, The Chosen
     // One and Porsche Fund after the 8:00 PM NEAR win). Reads off the order path keep the retries.
-    const rq = quick ? breq1 : breq, r = await rq(b, 'GET', '/portfolio/balance'); if (r?.status === 429) s.slowAt = Date.now();
+    // MC 2026-12-20 Kalshi allows one balance read a second across every key on the account, so each read takes its turn in one
+    // line shared with Main (kalshi-cloud.js balTurn). gate marks a read that was not sent because the slot was taken: no 45 s
+    // hold and no note, the balance in hand is used. A real refusal is asked once more on its next turn (never before an order).
+    const turn = D.balTurn || (async () => true), rq = async (bk, m, p) => { if (!(await turn(quick))) return { ok: false, status: 429, gate: 1 }; let x = await breq1(bk, m, p); if (x?.status === 429 && !quick && await turn(false)) x = await breq1(bk, m, p); return x; };
+    const r = await rq(b, 'GET', '/portfolio/balance'); if (r?.status === 429 && !r.gate) s.slowAt = Date.now();
     if (r?.ok) { const j = r.j || {}; s.bal = j.balance_dollars != null ? +j.balance_dollars : j.balance != null ? j.balance / 100 : null; s.balAt = Date.now(); if (s.bal != null) { (s.hist = s.hist || []).push([s.balAt, s.bal]); if (s.hist.length > 14) s.hist.shift(); } s.keyOk = true; if (/^balance check failed/.test(s.err || '')) s.err = null; s.shard = {}; for (const x of j.balance_breakdown || []) s.shard[x.exchange_index] = +x.balance;
       // MC 2026-11-15 Kalshi leaves balance_breakdown out for a key locked to one subaccount, which is every book's key. With no
       // breakdown the book saw nothing on either shard, so it never moved money to the crypto shard and its orders had no cash
@@ -259,10 +263,12 @@ export function createBooks(D) {
       if (s.bal != null && (!(j.balance_breakdown || []).length || Math.abs(sum - s.bal) > 0.01)) {
         if (!stale && was === s.bal && keep && Object.keys(keep).length && Date.now() - (s.shAt || 0) < 600000) s.shard = keep; else {
         const val = q => q?.ok ? (q.j?.balance_dollars != null ? +q.j.balance_dollars : q.j?.balance != null ? q.j.balance / 100 : null) : null;
-        const [a0, ax] = await Promise.all([rq(b, 'GET', '/portfolio/balance?exchange_index=0'), rq(b, 'GET', `/portfolio/balance?exchange_index=${D.XI}`)]), v0 = val(a0), vx = val(ax);
-        if (v0 != null && vx != null) { s.shard = { 0: v0, [D.XI]: vx }; s.shAt = Date.now(); } else if (keep && Object.keys(keep).length) s.shard = keep; } } }
+        const a0 = await rq(b, 'GET', '/portfolio/balance?exchange_index=0'), ax = await rq(b, 'GET', `/portfolio/balance?exchange_index=${D.XI}`), v0 = val(a0), vx = val(ax);
+        // MC 2026-12-20 a pool read that failed kept the old split and its old time, so for up to 10 minutes it was not asked again though the total had moved. shAt 0 asks again next time.
+        if (v0 != null && vx != null) { s.shard = { 0: v0, [D.XI]: vx }; s.shAt = Date.now(); } else { if (keep && Object.keys(keep).length) s.shard = keep; s.shAt = 0; } } } }
     // MC 2026-11-15 Steven's book showed "balance check failed: 429 too many requests". Kalshi turning a read away for a moment
     // is not a fault with the book, so it is handled like running out of calls: last figures kept, tried again next minute.
+    else if (r?.gate) { }
     else if (/subrequest/i.test(errOf(r) || '') || r?.status === 429) { s.slowAt = Date.now(); D.say(`BOOK ${b.name}: ${r?.status === 429 ? 'Kalshi asked to slow down' : 'out of calls this run'}, balance kept`); }
     else { s.keyOk = r?.status === 401 || r?.status === 403 ? false : s.keyOk; fail(b, `balance check failed: ${r?.status} ${errOf(r)}`); }
     if (r?.ok && s.bal != null && (b.lastBal !== s.bal || b.lastCx !== (s.shard[D.XI] ?? null))) { b.lastBal = s.bal; b.lastCx = s.shard[D.XI] ?? null; try { await saveList(); } catch { } }

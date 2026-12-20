@@ -622,6 +622,19 @@ const kSeen = (acct, method, p) => { kLog.push([Date.now(), acct, method + ' ' +
 const kHd = r => { const h = {}; try { for (const [k, v] of r.headers) if (/retry|rate-?limit/i.test(k)) h[k] = v; } catch { } return h; };
 const kTurned = (acct, method, p, body, hd) => { const now = Date.now(), near = kLog.filter(x => now - x[0] < 3000), by = {}; for (const x of near) { const k = x[1] + ' ' + x[2]; by[k] = (by[k] || 0) + 1; }
   kSlow.push({ at: now, acct, call: method + ' ' + p, body: String(body || '').slice(0, 200), hd, last1s: kLog.filter(x => now - x[0] < 1000).length, last3s: near.length, by }); if (kSlow.length > 60) kSlow.shift(); };
+// MC 2026-12-20 the cause of "Kalshi asked to slow down, balance kept". The record above (kSlow) showed all 47 refusals in 45
+// seconds were GET /portfolio/balance, each answered with x-ratelimit-limit 10 and x-ratelimit-cost 10: that endpoint allows one
+// read a second, and the allowance is shared by every key on the account (a book's first read in three seconds was refused six
+// times because another book had read in the same second). The tracker asked three at once for each account (the total, then
+// both cash pools together) for seven accounts, and each refused read tried again 0.7, 1.4 and 2.1 s later on top of the others.
+// balTurn is one line for every balance read, Main's and the books': a read takes the next free slot, 1.1 s after the one
+// before. A read on the way to an order (quick) never waits: if the slot is taken it is not sent and the balance in hand is
+// used, which is what a refusal led to anyway. Any other read waits for its slot, up to 25 s, then gives up the same way.
+// Tried and left: reading one pool and taking the other as the difference, which would save a read but drops the check that
+// tells when Kalshi counted the books' money in Main's pools (see balance()).
+let balNext = 0;
+const balTurn = async quick => { const now = Date.now(); if (quick) { if (now < balNext) return false; balNext = now + 1100; return true; }
+  const at = Math.max(now, balNext); if (at - now > 25000) return false; balNext = at + 1100; if (at > now) await sleep(at - now); return true; };
 async function getQ(p) {
   for (let i = 0; i < 3; i++) {
     try { kSeen('public', 'GET', p); const r = await fetch(BASE + p, { headers: { accept: 'application/json' }, signal: AbortSignal.timeout(2500) }); if (r.status === 429) kTurned('public', 'GET', p, '', kHd(r)); if (r.status === 429 || r.status >= 500) { await sleep(250 * (i + 1)); continue; } return r.ok ? await r.json() : null; }
@@ -984,7 +997,7 @@ export function createKalshi(state, env, keep) {
   async function kreq(method, p, body) { for (let a = 0; a < 4; a++) { const r = await kreq1(method, p, body); if (r?.status !== 429 || a === 3) return r; await sleep(700 * (a + 1)); } }
   const errOf = r => r?.j?.error?.message || r?.j?.message || r?.j?.error || r?.t || 'no answer';
   // MC 2026-11-11 live books on subaccounts (books.js): each with its own locked key, made and funded with the main key
-  const books = createBooks({ kSeen, kTurned, kHd, touch: () => { viewDirty = true; }, newsWhy, srcWhy, dropWhy, askNow: (tk, side) => askNow(tk, side), mainCfg: () => cfgL, allWhy: () => allWhy(), pendOf: (rows, pay, h, b) => pendOf(rows, pay, h, b), paidAlready: (h, b, c, k) => paidAlready(h, b, c, k), state, env, say, HOSTS, API, XI, coin, etDay, etHour, pauseOn, pauseText, fee, passNet, passHist, volOf: tk => rec.get(tk)?.vol, stratAt, stratSince, mainReq: (m, p, b) => kreq(m, p, b), mainKeys: () => hasKeys(), mainShards: async () => { st.balAt = 0; const b = await balance(true); return b == null ? null : st.shard; }, orderLimit, fillMerge, resOf: tk => { const r = rec.get(tk)?.result; return r === 'yes' || r === 'no' ? r : null; }, strikeOf: tk => rec.get(tk)?.strike ?? rec4?.get(tk)?.strike ?? null, flOf: tk => { try { return flTk(tk); } catch { return null; } }, labName: id => labDefs(cfgP).find(l => l.id === id)?.name || id });
+  const books = createBooks({ balTurn, kSeen, kTurned, kHd, touch: () => { viewDirty = true; }, newsWhy, srcWhy, dropWhy, askNow: (tk, side) => askNow(tk, side), mainCfg: () => cfgL, allWhy: () => allWhy(), pendOf: (rows, pay, h, b) => pendOf(rows, pay, h, b), paidAlready: (h, b, c, k) => paidAlready(h, b, c, k), state, env, say, HOSTS, API, XI, coin, etDay, etHour, pauseOn, pauseText, fee, passNet, passHist, volOf: tk => rec.get(tk)?.vol, stratAt, stratSince, mainReq: (m, p, b) => kreq(m, p, b), mainKeys: () => hasKeys(), mainShards: async () => { st.balAt = 0; const b = await balance(true); return b == null ? null : st.shard; }, orderLimit, fillMerge, resOf: tk => { const r = rec.get(tk)?.result; return r === 'yes' || r === 'no' ? r : null; }, strikeOf: tk => rec.get(tk)?.strike ?? rec4?.get(tk)?.strike ?? null, flOf: tk => { try { return flTk(tk); } catch { return null; } }, labName: id => labDefs(cfgP).find(l => l.id === id)?.name || id });
   // MC 2026-12-19 audit, notifications: alerts beyond buys, wins and losses. aq holds ones raised where they happen (an order Kalshi
   // refused, a hand buy that missed on some accounts); events() adds the ones it can see from state (daily stop or target hit, live
   // switched off, a coin read from a backup exchange, two losing windows in a row, the day's summary at 9 PM). Each has its own
@@ -1041,7 +1054,10 @@ export function createKalshi(state, env, keep) {
     // on calls per run. The split is read again only when the total changed, when balAt was set to 0 (fill, settle, transfer),
     // or after 10 minutes; otherwise the last split is kept. See books.js balance() for the same change.
     const stale = !st.balAt, was = st.bal, keep = st.shard;
-    const r = await (quick ? kreq1 : kreq)('GET', '/portfolio/balance'); if (r?.status === 429) st.slowAt = Date.now();   // MC 2026-12-15 one ask on the way to an order (quick): kreq waited up to 4.2 s on a 429 (see books.js balance)
+    // MC 2026-12-20 every balance read takes its turn (balTurn). gate marks a read that was not sent because the slot was taken;
+    // it is not a refusal from Kalshi, so it sets no 45 s hold and leaves no note. A real refusal is asked once more on its next turn.
+    const ask = async p => { if (!(await balTurn(quick))) return { ok: false, status: 429, gate: 1 }; let x = await kreq1('GET', p); if (x?.status === 429 && !quick && await balTurn(false)) x = await kreq1('GET', p); return x; };
+    const r = await ask('/portfolio/balance'); if (r?.status === 429 && !r.gate) st.slowAt = Date.now();   // MC 2026-12-15 one ask on the way to an order (quick): kreq waited up to 4.2 s on a 429 (see books.js balance)
     if (r?.ok) { const j = r.j || {}; st.bal = j.balance_dollars != null ? +j.balance_dollars : j.balance != null ? j.balance / 100 : null; st.balAt = Date.now(); if (st.bal != null) { (st.hist = st.hist || []).push([st.balAt, st.bal]); if (st.hist.length > 14) st.hist.shift(); } st.keyOk = true; st.shard = {}; for (const b of j.balance_breakdown || []) st.shard[b.exchange_index] = +b.balance;
       // MC 2026-11-15 Steven's live orders were all refused and the top-up kept failing with "could not move $600.00 ... insufficient
       // balance" while his main account held $420.76, after he put money into subaccounts. The top-up trusted balance_breakdown
@@ -1057,7 +1073,9 @@ export function createKalshi(state, env, keep) {
         // request (subaccount=0). If the two shards still add up to more than this account's own cash, what the books hold on
         // each shard (read with their own keys) is taken off, and whatever is left is held to the account's cash, so the main
         // account is never shown, or sized, with money that belongs to a book.
-        const [a0, ax] = await Promise.all([kreq('GET', '/portfolio/balance?subaccount=0&exchange_index=0'), kreq('GET', `/portfolio/balance?subaccount=0&exchange_index=${XI}`)]);
+        const a0 = await ask('/portfolio/balance?subaccount=0&exchange_index=0'), ax = await ask(`/portfolio/balance?subaccount=0&exchange_index=${XI}`);
+        // a pool read that was not sent: keep the last split and ask again next time (shAt 0), not a split made from half an answer
+        if (a0?.gate || ax?.gate) { if (keep && Object.keys(keep).length) st.shard = keep; st.shAt = 0; } else {
         let v0 = val(a0) ?? st.shard[0] ?? 0, vx = val(ax) ?? st.shard[XI] ?? 0;
         // MC 2026-11-23 Mitchell's Main showed "$0.00 on crypto" against $335.56 of cash while it was trading. The step below took
         // what the books hold off Main's two shards whenever they added up to more than Main's cash by over a cent. That is
@@ -1070,8 +1088,9 @@ export function createKalshi(state, env, keep) {
           const over = v0 + vx - st.bal, bk = b0 + bx; if (bk > 0 && Math.abs(over - bk) <= Math.max(1, bk * 0.02)) { v0 = Math.max(0, v0 - b0); vx = Math.max(0, vx - bx); } }
         if (v0 + vx > st.bal + 0.01) { vx = Math.min(vx, st.bal); v0 = Math.max(0, +(st.bal - vx).toFixed(2)); }
         if (v0 + vx < 0.01 && st.bal > 1) { st.shard = keep && Object.keys(keep).length ? keep : {}; st.shAt = 0; say('LIVE balance split came back empty, asking again next time'); }
-        else { st.shard = { 0: +v0.toFixed(2), [XI]: +vx.toFixed(2) }; st.shAt = Date.now(); } }
+        else { st.shard = { 0: +v0.toFixed(2), [XI]: +vx.toFixed(2) }; st.shAt = Date.now(); } } }
       } }
+    else if (r?.gate) { }
     else if (/subrequest/i.test(errOf(r) || '') || r?.status === 429) say(`LIVE ${r?.status === 429 ? 'Kalshi asked to slow down' : 'out of calls this run'}, balance kept`);
     else { st.keyOk = r?.status === 401 ? false : st.keyOk; fail(`balance check failed: ${r?.status} ${errOf(r)}`); }
     return st.bal;

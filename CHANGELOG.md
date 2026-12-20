@@ -2,6 +2,11 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.342 (Dec 20, 2026): balance reads take turns
+
+- [fixed] "Kalshi asked to slow down, balance kept" kept filling the problems list. Kalshi allows one balance read a second across all accounts, and the tracker was asking for up to three per account at the same moment. Balance reads now go one at a time, just over a second apart, so they are answered instead of refused and balances are current sooner after a fill or a payout.
+- [fixed] After a refused read of an account's cash pools, the old split could be kept for up to 10 minutes. It is now asked again on the next read.
+
 ## 1.3.341 (Dec 20, 2026): a record of Kalshi's "slow down" answers
 
 - [new] When Kalshi turns a request away, the tracker now keeps what Kalshi said and what else was being asked in that moment, so the cause can be found. Nothing about trading changes.
