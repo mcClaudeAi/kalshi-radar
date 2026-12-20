@@ -106,6 +106,11 @@ const HOLM = new Map(HOLS);
 export const holName = (t, etHour) => { const gap = (new Date(t).getUTCHours() - etHour(t) + 24) % 24; return HOLM.get(new Date(t - gap * 3600000).toISOString().slice(0, 10)) || null; };
 export const holOff = (c, t, etHour) => c?.hol === 1 && !!holName(t, etHour);
 export const offAt = (c, t, etHour) => offSlots(c).has(slotOf(t, etHour)) || dayOff(c, t, etHour) || holOff(c, t, etHour);
+// MC 2026-12-20 Mitchell, after the look at the losses his off half hours hide (all 4 had a cushion under 1.6; the 17 buys at 1.6+
+// in those half hours all won): "give me a setting inside the schedules for take trades inside the off schedule with cushion of".
+// offZ (0 off, 1.3 to 3): a trade-check buy in an off half hour still goes when its cushion is at least this. Holidays stay off,
+// and so does everything that is not the trade check (later buys, Full Signal, sweeps, Strong cushion, BTC catch-up).
+export const offPass = (c, r, t, etHour) => Number(c?.offZ) > 0 && !holOff(c, t, etHour) && (r?.vol?.z ?? -9) >= Number(c.offZ) - 1e-9;
 export const slotName = s => `${(Math.floor(s / 2) % 12) || 12}:${s % 2 ? '30' : '00'} ${s < 24 ? 'AM' : 'PM'}`;
 // MC 2026-11-21 a hand buy filled 1 of 40 and nothing could buy the rest; selling that one to start again left the market
 // counted as held, so it could not be bought at all. addOf(x, side, size) reads the row an account already has for a market:
@@ -398,7 +403,7 @@ export function createBooks(D) {
       if (paused(b)) { for (const r of hits) skip(b, r, pausedWhy(b), true); return; }   // written down like Main's pause, so Trades says why
       try {
         for (const r of hits) {
-          if (offNow) { skip(b, r, holOff(cfgP, now, D.etHour) ? `sitting out ${holName(now, D.etHour)} (holidays off, Settings, Schedule)` : `off schedule (${slotName(sl)} ET half hour)`); continue; }
+          if (offNow && !offPass(cfgP, r, now, D.etHour)) { skip(b, r, holOff(cfgP, now, D.etHour) ? `sitting out ${holName(now, D.etHour)} (holidays off, Settings, Schedule)` : `off schedule (${slotName(sl)} ET half hour)${Number(cfgP.offZ) > 0 ? `, cushion ${r.vol?.z ?? 'unknown'} is under the ${cfgP.offZ} it needs there` : ''}`); continue; }
           const g = gate(sid, r); if (!g.ok) { skip(b, r, g.why); continue; }
           try { await buy(b, r, g.lab, cfgP, bench, sends, missed); } catch (e) { fail(b, 'order error: ' + e.message); }
         }
