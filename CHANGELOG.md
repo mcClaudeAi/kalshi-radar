@@ -2,6 +2,11 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.336 (Dec 20, 2026): half-cent sweep price shown as saved, add-ons recalculate the paper bank
+
+- [fixed] A Market sweep least price of 91.5¢ saved and was used as 91.5¢, but the Market sweep card rounded it and showed 92¢. The card, its notes and the expected win line now show the price as saved.
+- [fixed] Adding BTC catch-up or Strong cushion to the paper bank changed nothing until its next pick, because each only joined from the minute its switch went on. With Replay on they now run over their whole record, so the paper total recalculates when you add or remove one, as it already did for Full Signal and Market sweep.
+
 ## 1.3.335 (Dec 20, 2026): expected win % on the paper tiles
 
 - [new] Each paper tile (Claude's pick, Late buys, Full Signal, BTC catch-up, Strong cushion, Market sweep) shows the same small "expected N%" line as the live tiles, from the same records. Full Signal is replayed at paper's own bars.
