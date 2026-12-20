@@ -2,6 +2,10 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.335 (Dec 20, 2026): expected win % on the paper tiles
+
+- [new] Each paper tile (Claude's pick, Late buys, Full Signal, BTC catch-up, Strong cushion, Market sweep) shows the same small "expected N%" line as the live tiles, from the same records. Full Signal is replayed at paper's own bars.
+
 ## 1.3.334 (Dec 20, 2026): paper counts the midnight window on the day it ran
 
 - [fixed] Just after midnight, paper showed the 11:45 PM to 12:00 AM window's trades as today's while live showed them as yesterday's. Live counts a trade on the day it was bought; paper counted it on the day of its close, and a close at exactly midnight is the next day. The paper bank's Today, its day table and its daily stop now count that window on the day it ran, the same as live.
