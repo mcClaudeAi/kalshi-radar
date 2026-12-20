@@ -2,6 +2,14 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.332 (Dec 19, 2026): site audit, second pass
+
+- [improved] Labs and Requests are much shorter: a long run of playbook cards or requests shows the first few with Show all.
+- [new] Settings you have edited but not saved get a dot, and a bar at the bottom names what will change, with its own Save button.
+- [new] On a phone, dragging down from the top of a box closes it.
+- [new] The app icon shows a count of unread notifications where the phone allows it, cleared when you open the app.
+- [new] A short buzz when a hold to confirm completes (Android; iPhones do not allow it), and a toast the first time a new version loads.
+
 ## 1.3.331 (Dec 19, 2026): site audit, boxes, settings groups, alerts
 
 - [fixed] A box a little too tall for the screen is drawn smaller to fit, so the coin box no longer scrolls (21px on a phone, about 100px on a computer).

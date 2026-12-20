@@ -87,6 +87,8 @@ self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 self.addEventListener('push', e => { let d = {}; try { d = e.data ? e.data.json() : {}; } catch (x) { d = { title: 'Kalshi Radar', body: e.data ? e.data.text() : '' }; }
   // a win and a loss feel different where the phone allows it (Android vibrates in the pattern; iPhone uses its own sound)
   const vib = d.snd === 'win' ? [40, 40, 40, 40, 120] : d.snd === 'loss' ? [450] : undefined;
+  // MC 2026-12-19 the app icon carries a count of unread notifications where the phone allows it; the page clears it when opened
+  try { if (self.navigator && self.navigator.setAppBadge) self.registration.getNotifications().then(l => self.navigator.setAppBadge(l.length + 1)).catch(() => {}); } catch (x) {}
   e.waitUntil(self.registration.showNotification(d.title || 'Kalshi Radar', { body: d.body || '', tag: d.tag || undefined, renotify: !!d.tag, icon: '/icon-192.png', badge: '/icon-192.png', ...(vib ? { vibrate: vib } : {}), data: { url: d.url || '/', snd: d.snd || null } })); });
 self.addEventListener('notificationclick', e => { e.notification.close(); const url = (e.notification.data && e.notification.data.url) || '/';
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(l => { for (const c of l) if ('focus' in c) { c.postMessage({ go: url }); return c.focus(); } return self.clients.openWindow(url); })); });
