@@ -2,6 +2,10 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.333 (Dec 19, 2026): Notifications on Live settings
+
+- [improved] The Notifications group, with the alert switches and quiet hours, is on Live settings as well as Paper settings.
+
 ## 1.3.332 (Dec 19, 2026): site audit, second pass
 
 - [improved] Labs and Requests are much shorter: a long run of playbook cards or requests shows the first few with Show all.
