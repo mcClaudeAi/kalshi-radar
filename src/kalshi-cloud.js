@@ -581,6 +581,11 @@ const fHr = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hou
 // MC 2026-12-14 the day for a time is asked millions of times when the Labs lines are run (once a trade, for every line), nearly
 // always for the same few thousand window closes. The answers are kept by the minute; the store is emptied when it passes 50,000.
 const dayMemo = new Map();
+// MC 2026-12-20 Mitchell at 12:12 AM: paper showed +$61.62 today on 12 trades while live showed $0.00, for the same trades. The
+// window that closes at 12:00 AM was bought at 11:50 PM: live counts a trade on the day it was bought, paper counted it on the
+// day of its close, and a close at exactly midnight is the next day. The paper bank now counts a window on the day it ran
+// (its last millisecond), which matches live for every window. The log tables keep their own day keys.
+const pDay = close => etDay(close - 1);
 const etDay = t => { if (!(t > 0)) return fDay.format(t); const k = Math.floor(t / 60000); let d = dayMemo.get(k); if (d === undefined) { d = fDay.format(t); if (dayMemo.size > 50000) dayMemo.clear(); dayMemo.set(k, d); } return d; }, etHour = t => +fHr.format(t) % 24;
 // MC 2026-11-22 request 13: one account can be paused by hand on its own (the main account here, each book in books.js), for
 // the rest of today, until a chosen time, or until resumed, beside the pause for every account (autoPause). pauseTo is that
@@ -2727,7 +2732,7 @@ export function createKalshi(state, env, keep) {
     };
     // paper: the active playbook's own trades in the current run
     const pt = (pnT || []).filter(t => !t.capped && t.run && now - t.t < 60 * 60000).map(t => ({ id: t.tk, at: t.t, close: t.close, coin: t.coin, side: t.side, px: t.px, n: t.n, cost: t.cost, done: t.done, won: t.won, pnl: t.pnl ?? 0, late: t.late }));
-    if (pt.length) { const today = (pnT || []).filter(t => t.done && !t.capped && t.run && etDay(t.close) === D).reduce((a, t) => a + (t.pnl || 0), 0), sid = stratAt(K.strat, now), nm = sid === 'rule' ? 'The rule' : (labDefs(K).find(l => l.id === sid)?.name || null);
+    if (pt.length) { const today = (pnT || []).filter(t => t.done && !t.capped && t.run && pDay(t.close) === D).reduce((a, t) => a + (t.pnl || 0), 0), sid = stratAt(K.strat, now), nm = sid === 'rule' ? 'The rule' : (labDefs(K).find(l => l.id === sid)?.name || null);
       build('paper', 'Paper account', 0, 0, 'p', pt, today, `bank ${usd(pnBank ?? K.startUsd)}`, nm); }
     // live: orders that filled, and their results
     // MC 2026-11-21 every live account, not Main alone: a market is one line, its contracts and money added up over the accounts
@@ -3264,7 +3269,7 @@ export function createKalshi(state, env, keep) {
       // MC 2026-11-09 two more stops beside the daily loss cap, both for keeping profit already made. Give-back: once today's
       // profit has reached giveBackMin, stop for the day if it falls to giveBackPct of today's peak. Bank drawdown: stop for the
       // day once the bank is bankDdPct under its all-time high. Each stays on for the rest of that ET day once it trips.
-      const dk = etDay(r.close); if (dayPeak[dk] == null) dayPeak[dk] = 0;
+      const dk = pDay(r.close); if (dayPeak[dk] == null) dayPeak[dk] = 0;
       // MC 2026-11-11 every stop reads the day as it stood when the window opened. All of a window's coins are bought at the same
       // moment, before any of them settles, but the book used to apply the day's result coin by coin, so a stop could skip the
       // third coin because the first two lost: knowledge the real tracker never has. It flattered tight stops in the backtests.
@@ -3389,7 +3394,7 @@ export function createKalshi(state, env, keep) {
     const labs = labsOld ? labsMemo.labs : runLabs(trades, K, lateT, m10T, epT, lsT, xT, bcT, dpT, scT, rcT, l2T, swT);
     if (!labsOld) labsMemo = { sig: lSig, labs, rows: labRowsMem, at: Date.now() };
     pnT = trades; pnBank = bal;
-    const doneAll = trades.filter(t => t.done && !t.capped), done = doneAll.filter(t => t.run), today = done.filter(t => etDay(t.close) === etDay(Date.now()));
+    const doneAll = trades.filter(t => t.done && !t.capped), done = doneAll.filter(t => t.run), today = done.filter(t => pDay(t.close) === etDay(Date.now()));
     // MC 2026-11-12 today's taken paper trades in the worker log every 10 minutes, so a day's total can be checked from the tail
     // without the dashboard (the paper day went to -$65 after the outage fill-in and needed checking)
     if (Date.now() - dayLogAt > 600000) { dayLogAt = Date.now(); console.log('daylog ' + JSON.stringify({ db: Math.round((sql.databaseSize || 0) / 1048576 * 10) / 10, paths: (() => { try { return [...sql.exec('SELECT COUNT(*) n FROM kpath')][0].n; } catch { return null; } })(), cap: K.winCap, strat: K.strat?.at?.(-1) ?? K.strat, net: sum(today), n: today.length, t: today.map(t => [t.tk.replace(/^KX|15M-\d+/g, ''), t.side[0], t.px, t.won ? 1 : 0, t.pnl, rec.get(t.mk)?.src === 'fill' ? 'F' : '', rec.get(t.mk)?.vol?.z ?? null, new Date(t.close).toLocaleTimeString('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit' })]) })); }
@@ -3405,7 +3410,7 @@ export function createKalshi(state, env, keep) {
     // MC 2026-11-09 the coins-lined-up card lumped 4 and up together, so there was no way to tell 4 from 6. Now exact counts,
     // plus "N or more" so a cutoff can be read straight off (with and without the 95c cap). Every settled rule trade, at the rule's own $ per trade, so the active playbook doesn't hide any.
     const allDone = ruleDone, sameMin = []; for (let k = 1; k <= 9; k++) { const at = l => { const x = l.filter(t => t.same >= k), w = x.filter(t => t.won).length; return { n: x.length, won: w, net: +x.reduce((a, t) => a + (t.rulePnl ?? t.pnl ?? 0), 0).toFixed(2) }; }; const a = at(allDone); if (!a.n) break; sameMin.push({ k, ...a, u95: at(allDone.filter(t => t.px < 0.95)) }); }
-    const dayMap = {}; for (const t of trades) { if (t.capped && !t.halted && t.ifPnl == null) continue; const k = etDay(t.close); const d = dayMap[k] = dayMap[k] || { d: k, n: 0, won: 0, net: 0, low: 0, run: 0, halted: false, skipped: 0, stopN: 0, stopNet: 0 }; if (t.ifPnl != null && t.run) { d.stopN++; d.stopNet = +(d.stopNet + t.ifPnl).toFixed(2); } if (t.capped && !t.halted) continue; if (t.halted) { d.halted = true; d.haltWhy = d.haltWhy || t.haltWhy || 'daily'; d.skipped++; continue; } if (!t.done) continue; d.n++; if (t.won) d.won++; d.run = +(d.run + t.pnl).toFixed(2); d.net = d.run; d.low = Math.min(d.low, d.run); }
+    const dayMap = {}; for (const t of trades) { if (t.capped && !t.halted && t.ifPnl == null) continue; const k = pDay(t.close); const d = dayMap[k] = dayMap[k] || { d: k, n: 0, won: 0, net: 0, low: 0, run: 0, halted: false, skipped: 0, stopN: 0, stopNet: 0 }; if (t.ifPnl != null && t.run) { d.stopN++; d.stopNet = +(d.stopNet + t.ifPnl).toFixed(2); } if (t.capped && !t.halted) continue; if (t.halted) { d.halted = true; d.haltWhy = d.haltWhy || t.haltWhy || 'daily'; d.skipped++; continue; } if (!t.done) continue; d.n++; if (t.won) d.won++; d.run = +(d.run + t.pnl).toFixed(2); d.net = d.run; d.low = Math.min(d.low, d.run); }
     const daily = Object.values(dayMap).sort((a, b) => a.d < b.d ? -1 : 1).slice(-21).map(({ run, ...d }) => ({ ...d, ifNet: d.stopN ? +(d.net + d.stopNet).toFixed(2) : null }));
     const roll = []; for (let i = 0; i < done.length; i++) { if (i % 5 && i !== done.length - 1) continue; const w = done.slice(Math.max(0, i - 99), i + 1); roll.push([done[i].close, +(w.filter(t => t.won).length / w.length).toFixed(4)]); }
     // MC 2026-12-16 audit item 2: a paper row the book had no room for has n 0, and cost / 0 made the break-even NaN, which the
@@ -3442,8 +3447,8 @@ export function createKalshi(state, env, keep) {
         // MC 2026-12-15 the Passed, if taken table for paper too ("put these on paper too"): the same sums by rule for today, 7 and
         // 30 days, from the trades the paper playbook passed. Sized as all of paper's accounts together, the way live's All is.
         ph: passHist(trades.filter(t => t.strat && t.run && t.done).map(t => ({ skipped: t.why || 'passed', strat: 1, at: t.close, tk: t.tk, paperPx: t.px1 ?? t.px, side: t.side, mr: t.won ? t.side : t.side === 'yes' ? 'no' : 'yes', fl: { dp: t.dp, r2: t.r2 } })), (K.sizeUsd || 50) * Math.max(1, +K.paperAccts || 1), () => null, tk => rec.get(tk)?.vol, Date.now(), K),
-        ...(() => { const ps = trades.filter(t => t.strat && t.run && etDay(t.close) === etDay(Date.now())), pd = ps.filter(t => t.done); return { passed: ps.length, pWon: pd.filter(t => t.won).length, pLost: pd.filter(t => !t.won).length, pNet: passNet(pd.map(t => [t.px, t.won]), K.sizeUsd) }; })(),
-        ...(() => { const sk = trades.filter(t => t.ifPnl != null && t.run && etDay(t.close) === etDay(Date.now())); if (!sk.length) return {}; const x = +sk.reduce((a, t) => a + t.ifPnl, 0).toFixed(2); return { stop: { n: sk.length, won: sk.filter(t => t.ifPnl > 0).length, net: x, ifNet: +(sum(today) + x).toFixed(2) } }; })() },
+        ...(() => { const ps = trades.filter(t => t.strat && t.run && pDay(t.close) === etDay(Date.now())), pd = ps.filter(t => t.done); return { passed: ps.length, pWon: pd.filter(t => t.won).length, pLost: pd.filter(t => !t.won).length, pNet: passNet(pd.map(t => [t.px, t.won]), K.sizeUsd) }; })(),
+        ...(() => { const sk = trades.filter(t => t.ifPnl != null && t.run && pDay(t.close) === etDay(Date.now())); if (!sk.length) return {}; const x = +sk.reduce((a, t) => a + t.ifPnl, 0).toFixed(2); return { stop: { n: sk.length, won: sk.filter(t => t.ifPnl > 0).length, net: x, ifNet: +(sum(today) + x).toFixed(2) } }; })() },
       avg: done.length ? +(sum(done) / done.length).toFixed(2) : 0, streak, uncappedNet: +(balU - K.startUsd).toFixed(2), capped: trades.filter(t => t.capped).length,
       runFrom: runFrom || null, runN: done.length, prevN: doneAll.length - done.length, worstWin: Math.max(0, ...Object.values(winLoss)), halts: trades.filter(t => t.halted).length, seen, rule, since: (runFrom ? (done[0]?.t || runFrom) : rows[0]?.at) || null, last: rows[rows.length - 1]?.at || null,
       under: { n: under.length, won: under.filter(r => r.won).length, c: under.length ? +(under.reduce((a, r) => a + (r.pnl1 || 0), 0) / under.length * 100).toFixed(2) : 0 },
@@ -3536,7 +3541,7 @@ export function createKalshi(state, env, keep) {
         if (!(cx || (t.fin ?? t.done)) || t.close < from) continue;
         if (t.win > K.maxPerWindow || t.off) continue;
         const f = baseline ? true : lab.filter(t); if (f == null) continue;
-        const dk = etDay(t.close), ws = wS[t.close] || (wS[t.close] = { net: day[dk] || 0, pk: dayPk[dk] || 0, bank });   // the day as the window opened
+        const dk = pDay(t.close), ws = wS[t.close] || (wS[t.close] = { net: day[dk] || 0, pk: dayPk[dk] || 0, bank });   // the day as the window opened
         if (K.dailyLossUsd > 0 && ws.net <= -K.dailyLossUsd) continue;
         if (stopD[dk]) continue; if (dayPk[dk] == null) dayPk[dk] = 0;
         if (ddLast && ddLast !== dk && stopD[ddLast] === 'bankdd') ddRef = bank; ddLast = dk; ddRef = Math.max(ddRef, bank);

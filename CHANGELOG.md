@@ -2,6 +2,10 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.334 (Dec 20, 2026): paper counts the midnight window on the day it ran
+
+- [fixed] Just after midnight, paper showed the 11:45 PM to 12:00 AM window's trades as today's while live showed them as yesterday's. Live counts a trade on the day it was bought; paper counted it on the day of its close, and a close at exactly midnight is the next day. The paper bank's Today, its day table and its daily stop now count that window on the day it ran, the same as live.
+
 ## 1.3.333 (Dec 19, 2026): Notifications on Live settings
 
 - [improved] The Notifications group, with the alert switches and quiet hours, is on Live settings as well as Paper settings.
