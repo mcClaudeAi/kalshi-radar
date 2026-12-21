@@ -2,6 +2,10 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.348 (Dec 21, 2026): timer on the right
+
+- [improved] On the web, the next trade check timer sits on the right of the top box, beside the chips, and no longer drops to its own row.
+
 ## 1.3.347 (Dec 21, 2026): strong picks
 
 - [new] A bought trade's box now says Strong pick when its readings passed the rule with a cushion of 1.8 or more. Trade-check buys like that went 108 of 108 on the live and paper records through Dec 21. It is a label only and changes nothing about what is bought.

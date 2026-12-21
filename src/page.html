@@ -1586,6 +1586,8 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}.kx-bkr td,.kx-bkr td *
 .kx-hero2.lh .kx-heq{top:auto;bottom:0;height:62%;opacity:.22;mask-image:linear-gradient(90deg,transparent 30%,#000 80%),linear-gradient(180deg,transparent,#000 40%,transparent);-webkit-mask-image:linear-gradient(90deg,transparent 30%,#000 80%);mask-composite:intersect}
 .lh-top{display:flex;align-items:center;justify-content:space-between;gap:12px 18px;flex-wrap:wrap}
 .lh-status{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}
+/* MC 2026-12-21 asked: on the web the next trade check timer should sit on the right of this box. With two rows of chips the chips took the whole width and the timer wrapped under them. On a wide screen the row no longer wraps: the chips fold inside their own space and the timer keeps the right side. Phones keep the stacked layout below. */
+@media(min-width:761px){.lh-top{flex-wrap:nowrap;align-items:flex-start}.lh-top>.lh-status{flex:1 1 auto}.lh-top>.kx-next{flex:none;margin-left:auto}}
 .lh-live{display:inline-flex;align-items:center;gap:8px;height:28px;padding:0 12px 0 10px;border-radius:99px;font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--mute);border:1px solid var(--line);background:color-mix(in srgb,var(--s1) 70%,transparent)}
 .lh-live i{width:7px;height:7px;border-radius:50%;background:var(--faint)}
 .lh-live.on{color:var(--good);border-color:color-mix(in srgb,var(--good) 45%,transparent);background:color-mix(in srgb,var(--good) 10%,transparent)}.lh-live.on i{background:var(--good);box-shadow:0 0 0 4px color-mix(in srgb,var(--good) 22%,transparent)}
@@ -7720,7 +7722,7 @@ function kxAutoUpd(){let repo='';try{repo=localStorage.getItem('kr-repo')||''}ca
     try{localStorage.setItem('kr-repo',r)}catch{}window.open(`https://github.com/${r}/new/main?filename=${encodeURIComponent('.github/workflows/update.yml')}&value=${encodeURIComponent(KR_WF)}`,'_blank','noopener');closeModal()}}
 // MC 2026-11-08 version and update check. Each copy updates itself once a day from the stable branch (GitHub Action in the repo);
 // this only tells the owner whether a newer release is out and when it will arrive.
-const KR_VERSION='1.3.347',KR_DATE='Dec 21, 2026';
+const KR_VERSION='1.3.348',KR_DATE='Dec 21, 2026';
 async function kxVerCheck(){const e=$('#kxver');if(!e)return;try{const r=await fetch('https://raw.githubusercontent.com/mcClaudeAi/kalshi-radar/stable/VERSION',{cache:'no-store'});if(!r.ok)return;const v=(await r.text()).trim();
   const cmp=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)-(y[i]||0)}return 0};
   e.innerHTML=cmp(v,KR_VERSION)>0?`<span class="warn">Version ${esc(v)} is out.</span> It installs on its own within the hour. <a href="#" onclick="kxUpdNow();return false">Update now</a>`:`released ${KR_DATE} · up to date`}catch{}}
