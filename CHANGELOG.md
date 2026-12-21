@@ -2,6 +2,10 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.345 (Dec 20, 2026): a paged box can always be closed
+
+- [fixed] On a phone, a long box split into pages could come out taller than the screen, with its page bar on the bottom edge and Close out of reach. Pages are measured properly now, the box is kept to the part of the screen that is showing, and a paged box has a close mark in its top corner.
+
 ## 1.3.344 (Dec 20, 2026): later sweep buys can skip coins
 
 - [new] Market sweep, later in the window: skip these coins (Paper and Live settings, each account its own). A lit coin is not bought by a later sweep buy; the trade check's sweep buys are not affected.
