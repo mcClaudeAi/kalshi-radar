@@ -2,6 +2,10 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.352 (Dec 21, 2026): price history for the metals research
+
+- [improved] The research pass-through can also read Pyth's public price history, which Kalshi's gold and silver markets settle on. Still read-only.
+
 ## 1.3.351 (Dec 21, 2026): market-data reads for research
 
 - [new] A read-only pass-through for Kalshi's public market data (series, markets and their price history), for signed-in viewers, so other 15-minute markets can be studied. It places nothing and reads no account.
