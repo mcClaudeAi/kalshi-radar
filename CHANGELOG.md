@@ -2,6 +2,10 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.349 (Dec 21, 2026): trend card in a trade's replay
+
+- [fixed] On the web, opening a trade from the Strong cushion, Full Signal, BTC catch-up or Market sweep box showed the trend card one letter wide and thousands of pixels tall. The card now fits its box, with its four figures under the text when there is no room beside it.
+
 ## 1.3.348 (Dec 21, 2026): timer on the right
 
 - [improved] On the web, the next trade check timer sits on the right of the top box, beside the chips, and no longer drops to its own row.

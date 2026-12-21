@@ -1487,13 +1487,14 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}.kx-bkr td,.kx-bkr td *
 </style>
 <style id="ktrend">
 /* MC 2026-11-11 trend card under the trade replay (request 3) */
-.kt{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center;margin-top:10px;padding:14px 16px;border-radius:14px;border:1px solid color-mix(in srgb,var(--kc) 35%,var(--line));background:linear-gradient(120deg,color-mix(in srgb,var(--kc) 12%,var(--s1)),var(--s1) 55%);position:relative;overflow:hidden}
-.kt-main{min-width:0}.kt-main b,.kt-main span{white-space:normal;overflow-wrap:anywhere}.kt-with{--kc:var(--good)}.kt-against{--kc:var(--bad)}.kt-flat{--kc:var(--faint)}
+/* MC 2026-12-21 the owner opened a Strong cushion trade from the paper box on the web and this card was one letter wide and about 5,000px tall. It was a three-column grid, icon, text, stats, with the stats column as wide as its content (about 330px with four stats). In a 430px box that left the text 1px, and the rule that stacks the stats only looked at the screen width, not the box. It is a wrapping row now: the text keeps at least 240px and the stats drop under it when they do not fit beside it. */
+.kt{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin-top:10px;padding:14px 16px;border-radius:14px;border:1px solid color-mix(in srgb,var(--kc) 35%,var(--line));background:linear-gradient(120deg,color-mix(in srgb,var(--kc) 12%,var(--s1)),var(--s1) 55%);position:relative;overflow:hidden}
+.kt-ic{flex:none}.kt-main{min-width:0;flex:1 1 240px}.kt-stats{flex:0 1 auto;max-width:100%}.kt-main b,.kt-main span{white-space:normal;overflow-wrap:anywhere}.kt-with{--kc:var(--good)}.kt-against{--kc:var(--bad)}.kt-flat{--kc:var(--faint)}
 .kt-ic{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;color:var(--kc);background:color-mix(in srgb,var(--kc) 16%,transparent);box-shadow:0 0 0 1px color-mix(in srgb,var(--kc) 30%,transparent) inset}
 .kt-main small,.kt-stats small{display:block;font-size:10.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--faint)}.kt-main b{display:block;font-size:15px;color:var(--ink);margin-top:2px}.kt-main span{display:block;font-size:12.5px;color:var(--mute);margin-top:3px;line-height:1.45}
 .kt-stats{display:flex;gap:18px}.kt-stats>div{min-width:62px}.kt-stats b{display:block;font-size:14px;color:var(--ink);margin-top:3px;font-variant-numeric:tabular-nums;white-space:nowrap}.kt-stats i{font-style:normal;font-size:11px;color:var(--faint);margin-left:1px}
 .kt-bar{display:block;height:4px;border-radius:99px;background:color-mix(in srgb,var(--ink) 10%,transparent);margin-top:5px;overflow:hidden}.kt-bar i{display:block;height:100%;border-radius:99px;background:var(--kc)}
-@media(max-width:640px){.kt{grid-template-columns:auto minmax(0,1fr)}.kt-stats{grid-column:1/-1;justify-content:space-between;padding-top:10px;border-top:1px solid var(--line)}}
+@media(max-width:640px){.kt-stats{flex:1 1 100%;justify-content:space-between;padding-top:10px;border-top:1px solid var(--line)}}
 </style>
 <style id="krun">.kx-runat{display:block;margin:12px 0 4px;font-size:12px;font-weight:700;letter-spacing:.04em;color:var(--mute)}.kx-runat input{display:block;width:100%;margin-top:6px;height:42px;border-radius:11px;border:1px solid var(--line2);background:var(--bg);color:var(--ink);font:600 14px inherit;padding:0 12px;box-sizing:border-box}.kx-runat span{display:block;margin-top:6px;font-weight:500;letter-spacing:0;color:var(--faint)}</style>
 <style id="kpn">
@@ -7722,7 +7723,7 @@ function kxAutoUpd(){let repo='';try{repo=localStorage.getItem('kr-repo')||''}ca
     try{localStorage.setItem('kr-repo',r)}catch{}window.open(`https://github.com/${r}/new/main?filename=${encodeURIComponent('.github/workflows/update.yml')}&value=${encodeURIComponent(KR_WF)}`,'_blank','noopener');closeModal()}}
 // MC 2026-11-08 version and update check. Each copy updates itself once a day from the stable branch (GitHub Action in the repo);
 // this only tells the owner whether a newer release is out and when it will arrive.
-const KR_VERSION='1.3.348',KR_DATE='Dec 21, 2026';
+const KR_VERSION='1.3.349',KR_DATE='Dec 21, 2026';
 async function kxVerCheck(){const e=$('#kxver');if(!e)return;try{const r=await fetch('https://raw.githubusercontent.com/mcClaudeAi/kalshi-radar/stable/VERSION',{cache:'no-store'});if(!r.ok)return;const v=(await r.text()).trim();
   const cmp=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)-(y[i]||0)}return 0};
   e.innerHTML=cmp(v,KR_VERSION)>0?`<span class="warn">Version ${esc(v)} is out.</span> It installs on its own within the hour. <a href="#" onclick="kxUpdNow();return false">Update now</a>`:`released ${KR_DATE} · up to date`}catch{}}
