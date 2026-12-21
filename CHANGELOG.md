@@ -2,6 +2,10 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.346 (Dec 20, 2026): live export names the rule behind each buy
+
+- [improved] The live export now says which rule made each buy (trade check, later buy, Strong cushion, Full Signal, Market sweep, BTC catch-up or by hand).
+
 ## 1.3.345 (Dec 20, 2026): a paged box can always be closed
 
 - [fixed] On a phone, a long box split into pages could come out taller than the screen, with its page bar on the bottom edge and Close out of reach. Pages are measured properly now, the box is kept to the part of the screen that is showing, and a paged box has a close mark in its top corner.
