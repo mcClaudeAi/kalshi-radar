@@ -37,7 +37,7 @@ export const BOOK_MAX = 500, BOOK_MIN = 5;   // MC 2026-12-02 was 50, lifted wit
 // 108 of 108 is a run, not a rate: it fits a true 97%, and a loss at the bigger size costs that much more.
 export const STRONG_Z = 1.8;
 export const strongUp = (cfg, r, chk) => { const p = Number(cfg?.strongUp); return chk && p > 0 && (r?.vol?.z ?? -9) >= STRONG_Z - 1e-9 ? Math.min(100, p) : 0; };
-export const OWN_NEW = { strongUp: 0, hol: 0, mpZ: 1.3, mpDp: 2.5, mpLk: 0.6, mpMin: 0.85, mpMax: 0.96, mpBuy: 0, scBuy: 0, bcBuy: 0, msBuy: 0, msMin: 0.85, msUsd: 0, msNoLate: 0, msLateMin: 0, mpPreZ: 2, mpNoPre: 0, mpNews: 1, mpCap: 2, mpEdge: 2, mpEnd: 4, mpAfter: 8, lockOff: 0, lockAt2: 0, lockKeep2: 0, lockAt3: 0, lockKeep3: 0, lossTaper: 0, skipSlots: null, skipDays: null };
+export const OWN_NEW = { strongUp: 0, exitZ: 0, hol: 0, mpZ: 1.3, mpDp: 2.5, mpLk: 0.6, mpMin: 0.85, mpMax: 0.96, mpBuy: 0, scBuy: 0, bcBuy: 0, msBuy: 0, msMin: 0.85, msUsd: 0, msNoLate: 0, msLateMin: 0, mpPreZ: 2, mpNoPre: 0, mpNews: 1, mpCap: 2, mpEdge: 2, mpEnd: 4, mpAfter: 8, lockOff: 0, lockAt2: 0, lockKeep2: 0, lockAt3: 0, lockKeep3: 0, lossTaper: 0, skipSlots: null, skipDays: null };
 // MC 2026-11-22 Steven asked to be able to turn protect profit off. lockOff 1 switches every step off and leaves the numbers
 // saved, so turning it back on brings the same steps back. It is off (0) unless chosen, so nothing changes for anyone else.
 export const lockTiers = c => c?.lockOff === 1 ? [] : [[c?.lockAt, c?.lockKeep], [c?.lockAt2, c?.lockKeep2], [c?.lockAt3, c?.lockKeep3]].map(([a, k]) => [+a || 0, Math.min(90, Math.max(0, +k || 0))]).filter(([a]) => a > 0).sort((x, y) => x[0] - y[0]);
@@ -487,10 +487,10 @@ export function createBooks(D) {
     for (const b of list.filter(b => b.on)) { if (until && Date.now() > until) break; try { await balance(b, true); } catch { } await new Promise(z => setTimeout(z, 160)); } }   // until: stop asking near the trade check (MC 2026-12-15)
   // MC 2026-11-14 live cash out at minute 10, each book on its own key, same terms as the main book (kalshi-cloud.js cashLive)
   // MC 2026-11-15 want(cfg) is the cash out rule read with the book's own settings (or Main's when it follows Main)
-  async function cashOut(r, best, want = null, main = null) {
+  async function cashOut(r, best, want = null, main = null, room = 0.03) {   // MC 2026-12-21 room: how far under the best bid the sale may fill (kalshi-cloud.js EXIT_MID passes 1c)
     await load();
     for (const b of list) { if (!b.on) continue; if (want && !want(cfgOf(b, main))) continue; const x = L[b.id]?.get(r.ticker); if (!x || !(x.fill > 0) || x.result || x.sold || x.close <= Date.now()) continue;
-      const minPx = Math.max(0.01, best - 0.03), grid = p => (p < 0.1 || p >= 0.9) ? 0.001 : 0.01, up = p => +(Math.ceil(p / grid(p) - 1e-9) * grid(p)).toFixed(4), down = p => +(Math.floor(p / grid(p) + 1e-9) * grid(p)).toFixed(4);
+      const minPx = Math.max(0.01, best - room), grid = p => (p < 0.1 || p >= 0.9) ? 0.001 : 0.01, up = p => +(Math.ceil(p / grid(p) - 1e-9) * grid(p)).toFixed(4), down = p => +(Math.floor(p / grid(p) + 1e-9) * grid(p)).toFixed(4);
       const body = x.side === 'yes'
         ? { ticker: x.tk, side: 'ask', count: String(x.fill), price: up(minPx).toFixed(4), time_in_force: 'immediate_or_cancel', self_trade_prevention_type: 'taker_at_cross', reduce_only: true, client_order_id: `crx${b.sub}-${x.tk}` }
         : { ticker: x.tk, side: 'bid', count: String(x.fill), price: down(1 - minPx).toFixed(4), time_in_force: 'immediate_or_cancel', self_trade_prevention_type: 'taker_at_cross', reduce_only: true, client_order_id: `crx${b.sub}-${x.tk}` };

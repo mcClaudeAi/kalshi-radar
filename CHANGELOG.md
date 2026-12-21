@@ -2,6 +2,11 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.350 (Dec 21, 2026): sell early when the price is ahead of the cushion
+
+- [new] Sell early at 99¢+ if the cushion is under (Paper and Live settings, The rule). Off (0) on every account until you set it. About 5 minutes before the close, a market you hold that is priced 99¢ or more while the coin sits under that many usual moves from its target is sold for a cent or two under full value. In four months of markets that case still lost about 1 time in 25.
+- [improved] The tracker now keeps each 99¢+ market's cushion at that 5-minute look, so paper can replay the early sell from today on. Trades before today have no such reading and are not replayed.
+
 ## 1.3.349 (Dec 21, 2026): trend card in a trade's replay
 
 - [fixed] On the web, opening a trade from the Strong cushion, Full Signal, BTC catch-up or Market sweep box showed the trend card one letter wide and thousands of pixels tall. The card now fits its box, with its four figures under the text when there is no room beside it.
