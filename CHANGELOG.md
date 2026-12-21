@@ -2,6 +2,12 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.347 (Dec 21, 2026): strong picks
+
+- [new] A bought trade's box now says Strong pick when its readings passed the rule with a cushion of 1.8 or more. Trade-check buys like that went 108 of 108 on the live and paper records through Dec 21. It is a label only and changes nothing about what is bought.
+- [new] Strong pick: size up by (%), in Paper and Live settings, off (0) until you set it. A strong pick at the trade check is bought that much bigger. It still has to fit your size limit, Protect profit, the cash floor and the daily stop.
+- [improved] The price-source row ("Prices live from Coinbase") moved from the top of Home into the Live board, above the timer bar.
+
 ## 1.3.346 (Dec 20, 2026): live export names the rule behind each buy
 
 - [improved] The live export now says which rule made each buy (trade check, later buy, Strong cushion, Full Signal, Market sweep, BTC catch-up or by hand).
