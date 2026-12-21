@@ -2,6 +2,11 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.344 (Dec 20, 2026): later sweep buys can skip coins
+
+- [new] Market sweep, later in the window: skip these coins (Paper and Live settings, each account its own). A lit coin is not bought by a later sweep buy; the trade check's sweep buys are not affected.
+- [improved] HYPE, NEAR and ZEC start skipped on every account, yours included, until you save your own list. Every later sweep loss at 91.5c and up since Nov 17 was on one of those three (45 of 48, a small loss overall); the other six coins went 80 of 80. Unlight them and save to go back to all nine.
+
 ## 1.3.343 (Dec 20, 2026): balance reads a little further apart
 
 - [improved] Balance reads are now 1.4 seconds apart (was 1.1). At 1.1 Kalshi still refused a few when one read arrived late and the next early.
