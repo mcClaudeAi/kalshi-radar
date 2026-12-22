@@ -2,6 +2,9 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.358 (Dec 22, 2026): Live stats on Home by 7 days, 30 days and all time
+- [improved] The stats under the Live board on Home now show three rows: 7 days, 30 days and all time, each with win rate, won and lost, average trade and profit. Filled, price vs paper and the daily stop sit under them as before.
+
 ## 1.3.357 (Dec 22, 2026): No readings from a frozen backup price
 - [fixed] When Coinbase did not answer and Kraken or Bitstamp stood in, a coin that had not traded there for minutes was read at its last, frozen price, which could show a wide cushion on a coin sitting close to its target. Minutes with no trades are now left out, and a backup exchange with no trade in 6 minutes gives no reading, so nothing is bought on it.
 
