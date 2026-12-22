@@ -2911,7 +2911,7 @@ function logV(D){return `<div class="card"><h3>Bot log<span class="r">latest ${(
 // sells a press-and-hold, and every command shows its progress as a toast until the bot answers.
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 ST.me={control:false,device:null,botPoll:0};ST.cmds=[];ST.pane=null;ST.devices=null;
-async function getJ(p){try{const r=await fetch(p,{cache:'no-store',credentials:'same-origin'});if(r.status===401){kxAuthLost();return null}return await r.json()}catch{return null}}
+async function getJ(p,ms){try{const r=await fetch(p,{cache:'no-store',credentials:'same-origin',...(ms&&AbortSignal.timeout?{signal:AbortSignal.timeout(ms)}:{})});if(r.status===401){kxAuthLost();return null}return await r.json()}catch{return null}}
 async function api(p,body){try{const r=await fetch(p,{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json','x-cr':'1'},body:JSON.stringify(body||{})});const j=await r.json().catch(()=>({}));return {status:r.status,...j}}catch(e){return {status:0,ok:false,msg:'Could not reach the dashboard. Check the connection.'}}}
 async function loadMe(){const j=await getJ('/api/me');if(j){const was=ST.me.control;ST.me=j;if(was!==j.control)render();paintChrome()}}
 const botAge=()=>ST.me.botPoll?(Date.now()-ST.me.botPoll)/1000:Infinity;
@@ -2987,7 +2987,7 @@ addEventListener('popstate',e=>{if(HX.skip>0){HX.skip--;if($('#modal').classList
   const t=e.state?.tab;if(t&&t!==ST.tab&&!ST.fv){HX.no=1;try{go(t)}finally{HX.no=0}}});
 // MC 2026-12-19 audit: nothing said when the phone was offline or the tracker stopped answering, the numbers just sat still.
 // A pill at the top says which, and goes away when prices are flowing again.
-function kxOffTick(){let el=$('#kxoff');const fresh=KX.liveAt&&Date.now()-KX.liveAt<45000,msg=navigator.onLine===false?'You are offline. Numbers are from the last time this was connected.':KX.on&&!document.hidden&&KX.liveAt&&!fresh&&!ST.fv?'The tracker is not answering. Trying again\u2026':'';
+function kxOffTick(){let el=$('#kxoff');const fresh=KX.liveAt&&Date.now()-Math.max(KX.liveAt,KX.visAt||0)<45000,msg=navigator.onLine===false?'You are offline. Numbers are from the last time this was connected.':KX.on&&!document.hidden&&KX.liveAt&&!fresh&&!ST.fv?'The tracker is not answering. Trying again\u2026':'';
   if(!msg){el?.remove();return}if(!el){el=document.createElement('div');el.id='kxoff';el.className='kx-off';el.setAttribute('role','status');document.body.appendChild(el)}if(el.textContent!==msg)el.textContent=msg}
 setInterval(kxOffTick,5000);const kxBadgeOff=()=>{if(!document.hidden)try{navigator.clearAppBadge?.()}catch{}};addEventListener('visibilitychange',kxBadgeOff);addEventListener('focus',kxBadgeOff);kxBadgeOff();
 // MC 2026-12-19 audit, second pass: an update arrived silently. The first time a new version is seen on this device a toast says so
@@ -4451,7 +4451,16 @@ function kxSpark(pts,w=90,h=22,colr='var(--kx)'){if(!pts||pts.length<4)return ''
 // MC 2026-11-15 on Home or with a coin box open, ask the tracker for Kalshi prices no more than about 10 seconds old (fresh=1)
 // MC 2026-12-11 the board's own asks are lite (kalshi-cloud.js liteOf): no order lists or trade history, which come in a full
 // ask every 30 seconds and are carried over in between, Main's and each book's by id
-async function kxPoll(){if(!KX.on)return;const fv=ST.fv,full=!!fv||!KX.live||KX.live.fallback||!KX.fullAt||Date.now()-KX.fullAt>30000,fr=(ST.tab==='kalshi'||document.querySelector('#mbox .kx-coinv'))&&!document.hidden,qs=[fr?'fresh=1':'',full?'':'lite=1'].filter(Boolean).join('&'),j=await getJ(fv?'/api/friends/live?id='+encodeURIComponent(fv.id):'/api/klive'+(qs?'?'+qs:''));if(ST.fv!==fv)return;
+// 14 reads, most in under a third of a second, so it was the page. Three faults. Coming back to the app after 45 seconds away
+// showed the notice at once, before the first new read could land: the 45 seconds now count from the later of the last answer and
+// the moment the page came back (KX.visAt). The full read (about 830 KB, every 30 seconds) was asked again on every 4-second tick
+// until one came back, so a slow connection stacked several and starved the small reads: one full read at a time now (KX.fullBusy),
+// small reads carry on beside it. And a read that hung never ended: reads here now give up after 20 seconds.
+async function kxPoll(){if(!KX.on)return;const now0=Date.now(),fBusy=KX.fullBusy&&now0-KX.fullBusy<25000,fv=ST.fv,want=!!fv||!KX.live||KX.live.fallback||!KX.fullAt||now0-KX.fullAt>30000;if(want&&fBusy&&!(KX.live?.live&&!KX.live.fallback&&!fv))return;if(!(want&&!fBusy)&&KX.liteBusy&&now0-KX.liteBusy<12000)return;
+  const full=want&&!fBusy;if(full)KX.fullBusy=now0;else KX.liteBusy=now0;let j;try{j=await kxPollIn(fv,full)}finally{if(full)KX.fullBusy=0;else KX.liteBusy=0}if(ST.fv!==fv)return;
+  kxPollGot(j)}
+async function kxPollIn(fv,full){const fr=(ST.tab==='kalshi'||document.querySelector('#mbox .kx-coinv'))&&!document.hidden,qs=[fr?'fresh=1':'',full?'':'lite=1'].filter(Boolean).join('&');return getJ(fv?'/api/friends/live?id='+encodeURIComponent(fv.id):'/api/klive'+(qs?'?'+qs:''),20000)}
+function kxPollGot(j){
   if(j&&j.at&&j.lite&&KX.live?.live&&j.live){const P=KX.live.live;j.live.recent=P.recent;j.live.hist=P.hist;const pb={};for(const b of P.books||[])pb[b.id]=b;for(const b of j.live.books||[]){const o=pb[b.id];if(o){b.recent=o.recent;b.hist=o.hist}}}
   if(j&&j.at&&!j.lite)KX.fullAt=Date.now();
   if(j&&j.at){KX.live=j;KX.liveAt=Date.now();if(j.live&&ST.D?.kalshi?.live&&(ST.D.kalshi.live.live?.slim||!ST.fv)){const was=ST.D.kalshi.live.live?.slim;ST.D.kalshi.live.live=j.live;if((was||$('#kxlvwait'))&&!kxSetHold())render()}}else{   // MC 2026-12-16 the first paint used the stub ("$undefined a trade", today $0.00) and nothing painted again while the snapshot was unchanged: paint once more when klive's full view first lands
@@ -4907,7 +4916,7 @@ function kxFrame0(force){if(!KX.on)return;if($('#kxck'))ckPaint(force);const el=
     const p=sc?1-Math.min(1,sc.left/(15*60000)):0,txt=sc?`${esc(sc.s.coin)} first${sc.s.leader?`, leading ${sc.s.leader.toUpperCase()} at ${Math.round(sc.s.lask*100)}¢`:''}`:'at :05, :20, :35 and :50';nx.classList.toggle('soon',!!sc&&sc.left<30000);
     const fg=nx.querySelector('.fg'),b=nx.querySelector('.kx-ring b'),sp=nx.querySelector('span');if(fg){fg.style.strokeDashoffset=(176*(1-p)).toFixed(1);b.textContent=sc?kxCd(sc.left):'–';if(sp.textContent!==txt)sp.innerHTML=txt}}}
 function kxStart(){if(KX.on){kxBoard();return}KX.on=true;KX.t0=Date.now();KX.krI=setInterval(kxKrTick,3000);kxWs();KX.poll=setInterval(()=>{if(document.hidden)return;kxPoll();kxWsSync()},4000);KX.rest=setInterval(()=>{if(!document.hidden)kxRest()},3000);KX.anim=setInterval(()=>{if(!document.hidden&&!(typeof rdBusy==='function'&&Date.now()-RD.sc<220))kxFrame(false)},500);KX.hdrT=setInterval(()=>{if(!document.hidden){kxHdr();kxIdxPoll()}},1000);kxPoll();
-  if(!KX.visHook){KX.visHook=1;document.addEventListener('visibilitychange',()=>{if(!KX.on)return;if(document.hidden){try{KX.ws?.close()}catch{}}else{kxWs();kxPoll()}})}}
+  if(!KX.visHook){KX.visHook=1;document.addEventListener('visibilitychange',()=>{if(!KX.on)return;if(document.hidden){try{KX.ws?.close()}catch{}}else{KX.visAt=Date.now();kxWs();kxPoll()}})}}
 function kxStop(){if(!KX.on)return;KX.on=false;clearInterval(KX.poll);clearInterval(KX.rest);clearInterval(KX.anim);clearInterval(KX.hdrT);try{KX.ws?.close()}catch{}KX.ws=null;KX.wsOk=false}
 // ----- settled trades: how it played out (coin price against the target from Coinbase candles, Kalshi's price path from the tracker) -----
 // MC 2026-11-08 trade replay with a play button. The old chart borrowed the live board's cached minute candles, which stopped wherever
@@ -7734,7 +7743,7 @@ function kxAutoUpd(){let repo='';try{repo=localStorage.getItem('kr-repo')||''}ca
     try{localStorage.setItem('kr-repo',r)}catch{}window.open(`https://github.com/${r}/new/main?filename=${encodeURIComponent('.github/workflows/update.yml')}&value=${encodeURIComponent(KR_WF)}`,'_blank','noopener');closeModal()}}
 // MC 2026-11-08 version and update check. Each copy updates itself once a day from the stable branch (GitHub Action in the repo);
 // this only tells the owner whether a newer release is out and when it will arrive.
-const KR_VERSION='1.3.355',KR_DATE='Dec 22, 2026';
+const KR_VERSION='1.3.356',KR_DATE='Dec 22, 2026';
 async function kxVerCheck(){const e=$('#kxver');if(!e)return;try{const r=await fetch('https://raw.githubusercontent.com/mcClaudeAi/kalshi-radar/stable/VERSION',{cache:'no-store'});if(!r.ok)return;const v=(await r.text()).trim();
   const cmp=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)-(y[i]||0)}return 0};
   e.innerHTML=cmp(v,KR_VERSION)>0?`<span class="warn">Version ${esc(v)} is out.</span> It installs on its own within the hour. <a href="#" onclick="kxUpdNow();return false">Update now</a>`:`released ${KR_DATE} · up to date`}catch{}}

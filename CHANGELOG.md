@@ -2,6 +2,10 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.356 (Dec 22, 2026): "Tracker is not answering" shown far less
+- [fixed] The notice flashed whenever you came back to the app after 45 seconds away, before the first new read could land. It now waits.
+- [fixed] On a slow connection the page asked for the large read again every 4 seconds until one came back, which stalled the small reads and brought the notice up. One large read at a time now, and a read that hangs gives up after 20 seconds.
+
 ## 1.3.355 (Dec 22, 2026): Trade check can skip the likely line at a high cushion
 - [new] Setting in The rule: "Trade check: no likely line needed at a cushion of". At or over that cushion the trade check stops asking for the likely line; every other rule still applies. Off (0) on paper and live until you set it. 2 is the tested value.
 
