@@ -2,6 +2,9 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.355 (Dec 22, 2026): Trade check can skip the likely line at a high cushion
+- [new] Setting in The rule: "Trade check: no likely line needed at a cushion of". At or over that cushion the trade check stops asking for the likely line; every other rule still applies. Off (0) on paper and live until you set it. 2 is the tested value.
+
 ## 1.3.354 (Dec 22, 2026): Later-buy replay reads the cushion
 - [fixed] The later-buy expected win % still showed the old 30-day count because live's rows came through without their cushion.
 
