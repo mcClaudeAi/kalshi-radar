@@ -5541,6 +5541,11 @@ function kxExpWin(kind,pc){const K=ST.D?.kalshi||{},now=Date.now(),cut=now-30*86
   if(kind==='mp'){const c=pc||kxLv()?.cfg||{},z=c.mpZ??1.3,lk=(c.mpLk??0.6)/100,mn=c.mpMin??0.85,mx=c.mpMax??0.96,e=c.mpEdge??2,af=c.mpAfter??8,en=c.mpEnd??4,pz=Math.max(z,c.mpPreZ??2),h=(K.fsp?.rows||[]).filter(r=>(r.res==='yes'||r.res==='no')&&r.z>=(r.left>10.05?pz:z)-1e-9&&!(lk>0&&!(r.lk>=lk-1e-12))&&r.px>=mn-1e-9&&r.px<=mx+1e-9&&r.e>=e-1e-9&&r.left>=en-0.05&&r.left<=(+c.mpNoPre===1?af:15)+0.05);
     if(h.length>=8)return {n:h.length,p:h.filter(r=>r.won).length/h.length,src:'tested',d:pc?'its logged picks replayed at your paper Full Signal bars':'its logged picks replayed at your live Full Signal bars'}}
   if(kind==='sc'||kind==='bc'){const a=(kind==='sc'?K.scu:K.bcu)?.all;return a?.n>=5?{n:a.n,p:a.won/a.n,src:'log',d:'its paper log'}:null}
+  // last 30 days whatever bars those buys were taken under (the Dec 1 BNB loss at 81c and cushion 1.53 could not be bought today).
+  // Later buys now replay at today's later-buy cushion and price band, as Full Signal does: paper's later buys first, then live's.
+  // Rows from before the cushion was kept on the row (column 10) are left out. Under 5 that pass, it falls back to the old count.
+  if(kind==='late'){const c=pc||kxLv()?.cfg||{},zb=c.lateZ??1,mn=c.minAsk??0,mx=c.maxAsk??1,g=(rows,src)=>{const h=(rows||[]).filter(r=>r[0]<=now&&r[9]==='late'&&r[10]!=null&&r[10]>=zb-1e-9&&r[3]>=mn-1e-9&&r[3]<=mx+1e-9);return {n:h.length,p:h.length?h.filter(r=>r[6]).length/h.length:0,src,d:`later buys replayed at your ${pc?'paper':'live'} later-buy cushion of ${zb}`}},
+    R=[g(K.all,'paper replay'),g(kxLv()?.hist,'live replay')].filter(x=>x.n>=5).sort((a,b)=>b.n-a.n)[0];if(R)return R}
   const P=f(K.all,'paper');if(P&&P.n>=20)return P;const L=f(kxLv()?.hist,'live');if(L&&L.n>=20)return L;return [P,L].filter(x=>x&&x.n>=5).sort((a,b)=>b.n-a.n)[0]||null}
 // MC 2026-12-19 Undo the last live change (kalshi-cloud.js undoL): the bar at the top of Live settings and its hold-to-confirm.
 // MC 2026-12-19 audit: the bar under Last live change read "chkLone null -> 1". It now uses each setting's name, and off/on for switches.
@@ -7726,7 +7731,7 @@ function kxAutoUpd(){let repo='';try{repo=localStorage.getItem('kr-repo')||''}ca
     try{localStorage.setItem('kr-repo',r)}catch{}window.open(`https://github.com/${r}/new/main?filename=${encodeURIComponent('.github/workflows/update.yml')}&value=${encodeURIComponent(KR_WF)}`,'_blank','noopener');closeModal()}}
 // MC 2026-11-08 version and update check. Each copy updates itself once a day from the stable branch (GitHub Action in the repo);
 // this only tells the owner whether a newer release is out and when it will arrive.
-const KR_VERSION='1.3.352',KR_DATE='Dec 21, 2026';
+const KR_VERSION='1.3.353',KR_DATE='Dec 22, 2026';
 async function kxVerCheck(){const e=$('#kxver');if(!e)return;try{const r=await fetch('https://raw.githubusercontent.com/mcClaudeAi/kalshi-radar/stable/VERSION',{cache:'no-store'});if(!r.ok)return;const v=(await r.text()).trim();
   const cmp=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)-(y[i]||0)}return 0};
   e.innerHTML=cmp(v,KR_VERSION)>0?`<span class="warn">Version ${esc(v)} is out.</span> It installs on its own within the hour. <a href="#" onclick="kxUpdNow();return false">Update now</a>`:`released ${KR_DATE} · up to date`}catch{}}
