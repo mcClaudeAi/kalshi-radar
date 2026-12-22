@@ -2,6 +2,9 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.354 (Dec 22, 2026): Later-buy replay reads the cushion
+- [fixed] The later-buy expected win % still showed the old 30-day count because live's rows came through without their cushion.
+
 ## 1.3.353 (Dec 22, 2026): Later-buy expected win % follows your cushion
 - [improved] The expected win % on the Claude's pick, late tile now replays your later buys at today's later-buy cushion and price band, so raising the cushion shows right away. It used to count the last 30 days whatever bars those buys were taken under.
 
