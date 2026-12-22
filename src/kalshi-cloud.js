@@ -707,7 +707,12 @@ const CBSTALE = 360;   // seconds without a new minute before a coin's readings 
 async function krCandles(c) {
   const pair = KRP[c]; if (!pair) return null; const r = await fetch(`https://api.kraken.com/0/public/OHLC?pair=${pair}&interval=1&_=${Date.now()}`, { headers: { accept: 'application/json' }, signal: AbortSignal.timeout(4000) }); if (!r.ok) return null;
   const j = await r.json(), rows = j?.result && Object.entries(j.result).find(([k]) => k !== 'last')?.[1]; if (!Array.isArray(rows)) return null;
-  return rows.slice(-300).map(k => [+k[0], +k[3], +k[2], +k[1], +k[4], +k[6]]).filter(k => k[4] > 0);
+  // MC 2026-12-22 Mitchell, on a BNB later buy at "cushion 2.0" that sat 0.1% from its target: "is the chart reading broken?". The
+  // reading was. Kraken lists every minute, and a minute with no trade repeats the last price: its BNB had read 443.141 since 11:07
+  // while Coinbase traded 442.05 at the 11:22 buy. The newest minute looked fresh, so that dead price was the reading's price, the
+  // margin came out 0.39% where it was 0.15%, and 15 flat minutes shrank the usual move as well. Real cushion about 0.7. Minutes
+  // with no volume are dropped here, as Coinbase's filler already was, so a quiet Kraken coin reads as old and not as current.
+  return rows.slice(-300).map(k => [+k[0], +k[3], +k[2], +k[1], +k[4], +k[6]]).filter(k => k[4] > 0 && k[5] > 0);
 }
 // MC 2026-12-19 Mitchell, with Coinbase down for its upgrade and Kraken standing in: "i should have one more in place if kraken is
 // down too". Bitstamp is the third: it lists all 9 coins against USD and is one of the exchanges in the index Kalshi settles on.
@@ -715,7 +720,7 @@ async function krCandles(c) {
 async function bsCandles(c) {
   const r = await fetch(`https://www.bitstamp.net/api/v2/ohlc/${c.toLowerCase()}usd/?step=60&limit=300`, { headers: { accept: 'application/json' }, signal: AbortSignal.timeout(4000) }); if (!r.ok) return null;
   const rows = (await r.json())?.data?.ohlc; if (!Array.isArray(rows)) return null;
-  return rows.map(k => [+k.timestamp, +k.low, +k.high, +k.open, +k.close, +k.volume]).filter(k => k[4] > 0);
+  return rows.map(k => [+k.timestamp, +k.low, +k.high, +k.open, +k.close, +k.volume]).filter(k => k[4] > 0 && k[5] > 0);   // MC 2026-12-22 no-volume filler dropped, as Kraken's (krCandles)
 }
 // MC 2026-12-17 the last minute candles each coin's reading pulled (volAt), kept so the Reading charts look can reuse them
 // instead of asking Coinbase again: { at, all } a coin, all oldest first.
@@ -764,6 +769,9 @@ async function volAt(c, strike, side) {
     if (from !== 'kraken' && now - all[all.length - 1][0] > CBSTALE) { const kr = await krCandles(c).catch(() => null); if (kr && kr.length >= 20) { kr.sort((a, b) => a[0] - b[0]); const ka = now - kr[kr.length - 1][0], ca = now - all[all.length - 1][0]; if (ka < ca - 30) { console.log(`vol ${c}: Coinbase newest minute ${ca}s old, Kraken ${ka}s, using Kraken`); all = kr; from = 'kraken'; } } }
     // MC 2026-12-19 and Bitstamp's when Kraken's were no fresher either (Kraken down too)
     if (from !== 'bitstamp' && now - all[all.length - 1][0] > CBSTALE) { const bs = await bsCandles(c).catch(() => null); if (bs && bs.length >= 20) { bs.sort((a, b) => a[0] - b[0]); const ba = now - bs[bs.length - 1][0], ca = now - all[all.length - 1][0]; if (ba < ca - 30) { console.log(`vol ${c}: newest minute ${ca}s old (${from}), Bitstamp ${ba}s, using Bitstamp`); all = bs; from = 'bitstamp'; } } }
+    // MC 2026-12-22 a backup exchange whose newest traded minute is over 6 minutes old gives no reading at all: its minutes are too
+    // thin to measure the usual move, and a buy on them is a guess. Coinbase's own quiet gaps keep the handling they had.
+    if ((from === 'kraken' || from === 'bitstamp') && now - all[all.length - 1][0] > CBSTALE) { console.log(`vol ${c}: ${from} newest traded minute ${now - all[all.length - 1][0]}s old, no reading`); return null; }
     CCACHE[c] = { at: Date.now(), all };
     const rows = all.slice(-61); if (rows.length < 20) { console.log(`vol ${c}: only ${rows.length} candles`); return null; }
     const age = Math.round(Date.now() / 1000 - rows[rows.length - 1][0]); let px = rows[rows.length - 1][4], src = 'candle';

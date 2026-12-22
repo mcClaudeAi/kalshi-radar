@@ -2,6 +2,9 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.357 (Dec 22, 2026): No readings from a frozen backup price
+- [fixed] When Coinbase did not answer and Kraken or Bitstamp stood in, a coin that had not traded there for minutes was read at its last, frozen price, which could show a wide cushion on a coin sitting close to its target. Minutes with no trades are now left out, and a backup exchange with no trade in 6 minutes gives no reading, so nothing is bought on it.
+
 ## 1.3.356 (Dec 22, 2026): "Tracker is not answering" shown far less
 - [fixed] The notice flashed whenever you came back to the app after 45 seconds away, before the first new read could land. It now waits.
 - [fixed] On a slow connection the page asked for the large read again every 4 seconds until one came back, which stalled the small reads and brought the notice up. One large read at a time now, and a read that hangs gives up after 20 seconds.
