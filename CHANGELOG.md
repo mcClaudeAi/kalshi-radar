@@ -2,6 +2,9 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.361 (Dec 23, 2026): Size up strong later buys
+- [new] Setting in The rule: "Strong later buy: size up by (%)". A later Claude's pick, a Full Signal pick or a Strong cushion buy at a cushion of 1.8 or more is bought that much bigger, the way a strong pick is at the trade check. Market sweep and hand buys are not changed. Off (0) on paper and live until you set it.
+
 ## 1.3.360 (Dec 23, 2026): Which exchange each reading came from
 - [new] Every reading now keeps which exchange its prices came from. When it was not Coinbase, the trade card shows "Prices Kraken backup" (or Bitstamp) with the readings at the buy. A backup exchange's cushion can sit a few tenths off Coinbase's, enough to pass or skip a buy.
 
