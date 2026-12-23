@@ -2,6 +2,9 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.359 (Dec 22, 2026): Buy an all-new lead when the price is high enough
+- [new] Two settings under "Trade check: pass a lead that is all new": "New lead: buy anyway at this price or more" and "New lead: likely line those buys need". With the first set, an all-new lead is bought when its price is at least that much; the second adds a likely-line bar for those buys. Both off (0) on paper and live until you set them. 92 and 0.9 are the tested values.
+
 ## 1.3.358 (Dec 22, 2026): Live stats on Home by 7 days, 30 days and all time
 - [improved] The stats under the Live board on Home now show three rows: 7 days, 30 days and all time, each with win rate, won and lost, average trade and profit. Filled, price vs paper and the daily stop sit under them as before.
 
