@@ -2,6 +2,9 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.362 (Dec 23, 2026): Coinbase asked again before a backup exchange is used
+- [fixed] At a trade check all nine coins are read at once, and Coinbase was refusing the last few as too many at once. Those coins were then read from Bitstamp, whose cushion can differ enough to pass on a buy Coinbase's prices would have taken; about a third of readings went that way. A refused read is now asked again, up to twice within a second, before another exchange is tried.
+
 ## 1.3.361 (Dec 23, 2026): Size up strong later buys
 - [new] Setting in The rule: "Strong later buy: size up by (%)". A later Claude's pick, a Full Signal pick or a Strong cushion buy at a cushion of 1.8 or more is bought that much bigger, the way a strong pick is at the trade check. Market sweep and hand buys are not changed. Off (0) on paper and live until you set it.
 

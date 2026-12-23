@@ -763,9 +763,15 @@ async function volAt(c, strike, side) {
   const pid = CBPID[c]; if (!pid || !(strike > 0)) return null;
   try {
     const now = Math.floor(Date.now() / 1000), why = []; let all = null, from = 'adv';
-    try { all = await advCandles(pid, now - 299 * 60, now); if (!all || all.length < 20) why.push(`adv ${all ? all.length + ' minutes' : 'nothing'}`); } catch (e) { why.push(`adv ${String(e.message).slice(0, 60)}`); console.log(`vol ${c}: ${e.message}`); }
+    // MC 2026-12-23 the first trade check on the source log (7:35 AM): SOL, BTC, ETH, XRP and DOGE read from Coinbase; BNB, ZEC, HYPE
+    // and NEAR, asked in the same instant, were refused with 429 (too many at once) on one or both Coinbase lists, and ZEC, HYPE and
+    // NEAR ended on Bitstamp, the thinnest of the three. 17 of the first 32 readings went that way. That is why ZEC read a cushion
+    // of 0.95 here and 1.23 on Steve's tracker, and why those coins were passed on. A 429 is now asked again, twice, a quarter
+    // and a half second on (with a little scatter so the four do not land together again), before any other exchange is tried.
+    const ask2 = async (fn, nm) => { try { return await fn(); } catch (e) { if (e?.status !== 429) throw e; let last = e; for (const ms of [250, 500]) { await sleep(ms + Math.floor(Math.random() * 150)); try { const v = await fn(); why.push(`${nm} 429, answered on a retry`); return v; } catch (e2) { last = e2; if (e2?.status !== 429) break; } } throw last; } };
+    try { all = await ask2(() => advCandles(pid, now - 299 * 60, now), 'adv'); if (!all || all.length < 20) why.push(`adv ${all ? all.length + ' minutes' : 'nothing'}`); } catch (e) { why.push(`adv ${String(e.message).slice(0, 60)}`); console.log(`vol ${c}: ${e.message}`); }
     // MC 2026-12-19 the exchange list is asked with a time range: asked without one, Coinbase answers from a copy 3 to 4 minutes old
-    if (!all || all.length < 20) { from = 'exchange'; try { const r = await fetch(`https://api.exchange.coinbase.com/products/${pid}/candles?granularity=60&start=${new Date(Date.now() - 299 * 60000).toISOString()}&end=${new Date().toISOString()}`, { headers: CBH }); if (r.ok) all = (await r.json()).slice(0, 300); else { why.push(`exchange ${r.status}`); console.log(`vol ${c}: exchange list ${r.status}`); all = null; } } catch (e) { why.push('exchange threw'); console.log(`vol ${c}: exchange list threw`); all = null; } }
+    if (!all || all.length < 20) { from = 'exchange'; try { const exq = () => fetch(`https://api.exchange.coinbase.com/products/${pid}/candles?granularity=60&start=${new Date(Date.now() - 299 * 60000).toISOString()}&end=${new Date().toISOString()}`, { headers: CBH }); let r = await exq(); if (r.status === 429) { await sleep(300 + Math.floor(Math.random() * 150)); r = await exq(); if (r.ok) why.push('exchange 429, answered on a retry'); } if (r.ok) all = (await r.json()).slice(0, 300); else { why.push(`exchange ${r.status}`); console.log(`vol ${c}: exchange list ${r.status}`); all = null; } } catch (e) { why.push('exchange threw'); console.log(`vol ${c}: exchange list threw`); all = null; } }
     // MC 2026-11-22 Mitchell: if Coinbase errors out, read the price somewhere else. With both Coinbase lists refused (it has
     // turned the tracker away with 429s near the trade check before) there was no reading at all and the playbook skipped the
     // coin. Kraken's minute candles now stand in, in the same shape; the reading's source says kraken so it can be told apart.
@@ -773,7 +779,7 @@ async function volAt(c, strike, side) {
     // MC 2026-12-19 during its upgrade Coinbase's exchange list kept adding a minute every minute at the frozen price with no volume,
     // so the list looked current. Coinbase leaves out minutes with no trades, so a minute with no volume is filler and is dropped.
     if (all) all = all.filter(k => +k[5] > 0);
-    if (!all || all.length < 20) { if (all) why.push(`${from} ${all.length} traded minutes`); from = 'kraken'; all = await krCandles(c).catch(() => null); if (!all || all.length < 20) { from = 'bitstamp'; all = await bsCandles(c).catch(() => null); } if (!all || all.length < 20) { vSrcAdd(c, 'none', why); console.log(`vol ${c}: no candles from Coinbase, Kraken or Bitstamp`); return null; } }
+    if (!all || all.length < 20) { if (all) why.push(`${from} ${all.length} traded minutes`); from = 'kraken'; all = await krCandles(c).catch(e => { why.push(`kraken ${String(e?.message || e).slice(0, 50)}`); return null; }); if (!all || all.length < 20) { why.push(`kraken ${all ? all.length + ' traded minutes' : 'nothing'}`); from = 'bitstamp'; all = await bsCandles(c).catch(() => null); } if (!all || all.length < 20) { vSrcAdd(c, 'none', why); console.log(`vol ${c}: no candles from Coinbase, Kraken or Bitstamp`); return null; } }
     all.sort((a, b) => a[0] - b[0]);   // oldest first: [time, low, high, open, close, volume]
     // MC 2026-12-19 Coinbase's exchange feed froze at 11:03 AM (BTC stuck at 47,159.99, BNB at 455.50, while Kraken and Coinbase's own
     // spot price moved on) and Mitchell's charts went blank; readings after it put NEAR's 94c NO on the wrong side of its target.
