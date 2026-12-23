@@ -2,6 +2,9 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.363 (Dec 23, 2026): Paper accounts shown one by one
+- [new] Under the paper bank on Home, a box for each paper account (Paper Account 1, 2, 3 and so on, as many as paper is set to buy as) with its share of the bank and of today's profit, beside an All box. Paper buys the same trade for every account, so the shares are even.
+
 ## 1.3.362 (Dec 23, 2026): Coinbase asked again before a backup exchange is used
 - [fixed] At a trade check all nine coins are read at once, and Coinbase was refusing the last few as too many at once. Those coins were then read from Bitstamp, whose cushion can differ enough to pass on a buy Coinbase's prices would have taken; about a third of readings went that way. A refused read is now asked again, up to twice within a second, before another exchange is tried.
 
