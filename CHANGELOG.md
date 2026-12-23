@@ -2,6 +2,9 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.366 (Dec 23, 2026): Projection caption moved clear of the high label
+- [fixed] On the Analytics equity chart the "projected" caption sat on top of the high label. It now sits at the foot of the projected stretch.
+
 ## 1.3.365 (Dec 23, 2026): Projected lines on the Analytics equity chart
 - [new] The equity chart on Analytics, paper and live, now runs a quarter further than the record with three dashed lines: trend (the pace of the period shown, carried forward), high and low (about two in three outcomes at that pace land between them). They follow the range and the account or rule you have picked. It is the period's pace carried on, not a forecast.
 
