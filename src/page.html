@@ -4794,8 +4794,11 @@ function kxLiveFl(tk){const lv=kxLv();for(const x of lv?.recent||[])if(x.tk===tk
 const KX_STRONGZ=1.8;
 function kxStrong(fl){return !!fl&&fl.z>=KX_STRONGZ-1e-9&&(fl.lk==null||fl.lk>=0.006)&&(fl.sw==null||fl.sw<=1)&&(fl.dp==null||fl.dp>-2)&&(fl.r2==null||fl.r2<0.7)&&(fl.lk==null||fl.tl==null||fl.lk-fl.tl<0.02)}
 function kxStrongChip(fl,late){return kxStrong(fl)?`<span class="kx-rd kx-strong" title="${late?'Read as a strong pick when it was bought':'A strong pick at the trade check'}: it passes the rule with a cushion of 1.8 or more. Trade-check buys like this went 108 of 108 on the live and paper records through Dec 21, 2026${late?'; for later buys the record is much shorter':''}. Not a guarantee."><i>Strong pick</i><b>cushion ${Number(fl.z).toFixed(1)}</b></span>`:''}
+// MC 2026-12-23 which exchange the reading's prices came from, shown only when it was not Coinbase: a backup exchange's cushion can
+// sit a few tenths off Coinbase's (ZEC read 0.95 from Kraken and 1.23 from Coinbase at the same second), enough to pass or skip a buy.
+function kxExChip(fl){const e=fl?.ex;return e==='kraken'||e==='bitstamp'?`<span class="kx-rd warn" title="Coinbase did not answer at this reading, so its prices came from ${e==='kraken'?'Kraken':'Bitstamp'}"><i>Prices</i><b>${e==='kraken'?'Kraken':'Bitstamp'}</b> backup</span>`:''}
 function kxAtChk(o){if(!o.fl){const x=kxLiveFl(o.tk);if(x)o={...o,fl:x.fl,late:o.late||(x.late?1:0)}}if(o.z==null&&!o.fl)return '';const lab=o.late?'When it was bought':'At the trade check',fl=o.fl||{z:o.z,dp:o.dp??null,r2:o.r2??null,lk:o.lk??null,pv:null,spr:null,ask:o.ask??o.px??null,left:o.left??null,same:o.same??null,n:o.win??null},h=kxFlChips(fl,o.side),left=fl.left??o.left;
-  return h?`<div class="kx-atchk kx-atc"><small>${lab}</small><div class="kx-sbr kx-flr">${kxStrongChip(fl,o.late)}${h}${left!=null?`<span class="kx-rd"><i>Left</i><b>${Number(left).toFixed(1)}</b> min</span>`:''}</div></div>`:o.z!=null?`<div class="kx-atchk">${lab}: cushion <b>${Number(o.z).toFixed(2)} moves</b> at ${kxC(o.px)} paid</div>`:''}
+  return h?`<div class="kx-atchk kx-atc"><small>${lab}</small><div class="kx-sbr kx-flr">${kxStrongChip(fl,o.late)}${h}${kxExChip(fl)}${left!=null?`<span class="kx-rd"><i>Left</i><b>${Number(left).toFixed(1)}</b> min</span>`:''}</div></div>`:o.z!=null?`<div class="kx-atchk">${lab}: cushion <b>${Number(o.z).toFixed(2)} moves</b> at ${kxC(o.px)} paid</div>`:''}
 function kxBoard0(){const el=$('#kxboard');if(!el){if($('#kxscan')){kxScan();kxFrame(true)}return}el.classList.toggle('hidep',!!KX.hideP);const L=KX.live,K=ST.D?.kalshi||{},c=K.cfg||{};const now=Date.now();
   const open=kxOpen().map((o,i)=>({o,i,r:kxRank(o)})).sort((a,b)=>a.r-b.r||a.i-b.i).map(x=>(x.o._r=x.r,x.o)),nOut=open.filter(o=>o._r===2).length,first2=open.findIndex(o=>o._r===2);
   const sig=open.map(o=>o.tk+':'+o._r).join(',');
@@ -7759,7 +7762,7 @@ function kxAutoUpd(){let repo='';try{repo=localStorage.getItem('kr-repo')||''}ca
     try{localStorage.setItem('kr-repo',r)}catch{}window.open(`https://github.com/${r}/new/main?filename=${encodeURIComponent('.github/workflows/update.yml')}&value=${encodeURIComponent(KR_WF)}`,'_blank','noopener');closeModal()}}
 // MC 2026-11-08 version and update check. Each copy updates itself once a day from the stable branch (GitHub Action in the repo);
 // this only tells the owner whether a newer release is out and when it will arrive.
-const KR_VERSION='1.3.359',KR_DATE='Dec 22, 2026';
+const KR_VERSION='1.3.360',KR_DATE='Dec 23, 2026';
 async function kxVerCheck(){const e=$('#kxver');if(!e)return;try{const r=await fetch('https://raw.githubusercontent.com/mcClaudeAi/kalshi-radar/stable/VERSION',{cache:'no-store'});if(!r.ok)return;const v=(await r.text()).trim();
   const cmp=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)-(y[i]||0)}return 0};
   e.innerHTML=cmp(v,KR_VERSION)>0?`<span class="warn">Version ${esc(v)} is out.</span> It installs on its own within the hour. <a href="#" onclick="kxUpdNow();return false">Update now</a>`:`released ${KR_DATE} · up to date`}catch{}}

@@ -751,13 +751,21 @@ function chartRead(all, side, nowS) {
   const e12 = ema(h, 12), e26 = ema(h, 26), macd = e12.map((v, i) => v - e26[i]), sig = ema(macd.slice(25), 9), hist = macd[59] - sig[sig.length - 1], histP = macd[58] - sig[sig.length - 2];
   return { brk: +(up ? rel : -rel).toFixed(2), slope: +((up ? b : -b) * 15 / sd).toFixed(2), mW: up ? hist > 0 : hist < 0, mRise: up ? hist > histP : hist < histP, mCross: up ? hist > 0 && histP <= 0 : hist < 0 && histP >= 0 };
 }
+// MC 2026-12-23 Mitchell: "steve took more trades early this morning than me, why?". Same settings near enough, but the two trackers
+// read different cushions for the same coin at the same second: ZEC 1:45 AM was 1.23 on Steve's and 0.95 here. Rebuilt from both
+// exchanges, Coinbase's minutes give 1.23 and Kraken's 0.97, so this tracker had read ZEC from the backup. Nothing kept which
+// exchange a reading came from, or why Coinbase was passed over, so it could not be counted. vSrc keeps the last 800 readings:
+// [time, coin, exchange, why Coinbase's two lists were not used]. Read at /api/klive?all=slow (src). The exchange also rides on
+// the reading itself (from) through to the trade card. Nothing about how or when a price is asked changes.
+const vSrc = [];
+const vSrcAdd = (c, from, why) => { vSrc.push([Date.now(), c, from, why.join('; ') || null]); if (vSrc.length > 800) vSrc.splice(0, vSrc.length - 800); };
 async function volAt(c, strike, side) {
   const pid = CBPID[c]; if (!pid || !(strike > 0)) return null;
   try {
-    const now = Math.floor(Date.now() / 1000); let all = null, from = 'adv';
-    try { all = await advCandles(pid, now - 299 * 60, now); } catch (e) { console.log(`vol ${c}: ${e.message}`); }
+    const now = Math.floor(Date.now() / 1000), why = []; let all = null, from = 'adv';
+    try { all = await advCandles(pid, now - 299 * 60, now); if (!all || all.length < 20) why.push(`adv ${all ? all.length + ' minutes' : 'nothing'}`); } catch (e) { why.push(`adv ${String(e.message).slice(0, 60)}`); console.log(`vol ${c}: ${e.message}`); }
     // MC 2026-12-19 the exchange list is asked with a time range: asked without one, Coinbase answers from a copy 3 to 4 minutes old
-    if (!all || all.length < 20) { from = 'exchange'; try { const r = await fetch(`https://api.exchange.coinbase.com/products/${pid}/candles?granularity=60&start=${new Date(Date.now() - 299 * 60000).toISOString()}&end=${new Date().toISOString()}`, { headers: CBH }); if (r.ok) all = (await r.json()).slice(0, 300); else { console.log(`vol ${c}: exchange list ${r.status}`); all = null; } } catch (e) { console.log(`vol ${c}: exchange list threw`); all = null; } }
+    if (!all || all.length < 20) { from = 'exchange'; try { const r = await fetch(`https://api.exchange.coinbase.com/products/${pid}/candles?granularity=60&start=${new Date(Date.now() - 299 * 60000).toISOString()}&end=${new Date().toISOString()}`, { headers: CBH }); if (r.ok) all = (await r.json()).slice(0, 300); else { why.push(`exchange ${r.status}`); console.log(`vol ${c}: exchange list ${r.status}`); all = null; } } catch (e) { why.push('exchange threw'); console.log(`vol ${c}: exchange list threw`); all = null; } }
     // MC 2026-11-22 Mitchell: if Coinbase errors out, read the price somewhere else. With both Coinbase lists refused (it has
     // turned the tracker away with 429s near the trade check before) there was no reading at all and the playbook skipped the
     // coin. Kraken's minute candles now stand in, in the same shape; the reading's source says kraken so it can be told apart.
@@ -765,7 +773,7 @@ async function volAt(c, strike, side) {
     // MC 2026-12-19 during its upgrade Coinbase's exchange list kept adding a minute every minute at the frozen price with no volume,
     // so the list looked current. Coinbase leaves out minutes with no trades, so a minute with no volume is filler and is dropped.
     if (all) all = all.filter(k => +k[5] > 0);
-    if (!all || all.length < 20) { from = 'kraken'; all = await krCandles(c).catch(() => null); if (!all || all.length < 20) { from = 'bitstamp'; all = await bsCandles(c).catch(() => null); } if (!all || all.length < 20) { console.log(`vol ${c}: no candles from Coinbase, Kraken or Bitstamp`); return null; } }
+    if (!all || all.length < 20) { if (all) why.push(`${from} ${all.length} traded minutes`); from = 'kraken'; all = await krCandles(c).catch(() => null); if (!all || all.length < 20) { from = 'bitstamp'; all = await bsCandles(c).catch(() => null); } if (!all || all.length < 20) { vSrcAdd(c, 'none', why); console.log(`vol ${c}: no candles from Coinbase, Kraken or Bitstamp`); return null; } }
     all.sort((a, b) => a[0] - b[0]);   // oldest first: [time, low, high, open, close, volume]
     // MC 2026-12-19 Coinbase's exchange feed froze at 11:03 AM (BTC stuck at 47,159.99, BNB at 455.50, while Kraken and Coinbase's own
     // spot price moved on) and Mitchell's charts went blank; readings after it put NEAR's 94c NO on the wrong side of its target.
@@ -775,12 +783,12 @@ async function volAt(c, strike, side) {
     // MC 2026-12-19 the switch waits until Coinbase's newest minute is over 6 minutes old (it was 2). A coin can go a few minutes
     // without a trade on Coinbase: over 10 quiet hours BNB had 23 gaps over 2 minutes, the longest 4, while the other 8 traded
     // every minute or two. At 2 minutes a quiet BNB would have been read from Bitstamp, which is thinner still.
-    if (from !== 'kraken' && now - all[all.length - 1][0] > CBSTALE) { const kr = await krCandles(c).catch(() => null); if (kr && kr.length >= 20) { kr.sort((a, b) => a[0] - b[0]); const ka = now - kr[kr.length - 1][0], ca = now - all[all.length - 1][0]; if (ka < ca - 30) { console.log(`vol ${c}: Coinbase newest minute ${ca}s old, Kraken ${ka}s, using Kraken`); all = kr; from = 'kraken'; } } }
+    if (from !== 'kraken' && now - all[all.length - 1][0] > CBSTALE) { const kr = await krCandles(c).catch(() => null); if (kr && kr.length >= 20) { kr.sort((a, b) => a[0] - b[0]); const ka = now - kr[kr.length - 1][0], ca = now - all[all.length - 1][0]; if (ka < ca - 30) { why.push(`Coinbase newest minute ${ca}s old`); console.log(`vol ${c}: Coinbase newest minute ${ca}s old, Kraken ${ka}s, using Kraken`); all = kr; from = 'kraken'; } } }
     // MC 2026-12-19 and Bitstamp's when Kraken's were no fresher either (Kraken down too)
-    if (from !== 'bitstamp' && now - all[all.length - 1][0] > CBSTALE) { const bs = await bsCandles(c).catch(() => null); if (bs && bs.length >= 20) { bs.sort((a, b) => a[0] - b[0]); const ba = now - bs[bs.length - 1][0], ca = now - all[all.length - 1][0]; if (ba < ca - 30) { console.log(`vol ${c}: newest minute ${ca}s old (${from}), Bitstamp ${ba}s, using Bitstamp`); all = bs; from = 'bitstamp'; } } }
+    if (from !== 'bitstamp' && now - all[all.length - 1][0] > CBSTALE) { const bs = await bsCandles(c).catch(() => null); if (bs && bs.length >= 20) { bs.sort((a, b) => a[0] - b[0]); const ba = now - bs[bs.length - 1][0], ca = now - all[all.length - 1][0]; if (ba < ca - 30) { why.push(`${from} newest minute ${ca}s old`); console.log(`vol ${c}: newest minute ${ca}s old (${from}), Bitstamp ${ba}s, using Bitstamp`); all = bs; from = 'bitstamp'; } } }
     // MC 2026-12-22 a backup exchange whose newest traded minute is over 6 minutes old gives no reading at all: its minutes are too
     // thin to measure the usual move, and a buy on them is a guess. Coinbase's own quiet gaps keep the handling they had.
-    if ((from === 'kraken' || from === 'bitstamp') && now - all[all.length - 1][0] > CBSTALE) { console.log(`vol ${c}: ${from} newest traded minute ${now - all[all.length - 1][0]}s old, no reading`); return null; }
+    if ((from === 'kraken' || from === 'bitstamp') && now - all[all.length - 1][0] > CBSTALE) { vSrcAdd(c, from + ' too old', why); console.log(`vol ${c}: ${from} newest traded minute ${now - all[all.length - 1][0]}s old, no reading`); return null; }
     CCACHE[c] = { at: Date.now(), all };
     const rows = all.slice(-61); if (rows.length < 20) { console.log(`vol ${c}: only ${rows.length} candles`); return null; }
     const age = Math.round(Date.now() / 1000 - rows[rows.length - 1][0]); let px = rows[rows.length - 1][4], src = 'candle';
@@ -793,7 +801,7 @@ async function volAt(c, strike, side) {
         try { const t = await fetch(url, { headers: CBH }); if (!t.ok) { console.log(`vol ${c}: ${name} ${t.status}`); continue; } const v = Number(pick(await t.json())); if (v > 0) { px = v; src = name; break; } } catch (e) { console.log(`vol ${c}: ${name} threw`); } } }
     if (src === 'stale') console.log(`vol ${c}: STALE newest minute ${age}s old and no price source answered, so no likely line, trend, swing or dip for this check`);   // MC 2026-12-10 counted before deciding whether old minutes should stand in
     side = await side; if (side !== 'yes' && side !== 'no') return null;   // MC 2026-11-17 the trade check asks before it knows the side
-    const out = volCalc(all, rows, px, strike, side, age, src); console.log(`vol ${c}: ok ${from} age ${age}s ${src} z ${out.z} z10 ${out.z10}`); out.from = from; return out;   // MC 2026-12-19 from: which exchange's minutes the reading used (adv/exchange are Coinbase), for Only buy on Coinbase readings
+    const out = volCalc(all, rows, px, strike, side, age, src); console.log(`vol ${c}: ok ${from} age ${age}s ${src} z ${out.z} z10 ${out.z10}`); out.from = from; vSrcAdd(c, from, why); return out;   // MC 2026-12-19 from: which exchange's minutes the reading used (adv/exchange are Coinbase), for Only buy on Coinbase readings
   } catch (e) { console.log(`vol ${c}: error ${e.message}`); return null; }
 }
 // the arithmetic, shared by the live reading and the repair pass
@@ -1640,7 +1648,7 @@ export function createKalshi(state, env, keep) {
   // MC 2026-12-14 sw (how much of the lead is new, over 1 = on the other side of the target 20 minutes before) kept at the buy too, asked
   // for so trades with an all-new lead can be told apart once the trade check stops passing them. Older rows get it from the trade check's reading.
   const flOf = (r, v) => { v = v || r?.vol; if (!r || !v || v.z == null) return null; const W = scan.filter(z => z.leader && z.close === r.close), n2 = x => x == null ? null : +(+x).toFixed(2);
-    return { z: n2(v.z), dp: n2(v.dp), r2: n2(v.r2), pv: v.pv ?? null, spr: r.ya != null && r.na != null ? Math.round((r.ya + r.na - 1) * 100) : null, ask: r.ask ?? null, left: r.left != null ? n2(r.left) : null, same: W.length >= 3 ? W.filter(z => z.leader === r.side).length : null, n: W.length >= 3 ? W.length : null, lk: v.lk == null ? null : +(+v.lk).toFixed(5), tl: v.tl == null ? null : +(+v.tl).toFixed(5), sw: v.sw ?? null }; };   // MC 2026-12-18 tl kept too, for the trend gap chip at the buy
+    return { z: n2(v.z), dp: n2(v.dp), r2: n2(v.r2), pv: v.pv ?? null, spr: r.ya != null && r.na != null ? Math.round((r.ya + r.na - 1) * 100) : null, ask: r.ask ?? null, left: r.left != null ? n2(r.left) : null, same: W.length >= 3 ? W.filter(z => z.leader === r.side).length : null, n: W.length >= 3 ? W.length : null, lk: v.lk == null ? null : +(+v.lk).toFixed(5), tl: v.tl == null ? null : +(+v.tl).toFixed(5), sw: v.sw ?? null, ex: v.from || null }; };   // MC 2026-12-18 tl kept too, for the trend gap chip at the buy
   // MC 2026-12-07 the likely line joined the readings kept at the buy (asked for on the trade's At the buy row). Trades bought before
   // today kept theirs without it: it comes from the trade's own reading, or from the trade check's reading when the buy was made
   // within two minutes of it, and is left out rather than borrowed from a different moment for a later buy.
@@ -3155,14 +3163,14 @@ export function createKalshi(state, env, keep) {
   // request allowance as the repair pass (the candles of one coin are shared between its trades). Two tries a trade.
   // the readings kept on a live row: distance from the target in usual moves and as a share of the price, the 10-minute move,
   // and the chart readings
-  const volPick = v => ({ z: v.z ?? null, margin: v.margin ?? null, sigma: v.sigma ?? null, z10: v.z10 ?? null, tl: v.tl ?? null, lk: v.lk ?? null, sw: v.sw ?? null, dp: v.dp ?? null, r2: v.r2 ?? null, pv: v.pv ?? null, src: v.src || null });
+  const volPick = v => ({ z: v.z ?? null, margin: v.margin ?? null, sigma: v.sigma ?? null, z10: v.z10 ?? null, tl: v.tl ?? null, lk: v.lk ?? null, sw: v.sw ?? null, dp: v.dp ?? null, r2: v.r2 ?? null, pv: v.pv ?? null, src: v.src || null, from: v.from || null });
   // every live trade with a fill, Main's and the books', for the export under Trades
   // MC 2026-11-19 a later-watched buy exported the trade check's readings (cushion 0.41 on a buy made at 1.0 or more), which
   // made it look like the tracker bought under its own bar. It now exports the readings taken when it was bought.
   // MC 2026-12-20 Mitchell asked how often live passes because the price fell since the read, and how those markets ended. The
   // export held fills only and the page keeps the last 150 orders, about a day. skips=true returns the orders that were passed
   // instead, each with its reason, the price read and how the market settled. The normal export is unchanged.
-  async function liveAll(skips = false) { if (skips === 'slow') return { now: Date.now(), calls: kLog.length, from: kLog[0]?.[0] || null, slow: kSlow };
+  async function liveAll(skips = false) { if (skips === 'slow') return { now: Date.now(), calls: kLog.length, from: kLog[0]?.[0] || null, slow: kSlow, src: vSrc };
     await load(); await books.load();
     if (skips) { const sk = (x, acct) => ({ acct, tk: x.tk, coin: x.coin, side: x.side, at: x.at, close: x.close, ask: x.ask ?? x.paperPx ?? null, why: x.skipped, strat: x.strat || null, late: x.late ? 1 : 0, result: rec.get(x.tk)?.result || null });
       return [...[...L.values()].filter(x => x.skipped && !(x.fill > 0)).map(x => sk(x, 'Main')), ...books.allRows().filter(x => x.skipped && !(x.fill > 0)).map(x => sk(x, books.nameOf(x)))].sort((a, b) => b.at - a.at); }
@@ -4043,7 +4051,7 @@ export function createKalshi(state, env, keep) {
       // MC 2026-12-15 with ?x=1 each market also carries what the trade check saw (the readings, the top ten asks with their sizes,
       // the cost to fill $250/$500/$1000, minutes left) and where Kalshi settled it, for testing book depth and the other new ideas.
       out.push({ tk: r.ticker, coin: coin(r.series), side: r.side, at: r.at, close: r.close, ask: r.ask, px: r.avgN ?? r.ask, strike: r.strike ?? null, won: r.result === r.side ? 1 : 0, path: r.path, lead,
-        ...(x ? { left: r.left ?? null, final: r.final ?? r.settle ?? null, dA: r.depthAtAsk ?? null, depth: r.depth ?? null, a250: r.a250 ?? null, a500: r.a500 ?? null, a1000: r.a1000 ?? null, lad: r.lad ?? null, v: r.vol ? { z: r.vol.z, lk: r.vol.lk, sw: r.vol.sw, dp: r.vol.dp, r2: r.vol.r2, tl: r.vol.tl, sigma: r.vol.sigma, sigma15: r.vol.sigma15, sigma10: r.vol.sigma10, margin: r.vol.margin, pv: r.vol.pv } : null } : {}) }); }
+        ...(x ? { left: r.left ?? null, final: r.final ?? r.settle ?? null, dA: r.depthAtAsk ?? null, depth: r.depth ?? null, a250: r.a250 ?? null, a500: r.a500 ?? null, a1000: r.a1000 ?? null, lad: r.lad ?? null, v: r.vol ? { from: r.vol.from ?? null, z: r.vol.z, lk: r.vol.lk, sw: r.vol.sw, dp: r.vol.dp, r2: r.vol.r2, tl: r.vol.tl, sigma: r.vol.sigma, sigma15: r.vol.sigma15, sigma10: r.vol.sigma10, margin: r.vol.margin, pv: r.vol.pv } : null } : {}) }); }
     return out.sort((a, b) => a.close - b.close); };
   // MC 2026-12-07 request 20: every settled paper trade in the book, in the same shape as liveAll, so the paper export under
   // Trades is the live export's twin and the two files compare column for column. A trade the book skipped (capped, stopped,

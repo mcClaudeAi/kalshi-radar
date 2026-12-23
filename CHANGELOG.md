@@ -2,6 +2,9 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.360 (Dec 23, 2026): Which exchange each reading came from
+- [new] Every reading now keeps which exchange its prices came from. When it was not Coinbase, the trade card shows "Prices Kraken backup" (or Bitstamp) with the readings at the buy. A backup exchange's cushion can sit a few tenths off Coinbase's, enough to pass or skip a buy.
+
 ## 1.3.359 (Dec 22, 2026): Buy an all-new lead when the price is high enough
 - [new] Two settings under "Trade check: pass a lead that is all new": "New lead: buy anyway at this price or more" and "New lead: likely line those buys need". With the first set, an all-new lead is bought when its price is at least that much; the second adds a likely-line bar for those buys. Both off (0) on paper and live until you set them. 92 and 0.9 are the tested values.
 
