@@ -2,6 +2,9 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.365 (Dec 23, 2026): Projected lines on the Analytics equity chart
+- [new] The equity chart on Analytics, paper and live, now runs a quarter further than the record with three dashed lines: trend (the pace of the period shown, carried forward), high and low (about two in three outcomes at that pace land between them). They follow the range and the account or rule you have picked. It is the period's pace carried on, not a forecast.
+
 ## 1.3.364 (Dec 23, 2026): Sell when Kalshi lags the coin
 - [new] A new settings section, "Sell when Kalshi lags", on Paper and Live. Once a minute after a buy the tracker works out the cushion for the minutes left; if it is under your number while Kalshi still bids at least your price for your side, it sells. Off (0) on paper and live until you set a price. 80¢ and 0.75 are the tested values. Paper can replay it from the first day it is switched on.
 
