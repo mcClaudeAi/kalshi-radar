@@ -2,6 +2,9 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.364 (Dec 23, 2026): Sell when Kalshi lags the coin
+- [new] A new settings section, "Sell when Kalshi lags", on Paper and Live. Once a minute after a buy the tracker works out the cushion for the minutes left; if it is under your number while Kalshi still bids at least your price for your side, it sells. Off (0) on paper and live until you set a price. 80¢ and 0.75 are the tested values. Paper can replay it from the first day it is switched on.
+
 ## 1.3.363 (Dec 23, 2026): Paper accounts shown one by one
 - [new] Under the paper bank on Home, a box for each paper account (Paper Account 1, 2, 3 and so on, as many as paper is set to buy as) with its share of the bank and of today's profit, beside an All box. Paper buys the same trade for every account, so the shares are even.
 
