@@ -36,14 +36,25 @@ export const BOOK_MAX = 500, BOOK_MIN = 5;   // MC 2026-12-02 was 50, lifted wit
 // 9 to 18 trades each. The bigger size still goes through the size limit, protect profit, the cash floor and the daily stop.
 // 108 of 108 is a run, not a rate: it fits a true 97%, and a loss at the bigger size costs that much more.
 export const STRONG_Z = 1.8;
-export const strongUp = (cfg, r, chk) => { const p = Number(cfg?.strongUp); return chk && p > 0 && (r?.vol?.z ?? -9) >= STRONG_Z - 1e-9 ? Math.min(100, p) : 0; };
+// MC 2026-12-23 Mitchell: "deep dive all my passed trades, see if you can find a new pattern for 100% wins". Of 3,347 passed trade checks
+// since Nov 4 in the price band nothing beat the rule, but coins priced over his 96.5c maximum did when the cushion was 2 or more: Aug
+// 21 to Dec 19, 96.5c to 99c, 424 trades, 2 lost (NEAR Sep 25, DOGE Nov 28), +$436 at $60 on one account, up in every month. The
+// same prices at a cushion of 1.22 to 2 went 267 trades, 8 lost, -$75, so raising the maximum for everything is not the answer.
+// hiPx (0 off, a price) is the maximum for a trade-check buy whose cushion is hiZ (2 unless set) or more; every other rule still
+// applies. Each account its own, off until set. Tried and dropped: 94c+ with a path under 0.3 (131 of 131 since Nov 4, but 12 lost
+// in 380 before it) and 15,000 pairs of readings (the 53 perfect in November won 92.1% in December, the same as any pass).
+// A win here pays about $1.35 against a $59 loss, so these buys keep the plain size (no strongUp) and stand last in the window:
+// the cheaper trades get the room under winCap first, as in the test. Not for later buys, Full Signal, sweep or hand buys.
+export const hiTop = (cfg, z) => { const mx = cfg?.maxAsk ?? 0.99, h = Number(cfg?.hiPx) || 0; return h > mx && z != null && z >= (Number(cfg.hiZ) || 2) - 1e-9 ? h : mx; };
+export const hiOver = (cfg, r) => Number(cfg?.hiPx) > 0 && (r?.ask ?? 0) > (cfg.maxAsk ?? 0.99) + 1e-9;
+export const strongUp = (cfg, r, chk) => { const p = Number(cfg?.strongUp); return chk && p > 0 && !hiOver(cfg, r) && (r?.vol?.z ?? -9) >= STRONG_Z - 1e-9 ? Math.min(100, p) : 0; };
 // MC 2026-12-23 Mitchell, on an ETH later buy at cushion 2.4 that went in at the flat size: "seems like strong picks aren't increasing
 // full signal buys", then "yes separate setting off by default". strongUp was held to trade-check buys because its 108-of-108
 // record is all trade-check buys. strongLate (0 off, to 100) is the same size-up for the tracker's later buys: a later Claude's
 // pick, a Full Signal pick or a Strong cushion buy whose cushion at the buy is 1.8 or more. Not Market sweep (it has its own
 // size) and not hand buys. The later-buy record is thinner: at 1.8 and up, 12 of 12 on paper and 12 of 12 live through Dec 22.
 export const strongLate = (cfg, r, late) => { const p = Number(cfg?.strongLate); return late && p > 0 && (r?.vol?.z ?? -9) >= STRONG_Z - 1e-9 ? Math.min(100, p) : 0; };
-export const OWN_NEW = { lagPx: 0, lagZ: 0.75, strongLate: 0, swPx: 0, swLk: 0, lkSkipZ: 0, strongUp: 0, exitZ: 0, hol: 0, mpZ: 1.3, mpDp: 2.5, mpLk: 0.6, mpMin: 0.85, mpMax: 0.96, mpBuy: 0, scBuy: 0, bcBuy: 0, msBuy: 0, msMin: 0.85, msUsd: 0, msNoLate: 0, msLateMin: 0, mpPreZ: 2, mpNoPre: 0, mpNews: 1, mpCap: 2, mpEdge: 2, mpEnd: 4, mpAfter: 8, lockOff: 0, lockAt2: 0, lockKeep2: 0, lockAt3: 0, lockKeep3: 0, lossTaper: 0, skipSlots: null, skipDays: null };
+export const OWN_NEW = { hiPx: 0, hiZ: 2, lagPx: 0, lagZ: 0.75, strongLate: 0, swPx: 0, swLk: 0, lkSkipZ: 0, strongUp: 0, exitZ: 0, hol: 0, mpZ: 1.3, mpDp: 2.5, mpLk: 0.6, mpMin: 0.85, mpMax: 0.96, mpBuy: 0, scBuy: 0, bcBuy: 0, msBuy: 0, msMin: 0.85, msUsd: 0, msNoLate: 0, msLateMin: 0, mpPreZ: 2, mpNoPre: 0, mpNews: 1, mpCap: 2, mpEdge: 2, mpEnd: 4, mpAfter: 8, lockOff: 0, lockAt2: 0, lockKeep2: 0, lockAt3: 0, lockKeep3: 0, lossTaper: 0, skipSlots: null, skipDays: null };
 // MC 2026-11-22 Steven asked to be able to turn protect profit off. lockOff 1 switches every step off and leaves the numbers
 // saved, so turning it back on brings the same steps back. It is off (0) unless chosen, so nothing changes for anyone else.
 export const lockTiers = c => c?.lockOff === 1 ? [] : [[c?.lockAt, c?.lockKeep], [c?.lockAt2, c?.lockKeep2], [c?.lockAt3, c?.lockKeep3]].map(([a, k]) => [+a || 0, Math.min(90, Math.max(0, +k || 0))]).filter(([a]) => a > 0).sort((x, y) => x[0] - y[0]);
@@ -354,7 +365,7 @@ export function createBooks(D) {
     let size = lab?.size ? Math.min(b.size, BOOK_MAX, Math.max(BOOK_MIN, lab.size(bal, { kf: r.kf, win: r.win }, rS))) : b.size;
     if (lab?.id === 'ms' && Number(cfgP?.msUsd) > 0) size = Math.min(size, Math.max(BOOK_MIN, Number(cfgP.msUsd)));   // MC 2026-12-18 Market sweep's own most per account (kalshi-cloud.js msUsd)
     // MC 2026-12-21 a strong pick at the trade check is bought bigger by this account's strongUp percent (note at strongUp above)
-    { const rv = r.vol ? r : { vol: D.volOf?.(r.ticker) }, up = strongUp(cfgP, rv, lab?.id === 'cpl' && !r.late && !r.hand) || strongLate(cfgP, rv, !r.hand && (lab?.id === 'mp' || lab?.id === 'sc' || (lab?.id === 'cpl' && !!r.late))); if (up) size = Math.min(BOOK_MAX, +(size * (1 + up / 100)).toFixed(2)); }   // MC 2026-12-23 or a strong later buy by strongLate
+    { const rv = r.vol ? r : { ask: r.ask, vol: D.volOf?.(r.ticker) }, up = strongUp(cfgP, rv, lab?.id === 'cpl' && !r.late && !r.hand) || strongLate(cfgP, rv, !r.hand && (lab?.id === 'mp' || lab?.id === 'sc' || (lab?.id === 'cpl' && !!r.late))); if (up) size = Math.min(BOOK_MAX, +(size * (1 + up / 100)).toFixed(2)); }   // MC 2026-12-23 or a strong later buy by strongLate
     // MC 2026-11-21 protect profit in tiers and the progressive stop, the same sums as the main account (buyRoom above)
     { const { run, pk } = dayRun(t, b), riding = ridingOf(Lb), g = buyRoom(cfgP, b.loss, run, pk, riding);
       if (g.room < BOOK_MIN) return skip(b, r, roomWhy(g, b.loss, riding)); if (isFinite(g.room)) size = Math.min(size, g.room); }

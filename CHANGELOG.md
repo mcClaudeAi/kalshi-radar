@@ -2,6 +2,11 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.369 (Dec 23, 2026): Pay more for a big cushion
+- [new] Big cushion: maximum price. A coin over your maximum price can be bought at the trade check, up to this price, when its cushion is 2 or more and it passes every other rule. From Aug 21 to Dec 19, prices of 96.5¢ to 99¢ with a cushion of 2 or more were 424 trades with 2 lost. Off (0) until you set it, on Paper and Live separately. 98.5 is the most it takes.
+- [new] Big cushion: least cushion. The cushion those buys need, 2 unless you change it. Under 2 the same prices lost money.
+- These buys keep your plain trade size, are never sized up, and go after the cheaper trades in the same window.
+
 ## 1.3.368 (Dec 23, 2026): Coinbase readings kept when Coinbase refuses
 - [fixed] About one reading in ten still came from a backup exchange because Coinbase refused the request, and a backup reading can differ enough to change a buy (a HYPE trade read "lead held" on Bitstamp and "lead all new" on Coinbase). When Coinbase refuses now, the tracker uses Coinbase's own minutes from its last answer (under 75 seconds old) with Coinbase's price right now, and only goes to Kraken or Bitstamp when it has neither.
 - [improved] Just before each trade check the tracker reads all nine coins from Coinbase once, so the check has Coinbase minutes on hand for every coin.
