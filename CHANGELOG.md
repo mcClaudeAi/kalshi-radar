@@ -2,6 +2,9 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.367 (Dec 23, 2026): Trades by day table fits the phone
+- [fixed] On a phone, the Trades by day table on Analytics sat off to the right of its card and ran past the edge of the screen. It now sits inside the card.
+
 ## 1.3.366 (Dec 23, 2026): Projection caption moved clear of the high label
 - [fixed] On the Analytics equity chart the "projected" caption sat on top of the high label. It now sits at the foot of the projected stretch.
 
