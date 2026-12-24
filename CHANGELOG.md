@@ -2,6 +2,9 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.376 (Dec 24, 2026): Paper says why it sat out
+- [fixed] A paper card on a holiday said the time was switched off in your schedule. It now says it is sitting out the holiday, and the cushion that would have let it through. Off half hours say which half hour.
+
 ## 1.3.375 (Dec 24, 2026): Readings on the live dot, and the sell line for every account
 - [new] Hover the live dot on a chart, or tap it on a phone, to see the cushion and likely line right now beside what they were at the buy, plus the cushion for the minutes left. A tap stays for 12 seconds; tap again to close. It only asks for a reading while it shows.
 - [improved] The Sell line under a trade held in several accounts now gives the total for all of them, with what holding pays if it wins or loses, and Main's own figure after it.
