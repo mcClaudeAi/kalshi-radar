@@ -3257,23 +3257,30 @@ export function createKalshi(state, env, keep) {
   // sweep. It returns the reasons it would be skipped, [] when it would still be bought, null when it was bought by hand or its
   // readings were not kept. Left out because they hang on the other trades of the day: most trades a window, protect profit,
   // the daily stops, the crowd test and coins sitting out a cold spell. It only reads; nothing here is used to buy.
+  // MC 2026-12-23 Mitchell, on HYPE Dec 5 ("still taken") and BTC Nov 22 (no tag): "these are the unavoidable ones?". Neither was. HYPE was
+  // read at 91.1c and filled at 86c: the price-fell check (dropWhy, on since Dec 8) passes on that now, so a buy from before that
+  // day is held to it by its fill. Later buys went through the check itself and are not judged again. BTC's readings were not
+  // kept, but its price alone is under the Full Signal floor: price, half hour, coin and switches are now judged without readings.
+  const DROP_FROM = Date.parse('2026-12-08T13:00:00Z');
   function nowWhy(x, kind) {
     if (kind === 'hand') return null; const c = cfgL, b = rec.get(x.tk), v = x.vol || (x.late ? rec4.get(x.tk)?.vol : b?.vol) || null, chk = kind === 'chk', cn = x.coin, f = [];
-    if (!v || v.z == null) return null; const ask = x.ask ?? x.paperPx ?? x.fl?.ask ?? (chk ? b?.ask : null) ?? x.px, px = (chk && b?.avgN) || ask, z = +v.z, left = (x.close - x.at) / 60000, ct = q => (q * 100).toFixed(1).replace(/\.0$/, '') + '¢', pc = q => (q * 100).toFixed(2) + '%', n2 = q => +(+q).toFixed(2);
+    const rd = !!v && v.z != null, ask = x.ask ?? x.paperPx ?? x.fl?.ask ?? (chk ? b?.ask : null) ?? x.px, px = (chk && b?.avgN) || ask, z = rd ? +v.z : null, left = (x.close - x.at) / 60000, ct = q => (q * 100).toFixed(1).replace(/\.0$/, '') + '¢', pc = q => (q * 100).toFixed(2) + '%', n2 = q => +(+q).toFixed(2);
     if (c.coins?.length && !c.coins.includes(cn)) f.push(`${cn} is turned off`);
-    if (+c.cbOnly === 1 && v.from && v.from !== 'adv' && v.from !== 'exchange') f.push(`read from ${SRCNM[v.from] || v.from}, not Coinbase`);
-    if (holOff(c, x.at, etHour)) f.push(`holiday (${holName(x.at, etHour)})`); else if (offAt(c, x.at, etHour) && !(chk && offPass(c, { vol: v }, x.at, etHour))) f.push(`${slotName(slotOf(x.at, etHour))} is off`);
+    if (+c.cbOnly === 1 && v?.from && v.from !== 'adv' && v.from !== 'exchange') f.push(`read from ${SRCNM[v.from] || v.from}, not Coinbase`);
+    if (holOff(c, x.at, etHour)) f.push(`holiday (${holName(x.at, etHour)})`); else if (offAt(c, x.at, etHour) && !(chk && (offPass(c, { vol: v }, x.at, etHour) || (!rd && Number(c.offZ) > 0)))) f.push(`${slotName(slotOf(x.at, etHour))} is off`);
     if (c.mpNews !== 0 && newsAt(x.close)) f.push('release blackout');
-    const band = (lo, hi) => { if (ask < lo - 1e-9) f.push(`price ${ct(ask)} under ${ct(lo)}`); else if (ask > hi + 1e-9) f.push(`price ${ct(ask)} over ${ct(hi)}`); }, zMin = q => { if (z < q - 1e-9) f.push(`cushion ${n2(z)} under ${n2(q)}`); };
-    if (chk) { zMin(Number(c.chkZ) || 1); if (!lkPass(c, v.lk, z)) f.push(v.lk == null ? 'no likely line' : `likely line ${pc(v.lk)} under ${n2(c.chkLk)}%`); if (!swPass(c, v.sw, px, v.lk)) f.push('lead all new'); if (!gapOk(c, v)) f.push('spike past the trend');
+    const band = (lo, hi) => { if (ask < lo - 1e-9) f.push(`price ${ct(ask)} under ${ct(lo)}`); else if (ask > hi + 1e-9) f.push(`price ${ct(ask)} over ${ct(hi)}`); }, zMin = q => { if (rd && z < q - 1e-9) f.push(`cushion ${n2(z)} under ${n2(q)}`); };
+    if (x.at < DROP_FROM && x.px > 0) { const d = Math.max(0, Math.min(10, +(c.dropC ?? 2) || 0)), fell = (ask - x.px) * 100; if (d && fell >= d - 1e-6) f.push(`price fell ${fell.toFixed(1)}¢ before the order`); }
+    if (chk && !rd) band(c.minAsk ?? 0.9, Math.max(c.maxAsk ?? 0.99, Number(c.hiPx) || 0));
+    else if (chk) { zMin(Number(c.chkZ) || 1); if (!lkPass(c, v.lk, z)) f.push(v.lk == null ? 'no likely line' : `likely line ${pc(v.lk)} under ${n2(c.chkLk)}%`); if (!swPass(c, v.sw, px, v.lk)) f.push('lead all new'); if (!gapOk(c, v)) f.push('spike past the trend');
       if (+c.chkLone && b && loneOf(c, b, winOf(b.close))) f.push('lone turn'); if (v.dp != null && v.dp <= -2) f.push(`swung ${n2(v.dp)} moves`); if (v.r2 != null && v.r2 >= 0.7) f.push('path too straight'); band(c.minAsk ?? 0.9, hiTop(c, z)); }
-    else if (kind === 'late') { if (c.lateBuy !== 1) f.push('later buys are off'); const m = c.lateM ?? 0.2; zMin(Math.max(1 + m, c.lateZ ?? 1)); if (v.dp != null && v.dp <= -2 + m) f.push(`swung ${n2(v.dp)} moves`); if (v.r2 != null && v.r2 >= 0.7 - m) f.push('path too straight'); band(c.minAsk ?? 0.9, c.maxAsk ?? 0.99); }
-    else if (kind === 'mp') { if (c.mpBuy !== 1) f.push('Full Signal picks are off'); zMin(c.mpZ ?? MPZ); const lb = c.mpLk ?? MPLK; if (lb > 0 && !(v.lk >= lb / 100 - 1e-12)) f.push(v.lk == null ? 'no likely line' : `likely line ${pc(v.lk)} under ${n2(lb)}%`); if (v.dp != null && v.dp <= -(c.mpDp ?? MPD)) f.push(`swung ${n2(v.dp)} moves`); band(c.mpMin ?? 0.85, c.mpMax ?? MPX);
-      if (x.mpE != null && x.mpE < (c.mpEdge ?? MPE) - 1e-9) f.push(`check +${n2(x.mpE)}¢ under +${n2(c.mpEdge ?? MPE)}¢`); if (left > 10.05) { if (c.mpNoPre === 1) f.push('before the trade check'); else if (z < (c.mpPreZ ?? 2) - 1e-9) f.push(`cushion ${n2(z)} under ${n2(c.mpPreZ ?? 2)} before the trade check`); } else if (left < (c.mpEnd ?? 4) - 0.05) f.push(`under ${c.mpEnd ?? 4} min left`); }
+    else if (kind === 'late') { if (c.lateBuy !== 1) f.push('later buys are off'); const m = c.lateM ?? 0.2; zMin(Math.max(1 + m, c.lateZ ?? 1)); if (v?.dp != null && v.dp <= -2 + m) f.push(`swung ${n2(v.dp)} moves`); if (v?.r2 != null && v.r2 >= 0.7 - m) f.push('path too straight'); band(c.minAsk ?? 0.9, c.maxAsk ?? 0.99); }
+    else if (kind === 'mp') { if (c.mpBuy !== 1) f.push('Full Signal picks are off'); zMin(c.mpZ ?? MPZ); const lb = c.mpLk ?? MPLK; if (rd && lb > 0 && !(v.lk >= lb / 100 - 1e-12)) f.push(v.lk == null ? 'no likely line' : `likely line ${pc(v.lk)} under ${n2(lb)}%`); if (v?.dp != null && v.dp <= -(c.mpDp ?? MPD)) f.push(`swung ${n2(v.dp)} moves`); band(c.mpMin ?? 0.85, c.mpMax ?? MPX);
+      if (x.mpE != null && x.mpE < (c.mpEdge ?? MPE) - 1e-9) f.push(`check +${n2(x.mpE)}¢ under +${n2(c.mpEdge ?? MPE)}¢`); if (left > 10.05) { if (c.mpNoPre === 1) f.push('before the trade check'); else if (rd && z < (c.mpPreZ ?? 2) - 1e-9) f.push(`cushion ${n2(z)} under ${n2(c.mpPreZ ?? 2)} before the trade check`); } else if (left < (c.mpEnd ?? 4) - 0.05) f.push(`under ${c.mpEnd ?? 4} min left`); }
     else if (kind === 'sc') { if (c.scBuy !== 1) f.push('Strong cushion is off'); }
     else if (kind === 'bc') { if (c.bcBuy !== 1) f.push('BTC catch-up is off'); else zMin(bcZOf(c)); }
     else if (kind === 'ms') { if (c.msBuy !== 1) f.push('Market sweep is off'); else if (ask < msMinOf(c) - 1e-9) f.push(`price ${ct(ask)} under ${ct(msMinOf(c))}`); }
-    return f; }
+    return f.length || rd ? f : null; }
   const kindOf = x => x.hand ? 'hand' : x.mp || x.strat === 'mp' ? 'mp' : x.bc ? 'bc' : x.sc || x.strat === 'sc' ? 'sc' : x.ms ? 'ms' : x.late ? 'late' : 'chk';
   async function liveAll(skips = false) { if (skips === 'slow') return { now: Date.now(), calls: kLog.length, from: kLog[0]?.[0] || null, slow: kSlow, src: vSrc };
     await load(); await books.load();

@@ -2,7 +2,11 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
-## 1.3.370 (Dec 24, 2026): Would today's settings take it?
+## 1.3.371 (Dec 23, 2026): Past trades judged on the price drop too
+- [fixed] Live Analytics said "still taken" on a trade whose price had dropped before the order went in. Trades from before the price-fell check (Dec 8) are now held to it.
+- [improved] A trade whose readings were not kept is still judged on its price, half hour, coin and switches. If those all pass, it says it can't tell.
+
+## 1.3.370 (Dec 23, 2026): Would today's settings take it?
 - [new] Live Analytics, Every trade: each past trade now says whether today's settings would skip it, with the reason (cushion, likely line, price, half hour off and so on), or would still take it. Tap a trade for every reason.
 - [new] A summary above the list: how many losses and wins today's settings would skip and what that adds up to, with buttons to show only the skipped or only the still-taken trades. It updates when you change a live setting. Buys by hand, the window cap, Protect profit and the daily stops are left out.
 
