@@ -3178,6 +3178,12 @@ function kxPushAlerts(P){const A=P.alert||(P.alert=Object.fromEntries(PN_AL.map(
 async function pnTogQ(){if(!PN.prefs||!PN.ep)return;PN.prefs.quiet=PN.prefs.quiet!==true;pnPaint();const r=await api('/api/push',{op:'prefs',endpoint:PN.ep,prefs:PN.prefs});if(r.prefs)PN.prefs=r.prefs;pnPaint()}
 function kxPaperFree(){return !(kxLv()?.on)}
 function kxFreeCmd(type,args){return kxPaperFree()&&(type==='kalshiPaperBuy'||type==='kalshiPaperSell'||(type==='kalshiSet'&&args?.book!=='live')||(type==='kalshiStrat'&&args&&args.book==='paper'))}
+// "wouldnt take" .74). The save had gone through. The form was marked out of date the moment the tracker said done, and the next
+// read drew it again; when that read had left before the tracker republished, the form came back with the old numbers and then
+// held them. The form now keeps what was typed until a read carries the saved values (up to about 10 seconds), then draws once.
+async function kxSetFresh(args){const want=Object.entries(args||{}).filter(([k,v])=>typeof v==='number'),cfgNow=()=>{const K=ST.D?.kalshi,lv=K?.live?.live;return args?.sub?(lv?.books||[]).find(b=>b.id===args.sub)?.cfg:args?.book==='live'?lv?.cfg:K?.cfg};
+  for(let i=0;i<9;i++){try{if(args?.book==='live'){KX.fullAt=0;await kxPoll()}await load()}catch{}if(want.every(([k,v])=>Math.abs((cfgNow()?.[k]??1e9)-v)<1e-6))break;await sleep(900)}
+  if(ST.tab!=='kset'&&ST.tab!=='kslive')return;const w=document.querySelector('.kx-setw');if(w)w.dataset.stale='1';if(!$('#modal').classList.contains('on'))render()}
 async function cmd(type,args,label){
   if(ST.fv){toast(`This is ${ST.fv.name}'s dashboard. Settings only change from your own.`);return null}
   if(!ST.me.control&&!kxFreeCmd(type,args)){unlockFlow();return null}
@@ -3193,7 +3199,7 @@ async function cmd(type,args,label){
     if(c&&c.status==='running')t.upd(many?'Moving money, one account at a time. This can take a minute or two…':'The bot is on it…');
     // MC 2026-12-07 request 19: a settings form the tracker answers "Nothing changed" to is drawn again from the tracker's own
     // numbers, like a saved one. The page only sends what it reads as a change, so that answer means the form was out of date.
-    if(c&&['done','failed','expired'].includes(c.status)){(c.status==='done'?t.ok:t.err)(label,c.msg||c.status);if((c.status==='done'||/^Nothing changed/.test(c.msg||''))&&(ST.tab==='kset'||ST.tab==='kslive')){const w=document.querySelector('.kx-setw');if(w)w.dataset.stale='1'}load();if(ST.tab==='controls')render();return c}}
+    if(c&&['done','failed','expired'].includes(c.status)){(c.status==='done'?t.ok:t.err)(label,c.msg||c.status);if((c.status==='done'||/^Nothing changed/.test(c.msg||''))&&(ST.tab==='kset'||ST.tab==='kslive')&&type==='kalshiSet')kxSetFresh(args);else{if((c.status==='done'||/^Nothing changed/.test(c.msg||''))&&(ST.tab==='kset'||ST.tab==='kslive')){const w=document.querySelector('.kx-setw');if(w)w.dataset.stale='1'}load()}if(ST.tab==='controls')render();return c}}
   t.err(label,'No answer yet. See Controls → Activity.');return null}
 const liveOpen=()=>(ST.D?.open||[]).filter(x=>x.live);
 async function sellFlow(mint,pct){const D=ST.D,o=(D.open||[]).find(x=>x.mint===mint);if(!o){toastP('','').err('Already closed','That copy is no longer open.');return}
@@ -7814,7 +7820,7 @@ function kxAutoUpd(){let repo='';try{repo=localStorage.getItem('kr-repo')||''}ca
     try{localStorage.setItem('kr-repo',r)}catch{}window.open(`https://github.com/${r}/new/main?filename=${encodeURIComponent('.github/workflows/update.yml')}&value=${encodeURIComponent(KR_WF)}`,'_blank','noopener');closeModal()}}
 // MC 2026-11-08 version and update check. Each copy updates itself once a day from the stable branch (GitHub Action in the repo);
 // this only tells the owner whether a newer release is out and when it will arrive.
-const KR_VERSION='1.3.372',KR_DATE='Dec 24, 2026';
+const KR_VERSION='1.3.373',KR_DATE='Dec 24, 2026';
 async function kxVerCheck(){const e=$('#kxver');if(!e)return;try{const r=await fetch('https://raw.githubusercontent.com/mcClaudeAi/kalshi-radar/stable/VERSION',{cache:'no-store'});if(!r.ok)return;const v=(await r.text()).trim();
   const cmp=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)-(y[i]||0)}return 0};
   e.innerHTML=cmp(v,KR_VERSION)>0?`<span class="warn">Version ${esc(v)} is out.</span> It installs on its own within the hour. <a href="#" onclick="kxUpdNow();return false">Update now</a>`:`released ${KR_DATE} · up to date`}catch{}}
