@@ -54,7 +54,7 @@ export const strongUp = (cfg, r, chk) => { const p = Number(cfg?.strongUp); retu
 // pick, a Full Signal pick or a Strong cushion buy whose cushion at the buy is 1.8 or more. Not Market sweep (it has its own
 // size) and not hand buys. The later-buy record is thinner: at 1.8 and up, 12 of 12 on paper and 12 of 12 live through Dec 22.
 export const strongLate = (cfg, r, late) => { const p = Number(cfg?.strongLate); return late && p > 0 && (r?.vol?.z ?? -9) >= STRONG_Z - 1e-9 ? Math.min(100, p) : 0; };
-export const OWN_NEW = { hiPx: 0, hiZ: 2, lagPx: 0, lagZ: 0.75, strongLate: 0, swPx: 0, swLk: 0, lkSkipZ: 0, strongUp: 0, exitZ: 0, hol: 0, mpZ: 1.3, mpDp: 2.5, mpLk: 0.6, mpMin: 0.85, mpMax: 0.96, mpBuy: 0, scBuy: 0, bcBuy: 0, msBuy: 0, msMin: 0.85, msUsd: 0, msNoLate: 0, msLateMin: 0, mpPreZ: 2, mpNoPre: 0, mpNews: 1, mpCap: 2, mpEdge: 2, mpEnd: 4, mpAfter: 8, lockOff: 0, lockAt2: 0, lockKeep2: 0, lockAt3: 0, lockKeep3: 0, lossTaper: 0, skipSlots: null, skipDays: null };
+export const OWN_NEW = { holZ: 0, hiPx: 0, hiZ: 2, lagPx: 0, lagZ: 0.75, strongLate: 0, swPx: 0, swLk: 0, lkSkipZ: 0, strongUp: 0, exitZ: 0, hol: 0, mpZ: 1.3, mpDp: 2.5, mpLk: 0.6, mpMin: 0.85, mpMax: 0.96, mpBuy: 0, scBuy: 0, bcBuy: 0, msBuy: 0, msMin: 0.85, msUsd: 0, msNoLate: 0, msLateMin: 0, mpPreZ: 2, mpNoPre: 0, mpNews: 1, mpCap: 2, mpEdge: 2, mpEnd: 4, mpAfter: 8, lockOff: 0, lockAt2: 0, lockKeep2: 0, lockAt3: 0, lockKeep3: 0, lossTaper: 0, skipSlots: null, skipDays: null };
 // MC 2026-11-22 Steven asked to be able to turn protect profit off. lockOff 1 switches every step off and leaves the numbers
 // saved, so turning it back on brings the same steps back. It is off (0) unless chosen, so nothing changes for anyone else.
 export const lockTiers = c => c?.lockOff === 1 ? [] : [[c?.lockAt, c?.lockKeep], [c?.lockAt2, c?.lockKeep2], [c?.lockAt3, c?.lockKeep3]].map(([a, k]) => [+a || 0, Math.min(90, Math.max(0, +k || 0))]).filter(([a]) => a > 0).sort((x, y) => x[0] - y[0]);
@@ -138,7 +138,17 @@ export const offAt = (c, t, etHour) => offSlots(c).has(slotOf(t, etHour)) || day
 // in those half hours all won): "give me a setting inside the schedules for take trades inside the off schedule with cushion of".
 // offZ (0 off, 1.3 to 3): a trade-check buy in an off half hour still goes when its cushion is at least this. Holidays stay off,
 // and so does everything that is not the trade check (later buys, Full Signal, sweeps, Strong cushion, BTC catch-up).
-export const offPass = (c, r, t, etHour) => Number(c?.offZ) > 0 && !holOff(c, t, etHour) && (r?.vol?.z ?? -9) >= Number(c.offZ) - 1e-9;
+// MC 2026-12-24 Mitchell, on Christmas Eve: "is there a methodology similar to off half hours still taking 1.6 and higher, would that make
+// sense for holidays?", then "if holidays are skipped on, have a setting to still take trades over 1.8 with all our other settings".
+// holZ (0 off, to 3) does for a holiday what offZ does for a half hour: a trade-check buy still goes when its cushion is at least
+// this. 1.6 was tried first and is wrong here: on Thanksgiving and the day after, cushions of 1.6 to 1.8 lost 3 of 14 while 1.8
+// and up lost none of 14 (36 of 36 on five holidays since Labor Day). A holiday that falls in an off half hour has to clear both
+// bars. Later buys, Full Signal, sweeps, Strong cushion and BTC catch-up still sit the holiday out: only the trade check was tested.
+const zOver = (r, bar) => Number(bar) > 0 && (r?.vol?.z ?? -9) >= Number(bar) - 1e-9, slotShut = (c, t, etHour) => offSlots(c).has(slotOf(t, etHour)) || dayOff(c, t, etHour);
+const holShut = (c, r, t, etHour) => holOff(c, t, etHour) && !zOver(r, c?.holZ);
+export const offPass = (c, r, t, etHour) => !holShut(c, r, t, etHour) && (!slotShut(c, t, etHour) || zOver(r, c?.offZ));
+export const offWhy = (c, r, t, etHour) => { const need = bar => Number(bar) > 0 ? `, cushion ${r?.vol?.z ?? 'unknown'} is under the ${bar} it needs there` : '';
+  return holShut(c, r, t, etHour) ? `sitting out ${holName(t, etHour)} (holidays off, Settings, Schedule)${need(c?.holZ)}` : `off schedule (${slotName(slotOf(t, etHour))} ET half hour)${need(c?.offZ)}`; };
 export const slotName = s => `${(Math.floor(s / 2) % 12) || 12}:${s % 2 ? '30' : '00'} ${s < 24 ? 'AM' : 'PM'}`;
 // MC 2026-11-21 a hand buy filled 1 of 40 and nothing could buy the rest; selling that one to start again left the market
 // counted as held, so it could not be bought at all. addOf(x, side, size) reads the row an account already has for a market:
@@ -441,7 +451,7 @@ export function createBooks(D) {
       if (paused(b)) { for (const r of hits) skip(b, r, pausedWhy(b), true); return; }   // written down like Main's pause, so Trades says why
       try {
         for (const r of hits) {
-          if (offNow && !offPass(cfgP, r, now, D.etHour)) { skip(b, r, holOff(cfgP, now, D.etHour) ? `sitting out ${holName(now, D.etHour)} (holidays off, Settings, Schedule)` : `off schedule (${slotName(sl)} ET half hour)${Number(cfgP.offZ) > 0 ? `, cushion ${r.vol?.z ?? 'unknown'} is under the ${cfgP.offZ} it needs there` : ''}`); continue; }
+          if (offNow && !offPass(cfgP, r, now, D.etHour)) { skip(b, r, offWhy(cfgP, r, now, D.etHour)); continue; }
           const g = gate(sid, r); if (!g.ok) { skip(b, r, g.why); continue; }
           try { await buy(b, r, g.lab, cfgP, bench, sends, missed); } catch (e) { fail(b, 'order error: ' + e.message); }
         }

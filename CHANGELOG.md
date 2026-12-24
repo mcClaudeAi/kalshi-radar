@@ -2,6 +2,10 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.372 (Dec 24, 2026): Holidays: still buy strong coins
+- [new] On a holiday you sit out, still buy if the cushion is at least. With Sit out US holidays on, the trade check still buys a coin at this cushion or more when it passes every other rule. 1.8 is the tested setting. Off (0) until you set it, on Paper and Live separately. Later buys and Full Signal picks still sit the holiday out.
+- [fixed] The Sit out US holidays switch on the Paper page was not saved. It is now.
+
 ## 1.3.371 (Dec 23, 2026): Past trades judged on the price drop too
 - [fixed] Live Analytics said "still taken" on a trade whose price had dropped before the order went in. Trades from before the price-fell check (Dec 8) are now held to it.
 - [improved] A trade whose readings were not kept is still judged on its price, half hour, coin and switches. If those all pass, it says it can't tell.
