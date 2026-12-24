@@ -759,9 +759,21 @@ function chartRead(all, side, nowS) {
 // the reading itself (from) through to the trade card. Nothing about how or when a price is asked changes.
 const vSrc = [];
 const vSrcAdd = (c, from, why) => { vSrc.push([Date.now(), c, from, why.join('; ') || null]); if (vSrc.length > 800) vSrc.splice(0, vSrc.length - 800); };
-async function volAt(c, strike, side) {
-  const pid = CBPID[c]; if (!pid || !(strike > 0)) return null;
-  try {
+// MC 2026-12-23 Mitchell, on a HYPE buy at 5:05 PM that his tracker read as "lead held" and Steve's as "lead all new": "lets get a
+// proper proper fix". His reading came from Bitstamp (lead age 0.97, cushion 1.27) and Steve's from Coinbase (1.07 and 1.87); on
+// Coinbase's prices his own rule would have passed on it. The retry above took backup readings from a third to a tenth, not to none:
+// the log shows Coinbase refusing single requests with nothing else in flight (95 readings in 3 minutes, a third refused), so the
+// limit is not this tracker's own pace, it is shared with whoever else calls Coinbase from the same Cloudflare addresses. Asking
+// less often cannot fix that, so three things change. (1) The same coin asked again within 2 seconds shares one answer (one burst
+// held HYPE three times). (2) Every answer from Coinbase is kept; when both lists refuse and the kept minutes are under 75 seconds
+// old, the reading is built on them with Coinbase's live price as the newest minute, and only without that does Kraken stand in.
+// (3) In the 40 seconds before each trade check all nine coins are asked once, a third of a second apart (cbWarm), so the check
+// has kept minutes for a coin it has not read yet this window. Tried and dropped: spacing the nine requests out (the refusals do
+// not follow the bursts) and a longer third retry (a refused coin was still refused a second later half the time).
+const CBKEEP = {}, cbFly = {};
+function cbTwo(c, pid) {
+  const f = cbFly[c]; if (f && Date.now() - f.at < 2000) return f.p;
+  const p = (async () => {
     const now = Math.floor(Date.now() / 1000), why = []; let all = null, from = 'adv';
     // MC 2026-12-23 the first trade check on the source log (7:35 AM): SOL, BTC, ETH, XRP and DOGE read from Coinbase; BNB, ZEC, HYPE
     // and NEAR, asked in the same instant, were refused with 429 (too many at once) on one or both Coinbase lists, and ZEC, HYPE and
@@ -772,6 +784,29 @@ async function volAt(c, strike, side) {
     try { all = await ask2(() => advCandles(pid, now - 299 * 60, now), 'adv'); if (!all || all.length < 20) why.push(`adv ${all ? all.length + ' minutes' : 'nothing'}`); } catch (e) { why.push(`adv ${String(e.message).slice(0, 60)}`); console.log(`vol ${c}: ${e.message}`); }
     // MC 2026-12-19 the exchange list is asked with a time range: asked without one, Coinbase answers from a copy 3 to 4 minutes old
     if (!all || all.length < 20) { from = 'exchange'; try { const exq = () => fetch(`https://api.exchange.coinbase.com/products/${pid}/candles?granularity=60&start=${new Date(Date.now() - 299 * 60000).toISOString()}&end=${new Date().toISOString()}`, { headers: CBH }); let r = await exq(); if (r.status === 429) { await sleep(300 + Math.floor(Math.random() * 150)); r = await exq(); if (r.ok) why.push('exchange 429, answered on a retry'); } if (r.ok) all = (await r.json()).slice(0, 300); else { why.push(`exchange ${r.status}`); console.log(`vol ${c}: exchange list ${r.status}`); all = null; } } catch (e) { why.push('exchange threw'); console.log(`vol ${c}: exchange list threw`); all = null; } }
+    if (all) all = all.filter(k => +k[5] > 0);
+    if (all && all.length >= 20) CBKEEP[c] = { at: Date.now(), all, from };
+    return { all, from, why };
+  })();
+  cbFly[c] = { at: Date.now(), p }; return p;
+}
+// Coinbase's price right now, for a reading built on kept minutes. The exchange ticker carries its own time and is only taken when
+// that is under a minute old (on Dec 19 it answered at once with an hour-old price).
+async function cbSpot(pid) {
+  for (const [u, f] of [[`https://api.coinbase.com/v2/prices/${pid}/spot`, j => j?.data?.amount], [`https://api.coinbase.com/api/v3/brokerage/market/products/${pid}`, j => j?.price], [`https://api.exchange.coinbase.com/products/${pid}/ticker`, j => Date.now() - Date.parse(j?.time) < 60000 ? j?.price : null]]) {
+    try { const r = await fetch(u, { headers: CBH, signal: AbortSignal.timeout(2000) }); if (!r.ok) continue; const v = Number(f(await r.json())); if (v > 0) return v; } catch { } }
+  return null;
+}
+let cbWarmW = 0;
+function cbWarm(now) {
+  const el = now % 900000, w = now - el; if (el < 260000 || el > 286000 || cbWarmW === w) return; cbWarmW = w;
+  (async () => { for (const c of Object.keys(CBPID)) { if (Date.now() - (CBKEEP[c]?.at || 0) > 20000) { await cbTwo(c, CBPID[c]).catch(() => { }); await sleep(330); } } })().catch(() => { });
+}
+async function volAt(c, strike, side) {
+  const pid = CBPID[c]; if (!pid || !(strike > 0)) return null;
+  try {
+    const now = Math.floor(Date.now() / 1000), cb = await cbTwo(c, pid), why = cb.why.slice(); let all = cb.all ? cb.all.slice() : null, from = cb.from, kept = 0;
+    if (!all || all.length < 20) { const k = CBKEEP[c], ks = k ? Math.round((Date.now() - k.at) / 1000) : null; if (k && ks < 75) { const p0 = await cbSpot(pid); if (p0 > 0) { all = k.all.slice(); from = k.from; kept = p0; why.push(`Coinbase's minutes from ${ks}s ago with its price now`); } else why.push(`Coinbase's minutes from ${ks}s ago, but no price now`); } }
     // MC 2026-11-22 Mitchell: if Coinbase errors out, read the price somewhere else. With both Coinbase lists refused (it has
     // turned the tracker away with 429s near the trade check before) there was no reading at all and the playbook skipped the
     // coin. Kraken's minute candles now stand in, in the same shape; the reading's source says kraken so it can be told apart.
@@ -781,6 +816,7 @@ async function volAt(c, strike, side) {
     if (all) all = all.filter(k => +k[5] > 0);
     if (!all || all.length < 20) { if (all) why.push(`${from} ${all.length} traded minutes`); from = 'kraken'; all = await krCandles(c).catch(e => { why.push(`kraken ${String(e?.message || e).slice(0, 50)}`); return null; }); if (!all || all.length < 20) { why.push(`kraken ${all ? all.length + ' traded minutes' : 'nothing'}`); from = 'bitstamp'; all = await bsCandles(c).catch(() => null); } if (!all || all.length < 20) { vSrcAdd(c, 'none', why); console.log(`vol ${c}: no candles from Coinbase, Kraken or Bitstamp`); return null; } }
     all.sort((a, b) => a[0] - b[0]);   // oldest first: [time, low, high, open, close, volume]
+    if (kept) { const m0 = now - now % 60, L = all[all.length - 1]; if (L[0] === m0) all[all.length - 1] = [L[0], Math.min(L[1], kept), Math.max(L[2], kept), L[3], kept, L[5]]; else if (L[0] < m0) all.push([m0, kept, kept, kept, kept, 1]); }   // MC 2026-12-23 kept minutes: Coinbase's price now is the newest minute's close, as a fresh list would have had it
     // MC 2026-12-19 Coinbase's exchange feed froze at 11:03 AM (BTC stuck at 47,159.99, BNB at 455.50, while Kraken and Coinbase's own
     // spot price moved on) and Mitchell's charts went blank; readings after it put NEAR's 94c NO on the wrong side of its target.
     // Fresh candles were only asked of Kraken when Coinbase sent fewer than 20, never when it sent plenty of old ones. Now when
@@ -2410,6 +2446,7 @@ export function createKalshi(state, env, keep) {
     try { await bSettle(now); } catch (e) { say('BTC catch-up settle error: ' + e.message); }
     try { await trendCheck(now); } catch (e) { say('trend check error: ' + e.message); }
     try { await lagCheck(now); } catch (e) { say('lag sell error: ' + e.message); }
+    try { cbWarm(now); } catch { }   // MC 2026-12-23 Coinbase's minutes for all nine coins, asked just before the trade check
     try { await minute10(now, out); } catch (e) { say('minute 10 error: ' + e.message); }
     try { await keepFill(now); } catch (e) { say('share fill error: ' + e.message); }
     try { await settle3(now); } catch (e) { say('minute 10 settle error: ' + e.message); }

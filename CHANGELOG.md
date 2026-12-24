@@ -2,6 +2,12 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.368 (Dec 23, 2026): Coinbase readings kept when Coinbase refuses
+- [fixed] About one reading in ten still came from a backup exchange because Coinbase refused the request, and a backup reading can differ enough to change a buy (a HYPE trade read "lead held" on Bitstamp and "lead all new" on Coinbase). When Coinbase refuses now, the tracker uses Coinbase's own minutes from its last answer (under 75 seconds old) with Coinbase's price right now, and only goes to Kraken or Bitstamp when it has neither.
+- [improved] Just before each trade check the tracker reads all nine coins from Coinbase once, so the check has Coinbase minutes on hand for every coin.
+- [improved] The same coin asked twice within two seconds shares one answer, which cuts the number of requests to Coinbase.
+- [fixed] Full details on a trade said "waiting for the coin's Coinbase reading" even when the reading came from Kraken or Bitstamp. It names the exchange now.
+
 ## 1.3.367 (Dec 23, 2026): Trades by day table fits the phone
 - [fixed] On a phone, the Trades by day table on Analytics sat off to the right of its card and ran past the edge of the screen. It now sits inside the card.
 
