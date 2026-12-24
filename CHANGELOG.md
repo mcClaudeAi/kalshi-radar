@@ -2,6 +2,10 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.370 (Dec 24, 2026): Would today's settings take it?
+- [new] Live Analytics, Every trade: each past trade now says whether today's settings would skip it, with the reason (cushion, likely line, price, half hour off and so on), or would still take it. Tap a trade for every reason.
+- [new] A summary above the list: how many losses and wins today's settings would skip and what that adds up to, with buttons to show only the skipped or only the still-taken trades. It updates when you change a live setting. Buys by hand, the window cap, Protect profit and the daily stops are left out.
+
 ## 1.3.369 (Dec 23, 2026): Pay more for a big cushion
 - [new] Big cushion: maximum price. A coin over your maximum price can be bought at the trade check, up to this price, when its cushion is 2 or more and it passes every other rule. From Aug 21 to Dec 19, prices of 96.5¢ to 99¢ with a cushion of 2 or more were 424 trades with 2 lost. Off (0) until you set it, on Paper and Live separately. 98.5 is the most it takes.
 - [new] Big cushion: least cushion. The cushion those buys need, 2 unless you change it. Under 2 the same prices lost money.

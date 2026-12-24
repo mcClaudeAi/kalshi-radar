@@ -3251,12 +3251,37 @@ export function createKalshi(state, env, keep) {
   // MC 2026-12-20 Mitchell asked how often live passes because the price fell since the read, and how those markets ended. The
   // export held fills only and the page keeps the last 150 orders, about a day. skips=true returns the orders that were passed
   // instead, each with its reason, the price read and how the market settled. The normal export is unchanged.
+  // MC 2026-12-23 Mitchell, on the list of his 108 live losses: "would be cool in analytics to see live past trades and see settings now
+  // prevent this take". nowWhy reads one filled trade against Main's settings of this minute, with the same tests the buys go
+  // through, by how it was bought: the trade check, a later buy, a Full Signal pick, Strong cushion, BTC catch-up or Market
+  // sweep. It returns the reasons it would be skipped, [] when it would still be bought, null when it was bought by hand or its
+  // readings were not kept. Left out because they hang on the other trades of the day: most trades a window, protect profit,
+  // the daily stops, the crowd test and coins sitting out a cold spell. It only reads; nothing here is used to buy.
+  function nowWhy(x, kind) {
+    if (kind === 'hand') return null; const c = cfgL, b = rec.get(x.tk), v = x.vol || (x.late ? rec4.get(x.tk)?.vol : b?.vol) || null, chk = kind === 'chk', cn = x.coin, f = [];
+    if (!v || v.z == null) return null; const ask = x.ask ?? x.paperPx ?? x.fl?.ask ?? (chk ? b?.ask : null) ?? x.px, px = (chk && b?.avgN) || ask, z = +v.z, left = (x.close - x.at) / 60000, ct = q => (q * 100).toFixed(1).replace(/\.0$/, '') + '¢', pc = q => (q * 100).toFixed(2) + '%', n2 = q => +(+q).toFixed(2);
+    if (c.coins?.length && !c.coins.includes(cn)) f.push(`${cn} is turned off`);
+    if (+c.cbOnly === 1 && v.from && v.from !== 'adv' && v.from !== 'exchange') f.push(`read from ${SRCNM[v.from] || v.from}, not Coinbase`);
+    if (holOff(c, x.at, etHour)) f.push(`holiday (${holName(x.at, etHour)})`); else if (offAt(c, x.at, etHour) && !(chk && offPass(c, { vol: v }, x.at, etHour))) f.push(`${slotName(slotOf(x.at, etHour))} is off`);
+    if (c.mpNews !== 0 && newsAt(x.close)) f.push('release blackout');
+    const band = (lo, hi) => { if (ask < lo - 1e-9) f.push(`price ${ct(ask)} under ${ct(lo)}`); else if (ask > hi + 1e-9) f.push(`price ${ct(ask)} over ${ct(hi)}`); }, zMin = q => { if (z < q - 1e-9) f.push(`cushion ${n2(z)} under ${n2(q)}`); };
+    if (chk) { zMin(Number(c.chkZ) || 1); if (!lkPass(c, v.lk, z)) f.push(v.lk == null ? 'no likely line' : `likely line ${pc(v.lk)} under ${n2(c.chkLk)}%`); if (!swPass(c, v.sw, px, v.lk)) f.push('lead all new'); if (!gapOk(c, v)) f.push('spike past the trend');
+      if (+c.chkLone && b && loneOf(c, b, winOf(b.close))) f.push('lone turn'); if (v.dp != null && v.dp <= -2) f.push(`swung ${n2(v.dp)} moves`); if (v.r2 != null && v.r2 >= 0.7) f.push('path too straight'); band(c.minAsk ?? 0.9, hiTop(c, z)); }
+    else if (kind === 'late') { if (c.lateBuy !== 1) f.push('later buys are off'); const m = c.lateM ?? 0.2; zMin(Math.max(1 + m, c.lateZ ?? 1)); if (v.dp != null && v.dp <= -2 + m) f.push(`swung ${n2(v.dp)} moves`); if (v.r2 != null && v.r2 >= 0.7 - m) f.push('path too straight'); band(c.minAsk ?? 0.9, c.maxAsk ?? 0.99); }
+    else if (kind === 'mp') { if (c.mpBuy !== 1) f.push('Full Signal picks are off'); zMin(c.mpZ ?? MPZ); const lb = c.mpLk ?? MPLK; if (lb > 0 && !(v.lk >= lb / 100 - 1e-12)) f.push(v.lk == null ? 'no likely line' : `likely line ${pc(v.lk)} under ${n2(lb)}%`); if (v.dp != null && v.dp <= -(c.mpDp ?? MPD)) f.push(`swung ${n2(v.dp)} moves`); band(c.mpMin ?? 0.85, c.mpMax ?? MPX);
+      if (x.mpE != null && x.mpE < (c.mpEdge ?? MPE) - 1e-9) f.push(`check +${n2(x.mpE)}¢ under +${n2(c.mpEdge ?? MPE)}¢`); if (left > 10.05) { if (c.mpNoPre === 1) f.push('before the trade check'); else if (z < (c.mpPreZ ?? 2) - 1e-9) f.push(`cushion ${n2(z)} under ${n2(c.mpPreZ ?? 2)} before the trade check`); } else if (left < (c.mpEnd ?? 4) - 0.05) f.push(`under ${c.mpEnd ?? 4} min left`); }
+    else if (kind === 'sc') { if (c.scBuy !== 1) f.push('Strong cushion is off'); }
+    else if (kind === 'bc') { if (c.bcBuy !== 1) f.push('BTC catch-up is off'); else zMin(bcZOf(c)); }
+    else if (kind === 'ms') { if (c.msBuy !== 1) f.push('Market sweep is off'); else if (ask < msMinOf(c) - 1e-9) f.push(`price ${ct(ask)} under ${ct(msMinOf(c))}`); }
+    return f; }
+  const kindOf = x => x.hand ? 'hand' : x.mp || x.strat === 'mp' ? 'mp' : x.bc ? 'bc' : x.sc || x.strat === 'sc' ? 'sc' : x.ms ? 'ms' : x.late ? 'late' : 'chk';
   async function liveAll(skips = false) { if (skips === 'slow') return { now: Date.now(), calls: kLog.length, from: kLog[0]?.[0] || null, slow: kSlow, src: vSrc };
     await load(); await books.load();
+    if (skips === 'now') return [...L.values(), ...books.allRows()].filter(x => x.fill > 0 && x.close).map(x => { const kd = kindOf(x); return [x.close, x.coin, x.side, kd, nowWhy(x, kd)]; });   // MC 2026-12-23 note at nowWhy
     if (skips) { const sk = (x, acct) => ({ acct, tk: x.tk, coin: x.coin, side: x.side, at: x.at, close: x.close, ask: x.ask ?? x.paperPx ?? null, why: x.skipped, strat: x.strat || null, late: x.late ? 1 : 0, result: rec.get(x.tk)?.result || null });
       return [...[...L.values()].filter(x => x.skipped && !(x.fill > 0)).map(x => sk(x, 'Main')), ...books.allRows().filter(x => x.skipped && !(x.fill > 0)).map(x => sk(x, books.nameOf(x)))].sort((a, b) => b.at - a.at); }
     // MC 2026-12-20 kind: which rule made the buy. The export said late or not, so a Market sweep or BTC catch-up buy could not be told from a later buy when going through the live record.
-    const one = (x, acct) => ({ acct, tk: x.tk, coin: x.coin, side: x.side, at: x.at, close: x.close, px: x.px ?? null, fill: x.fill ?? 0, cost: x.cost ?? null, hand: x.hand ? 1 : 0, strat: x.strat || null, result: x.result || null, won: x.won ?? null, pnl: x.pnl ?? null, strike: x.strike ?? rec.get(x.tk)?.strike ?? null, final: x.final ?? rec.get(x.tk)?.final ?? null, sold: x.sold ? { px: x.sold.px, fill: x.sold.fill } : null, mpE: x.mpE ?? null, v: x.vol || (x.hand ? null : x.late && rec4.get(x.tk)?.vol ? volPick(rec4.get(x.tk).vol) : (rec.get(x.tk)?.vol ? volPick(rec.get(x.tk).vol) : null)), late: x.late ? 1 : 0, kind: x.hand ? 'hand' : x.mp || x.strat === 'mp' ? 'mp' : x.bc ? 'bc' : x.sc || x.strat === 'sc' ? 'sc' : x.ms ? 'ms' : x.late ? 'late' : 'chk' });
+    const one = (x, acct) => ({ acct, tk: x.tk, coin: x.coin, side: x.side, at: x.at, close: x.close, px: x.px ?? null, fill: x.fill ?? 0, cost: x.cost ?? null, hand: x.hand ? 1 : 0, strat: x.strat || null, result: x.result || null, won: x.won ?? null, pnl: x.pnl ?? null, strike: x.strike ?? rec.get(x.tk)?.strike ?? null, final: x.final ?? rec.get(x.tk)?.final ?? null, sold: x.sold ? { px: x.sold.px, fill: x.sold.fill } : null, mpE: x.mpE ?? null, v: x.vol || (x.hand ? null : x.late && rec4.get(x.tk)?.vol ? volPick(rec4.get(x.tk).vol) : (rec.get(x.tk)?.vol ? volPick(rec.get(x.tk).vol) : null)), late: x.late ? 1 : 0, kind: kindOf(x) });
     return [...[...L.values()].filter(x => x.fill > 0).map(x => one(x, 'Main')), ...books.allRows().filter(x => x.fill > 0).map(x => one(x, books.nameOf(x)))].sort((a, b) => b.at - a.at); }
   let tfAt = 0, tfN = 0, tfReset = false;
   // MC 2026-11-16 asked for: find deposits and withdrawals on their own, for Steven's copy and his. Kalshi lists both
