@@ -2,6 +2,10 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.374 (Dec 24, 2026): Strong pick label follows your settings
+- [fixed] A strong pick with an all-new lead, or one let through without a likely line, was sized up but not labeled Strong pick. The label now follows the same settings as the buy.
+- [new] The Strong pick label shows what was bet on a live trade.
+
 ## 1.3.373 (Dec 24, 2026): Settings show what you saved
 - [fixed] After a save, a settings page could redraw with the old numbers even though the new ones were stored, and saving again said nothing changed. The page now waits for the saved values before it redraws.
 
