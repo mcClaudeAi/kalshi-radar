@@ -2,6 +2,9 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.379 (Dec 25, 2026): If trading was on today
+- [improved] The Today card section is now called "If trading was on today" and is open from the start. One row each for what your off half hours, holidays and the release blackout would have added, then the whole day with everything on. Each row says what is off (which half hours, which holiday).
+
 ## 1.3.378 (Dec 25, 2026): What your off times would have made
 - [new] "If you traded your off times" on the Today card, Paper and Live. It shows the total for today, 7 days and 30 days as your settings are, if holidays were on, if your off half hours were on, and if both were on. Tap a row for the extra trades. It replays trade checks and later buys with your current settings, so it changes when they do. It buys nothing.
 
