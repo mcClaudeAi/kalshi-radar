@@ -2,6 +2,9 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.380 (Dec 25, 2026): If trading was on today fits its card
+- [fixed] The 30-day column ran past the edge of the Today card. The table shows whole dollars and a shorter note.
+
 ## 1.3.379 (Dec 25, 2026): If trading was on today
 - [improved] The Today card section is now called "If trading was on today" and is open from the start. One row each for what your off half hours, holidays and the release blackout would have added, then the whole day with everything on. Each row says what is off (which half hours, which holiday).
 
