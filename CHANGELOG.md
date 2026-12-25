@@ -2,6 +2,9 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.381 (Dec 25, 2026): If trading was on today switched off
+- [fixed] The tracker was restarting about once a minute. The new "If trading was on today" section is off while that is looked into.
+
 ## 1.3.380 (Dec 25, 2026): If trading was on today fits its card
 - [fixed] The 30-day column ran past the edge of the Today card. The table shows whole dollars and a shorter note.
 

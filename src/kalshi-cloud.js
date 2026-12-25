@@ -3343,7 +3343,9 @@ export function createKalshi(state, env, keep) {
     for (const id of ['set', 'half', 'hol', 'news', 'all']) { const T = id === 'set' ? base : run(sc[id]), o = { t: [] }; for (const [k, f] of Object.entries(rng)) { const a = T.filter(x => f(x[0])); o[k] = [a.filter(x => x[0].result === x[0].side).length, a.filter(x => x[0].result !== x[0].side).length, +a.reduce((s, x) => s + one(...x), 0).toFixed(2)]; }
       o.t = T.filter(x => rng.d7(x[0]) && (id === 'set' ? rng.d1(x[0]) : !bset.has(x[0].ticker))).sort((x, y) => y[0].at - x[0].at).slice(0, 60).map(([r, lt]) => [r.at, coin(r.series), r.side, r.avgN || r.ask, +(+r.vol.z).toFixed(2), r.result === r.side ? 1 : 0, one(r, lt), lt, rng.d1(r) ? 1 : 0]); v.s[id] = o; }
     wiMemo[bk] = { key, at: now, v }; return v; }
-  async function liveAll(skips = false) { if (skips === 'whatif' || skips === 'whatifp') { await load(); await books.load(); return whatIf(skips === 'whatifp' ? 'paper' : 'live'); } if (skips === 'slow') return { now: Date.now(), calls: kLog.length, from: kLog[0]?.[0] || null, slow: kSlow, src: vSrc };
+  // MC 2026-12-25 2:09 PM switched off: Mitchell, "its checking cash and removing the coins often again". The tracker was restarting about once a
+  // minute after the what-if section went live. Off (no answer, so the section hides itself) until the cause is known.
+  async function liveAll(skips = false) { if (skips === 'whatif' || skips === 'whatifp') return { ok: false, off: 1 }; if (skips === 'slow') return { now: Date.now(), calls: kLog.length, from: kLog[0]?.[0] || null, slow: kSlow, src: vSrc };
     await load(); await books.load();
     if (skips === 'now') return [...L.values(), ...books.allRows()].filter(x => x.fill > 0 && x.close).map(x => { const kd = kindOf(x); return [x.close, x.coin, x.side, kd, nowWhy(x, kd)]; });   // MC 2026-12-23 note at nowWhy
     if (skips) { const sk = (x, acct) => ({ acct, tk: x.tk, coin: x.coin, side: x.side, at: x.at, close: x.close, ask: x.ask ?? x.paperPx ?? null, why: x.skipped, strat: x.strat || null, late: x.late ? 1 : 0, result: rec.get(x.tk)?.result || null });
