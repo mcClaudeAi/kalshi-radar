@@ -2,6 +2,9 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.384 (Dec 25, 2026): Lighter on memory
+- [fixed] The tracker kept restarting ("checking cash" and missing coins) because its record of past trades had grown close to Cloudflare's memory limit. It now holds the same record in about a third less memory. No numbers, trades or settings change.
+
 ## 1.3.383 (Dec 25, 2026): Back to last night's version
 - [fixed] The tracker kept restarting this afternoon. Everything added today is taken out (the "If trading was on today" section and the memory change) while the cause is found. Your settings are not changed.
 

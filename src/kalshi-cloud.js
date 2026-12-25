@@ -596,8 +596,9 @@ const passNet = (rows, size) => { let net = 0, n = 0; for (const [px, won] of ro
 // neither keeps its own price), and books that many times the size. The dollar stops (daily loss, profit target, give-back
 // floor, protect profit levels, the size ratchet) are each account's, so they count that many times over as well. acLog
 // keeps when the number changed, so trades before a change stay as they were booked.
-const multiPx = (r, need, px) => { let p = null;
-  if (r.lad?.length) { let left = need, cost = 0, last = null; for (const [q0, n0] of r.lad) { const g = Math.min(left, n0); cost += g * q0 / 1000; left -= g; last = q0 / 1000; if (!left) break; } if (left) cost += left * Math.min(0.99, (last ?? 0.98) + 0.01); p = need > 0 ? cost / need : null; }
+const multiPx = (r, need, px) => { let p = null; const lad = r.lad;   // read once: a settled row unpacks its book on each read
+ 
+  if (lad?.length) { let left = need, cost = 0, last = null; for (const [q0, n0] of lad) { const g = Math.min(left, n0); cost += g * q0 / 1000; left -= g; last = q0 / 1000; if (!left) break; } if (left) cost += left * Math.min(0.99, (last ?? 0.98) + 0.01); p = need > 0 ? cost / need : null; }
   else { const P = [[100, r.avgN], [250, r.a250], [500, r.a500], [1000, r.a1000]].filter(x => x[1] != null); if (P.length > 1 && need > P[0][0]) { let i = 0; while (i < P.length - 2 && need > P[i + 1][0]) i++; const [n0, a0] = P[i], [n1, a1] = P[i + 1]; p = a0 + (a1 - a0) * Math.min(1, (need - n0) / (n1 - n0)); } }
   return p == null ? px : Math.min(0.99, Math.max(px, +p.toFixed(4))); };
 // MC 2026-12-02 asked for up to 10 paper accounts (was 4), with live now on six. Nothing else moves: the count only sets how
@@ -645,6 +646,20 @@ function seedLoad() {
 }
 const needPx = px => px + 0.07 * px * (1 - px) + 0.01;
 const nextMark = t => Math.floor((t - 5 * 60000) / Q) * Q + Q + 5 * 60000;   // :05, :20, :35, :50 (10 minutes before each close)
+// MC 2026-12-25 the tracker restarted about once a minute from 2:06 PM ("Internal error in Durable Object storage caused object to
+// be reset"). Cloudflare stops an object at 128 MB. With seven weeks of trade checks in memory every rebuild of the page data
+// peaked near that: the old paper trades and Labs rows were still held while the new ones were built. Tried and failed: 1.3.381
+// (what-if section off) and 1.3.382 (settled paths and books kept as text): each paper trade then unpacked its own copy of the
+// path, which used up what the text saved. Now: settled paths and books are text here, a paper trade reads its path and check
+// readings only when it is sent (TP in kalshiView), Labs rows are text, and the old set is let go before the new one is built.
+// Tried first: a getter put on each row. That turns every row into V8's slow, bulky layout (47 MB of overhead for 30,000 rows, the
+// other reason 1.3.382 did nothing). The getters sit on one shared prototype instead, and toJSON writes the row out as it was.
+const P_ = Symbol('path'), L_ = Symbol('lad'), un = v => typeof v === 'string' ? JSON.parse(v) : v;
+const RP = { get path() { return un(this[P_]); }, set path(x) { this[P_] = x; }, get lad() { return un(this[L_]); }, set lad(x) { this[L_] = x; },
+  toJSON() { const o = { ...this }; if (this[P_] !== undefined) o.path = this.path; if (this[L_] !== undefined) o.lad = this.lad; return o; } };
+const INTERN = new Map(), intern = s => { if (typeof s !== 'string') return s; const v = INTERN.get(s); if (v !== undefined) return v; if (INTERN.size > 500) INTERN.clear(); INTERN.set(s, s); return s; };
+const packA = a => Array.isArray(a) && a.length > 1 ? JSON.stringify(a) : a;
+export const slim = j => { if (!j || !j.result) return j; const { path, lad, ...rest } = j; if (rest.title) rest.title = intern(rest.title); if (rest.series) rest.series = intern(rest.series); return { __proto__: RP, ...rest, [P_]: packA(path), [L_]: packA(lad) }; };
 const thin = p => !p || p.length <= 72 ? (p || null) : p.filter((x, i) => i % Math.ceil(p.length / 72) === 0 || i === p.length - 1);
 
 // MC 2026-12-14 a hand buy's quote sat for seconds two minutes after a trade check ("wouldnt let me hit buy no, it was extremly
@@ -656,6 +671,15 @@ const thin = p => !p || p.length <= 72 ? (p || null) : p.filter((x, i) => i % Ma
 // (when, which account or public, which endpoint) and kTurned keeps the last 60 it turned away: Kalshi's own words and any
 // rate-limit headers, how many calls went out in the second and three seconds before, and which ones. In memory only, read at
 // /api/klive?all=slow. Nothing about how or when anything is asked changes.
+// MC 2026-12-25 recorder for the restarts ("Internal error in Durable Object storage caused object to be reset"): counts what is
+// saved and how big, by table and by the function that saved it. Read with all=slow. It only counts: nothing saved is changed.
+export const wLog = { from: 0, n: 0, kb: 0, by: {}, min: {}, big: [], slow: [] };
+export const wNote = (what, bytes) => { try { const t = Date.now(), kb = bytes / 1024, m = Math.floor(t / 60000); if (!wLog.from) wLog.from = t; wLog.n++; wLog.kb += kb;
+  const o = wLog.by[what] = wLog.by[what] || [0, 0, 0]; o[0]++; o[1] += kb; if (kb > o[2]) o[2] = kb;
+  const q = wLog.min[m] = wLog.min[m] || [0, 0]; q[0]++; q[1] += kb; for (const x of Object.keys(wLog.min)) if (+x < m - 10) delete wLog.min[x];
+  if (kb > 100) { const s = (new Error().stack || '').split('\n').slice(3, 8).map(x => (/at (?:async )?([\w.$]+)/.exec(x) || [])[1]).filter(Boolean).join('<'); wLog.big.push([t, what, Math.round(kb), s]); if (wLog.big.length > 40) wLog.big.shift(); } } catch { } };
+const wLen = a => { let n = 0; for (const x of a) n += typeof x === 'string' ? x.length : x?.byteLength || 8; return n; };
+export const sqlWatch = raw => ({ exec: (q, ...a) => { if (/^\s*(INSERT|DELETE|UPDATE)/i.test(q)) { const t = (/(?:INTO|FROM|UPDATE)\s+(\w+)/i.exec(q) || [])[1]; wNote(q.trim().slice(0, 3) + ' ' + t + (t === 'kp' ? ' ' + a[0] + (String(a[1])[0] === 'd' ? ' day' : ' 6h') : ''), wLen(a)); } return raw.exec(q, ...a); }, get databaseSize() { return raw.databaseSize; } });
 const kLog = [], kSlow = [];
 const kSeen = (acct, method, p) => { kLog.push([Date.now(), acct, method + ' ' + String(p).split('?')[0].replace(/KX[A-Z0-9]+-[A-Z0-9]+(-[A-Z0-9.]+)?/g, ':tk')]); if (kLog.length > 400) kLog.splice(0, kLog.length - 400); };
 const kHd = r => { const h = {}; try { for (const [k, v] of r.headers) if (/retry|rate-?limit/i.test(k)) h[k] = v; } catch { } return h; };
@@ -929,7 +953,7 @@ function pemDer(pem) { const b = String(pem).replace(/\\n/g, '\n').replace(/----
 const b64 = buf => { let s = ''; const u = new Uint8Array(buf); for (let i = 0; i < u.length; i++) s += String.fromCharCode(u[i]); return btoa(s); };
 
 export function createKalshi(state, env, keep) {
-  const sql = state.storage.sql, kv = state.storage;
+  const sql = sqlWatch(state.storage.sql), kv = state.storage;
   // MC 2026-11-17 Cloudflare's paid Workers plan allows 10,000 outside calls a run (the free plan 50) and far more computing
   // time. With PAID_PLAN set to 1 (a variable or secret on the worker) the fill-ins stop rationing: chart readings for past
   // trades, hand-buy readings, the second-by-second coin paths and late settles work through a backlog in minutes, and every
@@ -1027,7 +1051,7 @@ export function createKalshi(state, env, keep) {
   function loadT(t) {
     const m = new Map(); where[t].clear(); packs[t].clear();
     for (const r of sql.exec('SELECT b, j FROM kp WHERE t = ?', t)) { let a = []; try { a = JSON.parse(r.j); } catch {} const set = new Set(); packs[t].set(r.b, set);
-      for (const j of a) { const was = where[t].get(j.ticker); if (was != null) packs[t].get(was)?.delete(j.ticker); m.set(j.ticker, j); where[t].set(j.ticker, r.b); set.add(j.ticker); } }
+      for (const j of a) { const was = where[t].get(j.ticker); if (was != null) packs[t].get(was)?.delete(j.ticker); m.set(j.ticker, slim(j)); where[t].set(j.ticker, r.b); set.add(j.ticker); } }
     // a single row is always newer than the packed copy
     for (const r of sql.exec(`SELECT j FROM ${t}`)) { try { const j = JSON.parse(r.j), was = where[t].get(j.ticker); if (was != null) { packs[t].get(was)?.delete(j.ticker); where[t].delete(j.ticker); } m.set(j.ticker, j); } catch {} }
     return m;
@@ -1043,7 +1067,7 @@ export function createKalshi(state, env, keep) {
   function compact(now) {
     for (const t of TBL) { const m = mapOf(t), seal = Math.floor((now - 2 * 3600000) / H6), byB = {};
       for (const [k, r] of m) { if (where[t].has(k)) continue; const b = Math.floor(r.close / H6); if (b < seal) (byB[b] = byB[b] || []).push(k); }
-      for (const [b, ks] of Object.entries(byB)) { const id = 'h' + b, set = packs[t].get(id) || new Set(); packs[t].set(id, set); for (const k of ks) { set.add(k); where[t].set(k, id); } writePack(t, id); for (const k of ks) sql.exec(`DELETE FROM ${t} WHERE tk = ?`, k); }
+      for (const [b, ks] of Object.entries(byB)) { const id = 'h' + b, set = packs[t].get(id) || new Set(); packs[t].set(id, set); for (const k of ks) { set.add(k); where[t].set(k, id); } writePack(t, id); for (const k of ks) sql.exec(`DELETE FROM ${t} WHERE tk = ?`, k); }   // left as they are until the next start: something may still be holding the row
       const dSeal = Math.floor((now - 2 * DAY) / DAY), byD = {};
       for (const id of packs[t].keys()) if (id[0] === 'h') { const d = Math.floor(+id.slice(1) * H6 / DAY); if (d < dSeal) (byD[d] = byD[d] || []).push(id); }
       for (const [d, ids] of Object.entries(byD)) { const did = 'd' + d, set = new Set(packs[t].get(did) || []); for (const id of ids) for (const k of packs[t].get(id)) set.add(k);
@@ -3311,7 +3335,7 @@ export function createKalshi(state, env, keep) {
     else if (kind === 'ms') { if (c.msBuy !== 1) f.push('Market sweep is off'); else if (ask < msMinOf(c) - 1e-9) f.push(`price ${ct(ask)} under ${ct(msMinOf(c))}`); }
     return f.length || rd ? f : null; }
   const kindOf = x => x.hand ? 'hand' : x.mp || x.strat === 'mp' ? 'mp' : x.bc ? 'bc' : x.sc || x.strat === 'sc' ? 'sc' : x.ms ? 'ms' : x.late ? 'late' : 'chk';
-  async function liveAll(skips = false) { if (skips === 'slow') return { now: Date.now(), calls: kLog.length, from: kLog[0]?.[0] || null, slow: kSlow, src: vSrc };
+  async function liveAll(skips = false) { if (skips === 'slow') return { now: Date.now(), calls: kLog.length, from: kLog[0]?.[0] || null, slow: kSlow, src: vSrc, db: sql.databaseSize, w: wLog };
     await load(); await books.load();
     if (skips === 'now') return [...L.values(), ...books.allRows()].filter(x => x.fill > 0 && x.close).map(x => { const kd = kindOf(x); return [x.close, x.coin, x.side, kd, nowWhy(x, kd)]; });   // MC 2026-12-23 note at nowWhy
     if (skips) { const sk = (x, acct) => ({ acct, tk: x.tk, coin: x.coin, side: x.side, at: x.at, close: x.close, ask: x.ask ?? x.paperPx ?? null, why: x.skipped, strat: x.strat || null, late: x.late ? 1 : 0, result: rec.get(x.tk)?.result || null });
@@ -3450,7 +3474,10 @@ export function createKalshi(state, env, keep) {
   }
 
   // ---------- the Kalshi tab (same shape as notify.js kalshiView) ----------
+  // a paper trade's price path and check readings, read from its record when it is sent rather than kept on every trade
+  const TP = { get path() { const r = this.hand ? loadH().get(this.mk) || rec.get(this.mk) : rec.get(this.mk); return thin(r?.path); }, get fl() { return flTk(this.mk); }, toJSON() { return { ...this, path: this.path, fl: this.fl }; } };
   function kalshiView() {
+    tradesMem = null; pnT = null;
     learnFill(Date.now() - 90000);
     // MC 2026-11-10 within a window the clearest coins come first (most moves past the target), so when profit protection limits
     // how much a window may stake, it is the strongest trades that get the room
@@ -3565,9 +3592,9 @@ export function createKalshi(state, env, keep) {
       const stopSk = !late && (halted || lockCut) && !strat && !off && !cold && !(perWin[w] > K.maxPerWindow) && (tookW[w] || 0) + (ifW[w] || 0) < wCap; if (stopSk) ifW[w] = (ifW[w] || 0) + 1;
       const capped = capped0 || lockCut || wcap, pxB = A > 1 && !hand ? multiPx(r, A * Math.floor(szUse / A / px), px) : px, n = hand && r.n ? r.n : A * Math.floor(szUse / A / pxB), cost = +(n * pxB + (hand ? fee(pxB, n) : A * fee(pxB, n / A))).toFixed(2);
       if (!capped && isFinite(lockRem[w] ?? Infinity)) lockRem[w] -= cost;
-      const t = { stopSk: stopSk ? 1 : 0, wcap: wcap ? 1 : 0, lock: lockCut ? 1 : 0, lockBy: lockCut || (!capped && szUse < sizeUsd) ? lockBy[w] || null : null, lockSz: !capped && szUse < sizeUsd ? +szUse.toFixed(2) : null, late: late ? 1 : 0, lw: r.lw ? 1 : 0, hc: r.hc ? 1 : 0, mp: r.mp ? 1 : 0, bc: r.bc ? 1 : 0, sc: r.sc ? 1 : 0, ms: r.ms ? 1 : 0, mk: r.ticker, tk: hand ? r.ticker + ':h' : late ? r.ticker + ':2' : r.ticker, t: r.at, close: r.close, coin: coin(r.series), side: r.side, px: +pxB.toFixed(3), px1: A > 1 && !hand ? +px.toFixed(3) : undefined, pxF: A > 1 && !hand ? multiPx(r, A * Math.floor(sizeUsd / A / px), px) : undefined, ac: hand ? 1 : A, n, cost, capped, halted, haltWhy, off, offBy: off ? offWhy(!late && !hand ? K : { ...K, holZ: 0, offZ: 0 }, r, r.at, etHour) : undefined, run: inRun, done: !!r.result, won: !!r.won, pnl: null, strat, stratWhy: strat ? (f === null ? (sid === 'learn' ? 'no model reading' : 'no volatility reading') : sid === 'kelly' ? 'Kelly: no edge at this price yet' : lab.name) : null, why: strat ? labWhy(sid, { px, win: winN[w], same: sameN[w + r.side], z: r.vol?.z ?? null, z2: r.vol?.z2 ?? null, z10: r.vol?.z10 ?? null, tl: r.vol?.tl ?? null, lk: r.vol?.lk ?? null, sw: r.vol?.sw ?? null, dp: r.vol?.dp ?? null, r2: r.vol?.r2 ?? null, lone: !late && loneOf(K, r, winOf(r.close)) ? 1 : 0, c: late || hand ? null : coin(r.series), kf: ko.kf, pl: r.lp ?? null }, K) : null, book: sid,
+      const t = { __proto__: TP, stopSk: stopSk ? 1 : 0, wcap: wcap ? 1 : 0, lock: lockCut ? 1 : 0, lockBy: lockCut || (!capped && szUse < sizeUsd) ? lockBy[w] || null : null, lockSz: !capped && szUse < sizeUsd ? +szUse.toFixed(2) : null, late: late ? 1 : 0, lw: r.lw ? 1 : 0, hc: r.hc ? 1 : 0, mp: r.mp ? 1 : 0, bc: r.bc ? 1 : 0, sc: r.sc ? 1 : 0, ms: r.ms ? 1 : 0, mk: r.ticker, tk: hand ? r.ticker + ':h' : late ? r.ticker + ':2' : r.ticker, t: r.at, close: r.close, coin: coin(r.series), side: r.side, px: +pxB.toFixed(3), px1: A > 1 && !hand ? +px.toFixed(3) : undefined, pxF: A > 1 && !hand ? multiPx(r, A * Math.floor(sizeUsd / A / px), px) : undefined, ac: hand ? 1 : A, n, cost, capped, halted, haltWhy, off, offBy: off ? offWhy(!late && !hand ? K : { ...K, holZ: 0, offZ: 0 }, r, r.at, etHour) : undefined, run: inRun, done: !!r.result, won: !!r.won, pnl: null, strat, stratWhy: strat ? (f === null ? (sid === 'learn' ? 'no model reading' : 'no volatility reading') : sid === 'kelly' ? 'Kelly: no edge at this price yet' : lab.name) : null, why: strat ? labWhy(sid, { px, win: winN[w], same: sameN[w + r.side], z: r.vol?.z ?? null, z2: r.vol?.z2 ?? null, z10: r.vol?.z10 ?? null, tl: r.vol?.tl ?? null, lk: r.vol?.lk ?? null, sw: r.vol?.sw ?? null, dp: r.vol?.dp ?? null, r2: r.vol?.r2 ?? null, lone: !late && loneOf(K, r, winOf(r.close)) ? 1 : 0, c: late || hand ? null : coin(r.series), kf: ko.kf, pl: r.lp ?? null }, K) : null, book: sid,
         left: r.left, ask: r.ask, ya: r.ya ?? null, na: r.na ?? null, dAsk: r.depthAtAsk ?? null, depth: r.depth ?? null, bookAvg: r.avgN != null, fee: hand ? fee(pxB, n) : A * fee(pxB, n / A),
-        fl: flTk(r.ticker), title: r.title || null, sub: r.sub || null, kq: ko.kq, kf: ko.kf, kn: ko.kn, strike: r.strike ?? null, final: r.final ?? null, res: r.result || null, cold, net30: +c30.x.toFixed(2), path: thin(late ? rec.get(r.ticker)?.path : r.path), z: r.vol?.z ?? null, z2: r.vol?.z2 ?? null, vpx: r.vol?.px ?? null, vmg: r.vol?.margin ?? null, vage: r.vol?.age ?? null, vsrc: r.vol?.src ?? null, vfix: r.vol?.fixed ? 1 : 0, vwas: r.vol?.was?.margin ?? null, vsg: r.vol?.sigma ?? null, vsg15: r.vol?.sigma15 ?? null, vdr: r.vol?.drift ?? null, z10: r.vol?.z10 ?? null, vsg10: r.vol?.sigma10 ?? null, pl: r.lp ?? null,
+        title: r.title || null, sub: r.sub || null, kq: ko.kq, kf: ko.kf, kn: ko.kn, strike: r.strike ?? null, final: r.final ?? null, res: r.result || null, cold, net30: +c30.x.toFixed(2), z: r.vol?.z ?? null, z2: r.vol?.z2 ?? null, vpx: r.vol?.px ?? null, vmg: r.vol?.margin ?? null, vage: r.vol?.age ?? null, vsrc: r.vol?.src ?? null, vfix: r.vol?.fixed ? 1 : 0, vwas: r.vol?.was?.margin ?? null, vsg: r.vol?.sigma ?? null, vsg15: r.vol?.sigma15 ?? null, vdr: r.vol?.drift ?? null, z10: r.vol?.z10 ?? null, vsg10: r.vol?.sigma10 ?? null, pl: r.lp ?? null,
         // MC 2026-11-16 the chart readings went on the trade record but not on this copy, so the Labs lines for the playbooks that
         // read them (AI checked v1, no late swing, chart checked) found no reading on any trade and drew nothing
         tl: r.vol?.tl ?? null, lk: r.vol?.lk ?? null, sw: r.vol?.sw ?? null, dp: r.vol?.dp ?? null, r2: r.vol?.r2 ?? null, lone: !late && loneOf(K, r, winOf(r.close)) ? 1 : 0, c: late || hand ? null : coin(r.series), mpE: r.e ?? null };   // MC 2026-12-07 a Full Signal pick's check edge, for the paper export (request 20)
@@ -3652,6 +3679,7 @@ export function createKalshi(state, env, keep) {
       return [etDay(Date.now() - Date.now() % 900000), JSON.stringify(K), JSON.stringify(cfgL || {}), JSON.stringify(EDGE_FOUND).length, c(trades), c(lateT), c(m10T), c(epT), c(lsT), c(xT), c(bcT), c(scT), c(rcT), c(l2T), c(swT), dipRows.length, fRows.length, fRows.filter(r => r.res).length, [...L.values()].filter(x => x.hand && x.result).length].join('|'); })();
     const labsOld = labsMemo && labsMemo.sig === lSig && labRowsMem && labRowsMem === labsMemo.rows && Date.now() - labsMemo.at < 600000;
     if (!labsOld) { const W = new Map(); for (const r of rec.values()) { if (!r.side || !r.vol || r.close < EP_FROM) continue; const a = W.get(r.close) || []; a.push({ coin: coin(r.series), side: r.side, px: r.avgN || r.ask, z: r.vol.z ?? null, lk: r.vol.lk ?? null, tl: r.vol.tl ?? null, sw: r.vol.sw ?? null, dp: r.vol.dp ?? null, r2: r.vol.r2 ?? null }); W.set(r.close, a); } LAB_WIN = W; }
+    if (!labsOld) { labsMemo = null; labRowsMem = null; }
     const labs = labsOld ? labsMemo.labs : runLabs(trades, K, lateT, m10T, epT, lsT, xT, bcT, dpT, scT, rcT, l2T, swT);
     if (!labsOld) labsMemo = { sig: lSig, labs, rows: labRowsMem, at: Date.now() };
     pnT = trades; pnBank = bal;
@@ -3784,9 +3812,11 @@ export function createKalshi(state, env, keep) {
     // MC 2026-12-15 a Dip buy row (t.dip) keeps its own price: the order book saved for its market is the trade check's, minutes
     // before the dip, and pricing several accounts from it put the dip buys back at the check's 92c or so. Its first numbers
     // (28 buys, -$272 with Labs on 4 accounts) were that.
+    const acM = new Map();   // the same trade is priced once for each line that takes it: keep the answer for this run
     const acctPx = (t, A, size) => { const need = A * Math.floor(size / t.px), key = t.mk || t.tk, r = t.lad ? t : t.x || t.dip || t.scl || t.rc || t.l2 ? null : t.late ? (rec4.get(key) || rec2.get(key)) : rec.get(key); if (!r || need < 1) return t.px;
-      let p = null; if (r.lad?.length) p = ladPx(r.lad, need);
+      const mk = r === t ? null : (t.late ? 'l' : '') + key + '|' + need; let p = mk ? acM.get(mk) ?? null : null; const lad = p == null ? r.lad : null; if (p != null) { } else if (lad?.length) p = ladPx(lad, need);
       else { const P = [[100, r.avgN], [250, r.a250], [500, r.a500], [1000, r.a1000]].filter(x => x[1] != null); if (P.length > 1 && need > P[0][0]) { let i = 0; while (i < P.length - 2 && need > P[i + 1][0]) i++; const [n0, a0] = P[i], [n1, a1] = P[i + 1]; p = a0 + (a1 - a0) * Math.min(1, (need - n0) / (n1 - n0)); } }
+      if (mk && p != null) acM.set(mk, p);
       return p == null ? t.px : Math.min(0.99, Math.max(t.px, +p.toFixed(4))); };
     // MC 2026-11-11 cash, when set, sells every trade whose trend turned against it at the minute-10 bid (the Cash out when the
     // trend turns setting) and holds the rest; unset, every trade is held to settlement. Either way the result does not depend on
@@ -3830,7 +3860,7 @@ export function createKalshi(state, env, keep) {
       let bank = K.startUsd, peak = bank, dd = 0, won = 0; const eq = [], td = { n: 0, won: 0, net: 0 }, rows = [];
       for (const x of H) { const pnl = x.pnl / x.cost * K.sizeUsd, ok = wonL(x), at = x.close || x.at; bank += pnl; if (ok) won++; peak = Math.max(peak, bank); dd = Math.max(dd, peak - bank); eq.push([at, +bank.toFixed(2)]); rows.push([at, x.coin, x.side, +x.px, Math.floor(K.sizeUsd / x.px), +pnl.toFixed(2), ok ? 1 : 0, 1]);
         if (etDay(at) === todayK) { td.n++; if (ok) td.won++; td.net += pnl; } }
-      labRowsMem.hand = rows.slice(-20000); const step = Math.max(1, Math.ceil(eq.length / 120)), r = { n: H.length, won, net: +(bank - K.startUsd).toFixed(2), dd: +dd.toFixed(2), today: { n: td.n, won: td.won, net: +td.net.toFixed(2) }, skipped: { n: 0, net: 0 }, eq: eq.filter((x, i) => i % step === 0 || i === eq.length - 1), base: null, delta: null };
+      labRowsMem.hand = JSON.stringify(rows.slice(-20000)); const step = Math.max(1, Math.ceil(eq.length / 120)), r = { n: H.length, won, net: +(bank - K.startUsd).toFixed(2), dd: +dd.toFixed(2), today: { n: td.n, won: td.won, net: +td.net.toFixed(2) }, skipped: { n: 0, net: 0 }, eq: eq.filter((x, i) => i % step === 0 || i === eq.length - 1), base: null, delta: null };
       return { id: 'hand', name: 'Bought by hand', desc: `The trades you bought by hand on Main with real money, each scaled to $${K.sizeUsd} a trade so it can sit beside the other lines. The result is the real one: the price you filled at, and the sale when you sold early. It is a record, not a rule, so it has no trades skipped.`, color: '#F4A261', arch: false, labOnly: true, found: false, since: H[0] ? (H[0].close || H[0].at) : null, ...r, cx: r }; };
     return [...LABS.map(lab => {
       // MC 2026-11-19 a Claude's pick lab starts with its first trade of either kind, not its first early or later buy: with a
@@ -3838,7 +3868,7 @@ export function createKalshi(state, env, keep) {
       const trades = lab.swp ? swT : lab.l2 ? l2T : lab.rc ? rcT : lab.scl ? scT : lab.dip ? dpT : lab.ls ? lsT : lab.bc ? bcT : lab.ep ? epT : lab.x ? xMix[lab.x] : lab.m10Only ? m10T : plain;
       const first = trades.find(t => t.done && t.win <= K.maxPerWindow && lab.filter(t) != null);
       if (!first) return { id: lab.id, name: lab.name, desc: lab.desc, color: lab.color, labOnly: !!(lab.m10Only || lab.ep || lab.bc || lab.found || (lab.x && !lab.run)), arch: ARCH.has(lab.id), since: null, n: 0, won: 0, net: 0, dd: 0, today: { n: 0, won: 0, net: 0 }, skipped: { n: 0, net: 0 }, eq: [], base: null, delta: null };
-      const both = cash => { const r = sim(lab, first.close, false, cash, !cash), b = lab.id === 'rule' ? null : sim(lab, first.close, true, cash); if (r.rows) labRowsMem[lab.id] = r.rows.slice(-20000); delete r.rows;
+      const both = cash => { const r = sim(lab, first.close, false, cash, !cash), b = lab.id === 'rule' ? null : sim(lab, first.close, true, cash); if (r.rows) labRowsMem[lab.id] = JSON.stringify(r.rows.slice(-20000)); delete r.rows;
         return { ...r, base: b ? { n: b.n, won: b.won, net: b.net, dd: b.dd, today: b.today } : null, delta: b ? +(r.net - b.net).toFixed(2) : null }; };
       return { id: lab.id, name: lab.name, desc: lab.desc, color: lab.color, arch: ARCH.has(lab.id), labOnly: !!(lab.m10Only || lab.ep || lab.bc || lab.found || (lab.x && !lab.run)), found: !!lab.found, since: first.close, ...both(false), cx: both(true) };
     }), (() => { try { return handLab(); } catch (e) { console.log('labs hand: ' + (e?.message || e)); return null; } })()].filter(Boolean);
@@ -4213,6 +4243,6 @@ export function createKalshi(state, env, keep) {
     if (all) return (tradesMem || []).map((t, i) => ({ i, t })).filter(x => x.t.done).map(({ i, t }) => ({ i, tk: t.mk, coin: t.coin, side: t.side, at: t.t, close: t.close, px: t.px, px1: t.px1 ?? null, pxF: t.pxF ?? null, ac: t.ac, fill: t.n, cost: t.cost, pnl: t.pnl, won: (t.hw ?? t.won) ? 1 : 0, hand: t.hand ? 1 : 0, late: t.late ? 1 : 0, cashed: t.cashed ? 1 : 0, exitPx: t.exitPx ?? null, capped: t.capped ? 1 : 0, lock: t.lock, wcap: t.wcap, halt: t.haltWhy || null, off: t.off ? 1 : 0, strat: t.strat || null, cold: t.cold ? 1 : 0, win: t.win ?? null, run: t.run ? 1 : 0, z: t.z, kind: t.mp ? 'mp' : t.bc ? 'bc' : t.sc ? 'sc' : t.ms ? 'ms' : t.late ? 'late' : 'chk' }));
     return (tradesMem || []).filter(t => t.done && !t.capped).map(t => ({ acct: t.ac > 1 ? `Paper x${t.ac}` : 'Paper', tk: t.mk, coin: t.coin, side: t.side, at: t.t, close: t.close, px: t.px, fill: t.n, cost: t.cost, hand: t.hand ? 1 : 0, strat: t.hand ? null : t.mp ? 'mp' : t.bc ? 'bc' : t.sc ? 'sc' : t.book || null, result: t.cashed ? 'sold' : t.res || null, won: t.won ? 1 : 0, pnl: t.pnl, strike: t.strike ?? null, final: t.final ?? null, sold: t.cashed && t.exitPx != null ? { px: t.exitPx, fill: t.n } : null, mpE: t.mpE ?? null, v: { z: t.z, margin: t.vmg, sigma: t.vsg, tl: t.tl, lk: t.lk, sw: t.sw, dp: t.dp, r2: t.r2, src: t.vsrc }, late: t.late ? 1 : 0, run: t.run ? 1 : 0 })).sort((a, b) => b.at - a.at); };
   const tradeAt = async (close, coin) => { await load(); if (!tradesMem) kalshiView(); return (tradesMem || []).find(t => t.close === close && t.coin === coin && !t.late) || null; };
-  const labRows = async id => { await load(); if (!labRowsMem) kalshiView(); return labRowsMem?.[id] ?? null; };
+  const labRows = async id => { await load(); if (!labRowsMem) kalshiView(); const t = labRowsMem?.[id]; return t ? JSON.parse(t) : null; };
   return { readNow, mpLooks, idxView, buyQuote: (tk, side, bk) => bk === 'paper' ? paperBuyQuote(tk, side) : buyQuote(tk, side), sellQuote: (tk, bk) => bk === 'paper' ? paperSellQuote(tk) : sellQuote(tk), pathOf, pathsOf, paperAll, btRows, logoSet, logoOf, lastLook, lsRows: () => lsRows, xRows: () => xRows, nextAlarmAt: now => nextAlarm(now), paid: PAID, paidSee, tradeAt, labRows, events, scanQuick, liveJson, liteOf, liveAll, tick, alarm, entry, command, importRows, publish, load, status, checkKeys, resetKey, coins: COINS, _t: { allWhy, fund, ctl, volCalc, trendFill, settleSome, settleH, secondLook, l2: () => l2log, onSettle, cashLive, missCheck, pathFill, gapWatch, gapFill, gaps: () => gaps, compact, saveRec, saveRec3, dropT, sql, books, keepFill, trendCheck, minute10, settle3, rec3: () => rec3, volRepair, secondLook, settle2, rec2: () => rec2, rec4: () => rec4, rec5: () => rec5, fRows: () => fRows, bRows: () => bRows, trades: () => tradesMem, kalshiView, kliveBody, liveView, rec: () => rec, L: () => L, st, nextMark, onRule, sign, logs } };
 }
