@@ -2,6 +2,9 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.377 (Dec 24, 2026): Least cushion by coin
+- [new] Trade check: least cushion by coin. One box per coin, on Paper and Live separately, blank (off) until you set it. A coin with a number needs at least that cushion at the trade check, on top of the least cushion for every coin. 1.6 for HYPE is the tested use. Later buys and Full Signal picks are not changed.
+
 ## 1.3.376 (Dec 24, 2026): Paper says why it sat out
 - [fixed] A paper card on a holiday said the time was switched off in your schedule. It now says it is sitting out the holiday, and the cushion that would have let it through. Off half hours say which half hour.
 
