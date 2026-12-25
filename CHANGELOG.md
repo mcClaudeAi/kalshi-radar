@@ -2,6 +2,9 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.382 (Dec 25, 2026): Fewer tracker restarts
+- [fixed] The tracker could run out of memory and restart, which blanked the scanner and showed "checking cash" on the accounts. Old trade checks now take about a third less memory. Nothing is deleted and no numbers change.
+
 ## 1.3.381 (Dec 25, 2026): If trading was on today switched off
 - [fixed] The tracker was restarting about once a minute. The new "If trading was on today" section is off while that is looked into.
 

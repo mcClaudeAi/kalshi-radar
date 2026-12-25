@@ -645,6 +645,14 @@ function seedLoad() {
 }
 const needPx = px => px + 0.07 * px * (1 - px) + 0.01;
 const nextMark = t => Math.floor((t - 5 * 60000) / Q) * Q + Q + 5 * 60000;   // :05, :20, :35, :50 (10 minutes before each close)
+// MC 2026-12-25 Mitchell: "its checking cash and removing the coins often again". The tracker was being restarted by Cloudflare for running out of
+// memory (128 MB). Every trade check since Nov 4 is held in memory, about 33,000 rows, and the price path (10 small lists) and the
+// order book ladder (10 more) on each were the bulk of it: measured on rows of that shape, 82 MB as lists and 56 MB with those two
+// kept as text. slim packs them on settled rows read back from storage and unpacks one only when it is read, so every reader, copy
+// and save sees the same lists. The what-if section (1.3.378) was the extra weight that tipped it over, once a minute; with it off
+// the tracker still went over at 2:15 and 2:20 PM.
+const SLIMK = ['path', 'lad'].map(k => { const s = Symbol(k); return [k, s, { enumerable: true, configurable: true, get() { const v = this[s]; return typeof v === 'string' ? JSON.parse(v) : v; }, set(x) { this[s] = x; } }]; });
+export const slim = r => { if (!r || !r.result) return r; for (const [k, s, d] of SLIMK) { const p = Object.getOwnPropertyDescriptor(r, k); if (!p || p.get || !Array.isArray(p.value) || p.value.length < 3) continue; r[s] = JSON.stringify(p.value); Object.defineProperty(r, k, d); } return r; };
 const thin = p => !p || p.length <= 72 ? (p || null) : p.filter((x, i) => i % Math.ceil(p.length / 72) === 0 || i === p.length - 1);
 
 // MC 2026-12-14 a hand buy's quote sat for seconds two minutes after a trade check ("wouldnt let me hit buy no, it was extremly
@@ -1027,7 +1035,7 @@ export function createKalshi(state, env, keep) {
   function loadT(t) {
     const m = new Map(); where[t].clear(); packs[t].clear();
     for (const r of sql.exec('SELECT b, j FROM kp WHERE t = ?', t)) { let a = []; try { a = JSON.parse(r.j); } catch {} const set = new Set(); packs[t].set(r.b, set);
-      for (const j of a) { const was = where[t].get(j.ticker); if (was != null) packs[t].get(was)?.delete(j.ticker); m.set(j.ticker, j); where[t].set(j.ticker, r.b); set.add(j.ticker); } }
+      for (const j of a) { const was = where[t].get(j.ticker); if (was != null) packs[t].get(was)?.delete(j.ticker); m.set(j.ticker, slim(j)); where[t].set(j.ticker, r.b); set.add(j.ticker); } }
     // a single row is always newer than the packed copy
     for (const r of sql.exec(`SELECT j FROM ${t}`)) { try { const j = JSON.parse(r.j), was = where[t].get(j.ticker); if (was != null) { packs[t].get(was)?.delete(j.ticker); where[t].delete(j.ticker); } m.set(j.ticker, j); } catch {} }
     return m;
@@ -1043,7 +1051,7 @@ export function createKalshi(state, env, keep) {
   function compact(now) {
     for (const t of TBL) { const m = mapOf(t), seal = Math.floor((now - 2 * 3600000) / H6), byB = {};
       for (const [k, r] of m) { if (where[t].has(k)) continue; const b = Math.floor(r.close / H6); if (b < seal) (byB[b] = byB[b] || []).push(k); }
-      for (const [b, ks] of Object.entries(byB)) { const id = 'h' + b, set = packs[t].get(id) || new Set(); packs[t].set(id, set); for (const k of ks) { set.add(k); where[t].set(k, id); } writePack(t, id); for (const k of ks) sql.exec(`DELETE FROM ${t} WHERE tk = ?`, k); }
+      for (const [b, ks] of Object.entries(byB)) { const id = 'h' + b, set = packs[t].get(id) || new Set(); packs[t].set(id, set); for (const k of ks) { set.add(k); where[t].set(k, id); } writePack(t, id); for (const k of ks) { sql.exec(`DELETE FROM ${t} WHERE tk = ?`, k); slim(m.get(k)); } }
       const dSeal = Math.floor((now - 2 * DAY) / DAY), byD = {};
       for (const id of packs[t].keys()) if (id[0] === 'h') { const d = Math.floor(+id.slice(1) * H6 / DAY); if (d < dSeal) (byD[d] = byD[d] || []).push(id); }
       for (const [d, ids] of Object.entries(byD)) { const did = 'd' + d, set = new Set(packs[t].get(did) || []); for (const id of ids) for (const k of packs[t].get(id)) set.add(k);
