@@ -3335,7 +3335,41 @@ export function createKalshi(state, env, keep) {
     else if (kind === 'ms') { if (c.msBuy !== 1) f.push('Market sweep is off'); else if (ask < msMinOf(c) - 1e-9) f.push(`price ${ct(ask)} under ${ct(msMinOf(c))}`); }
     return f.length || rd ? f : null; }
   const kindOf = x => x.hand ? 'hand' : x.mp || x.strat === 'mp' ? 'mp' : x.bc ? 'bc' : x.sc || x.strat === 'sc' ? 'sc' : x.ms ? 'ms' : x.late ? 'late' : 'chk';
-  async function liveAll(skips = false) { if (skips === 'slow') return { now: Date.now(), calls: kLog.length, from: kLog[0]?.[0] || null, slow: kSlow, src: vSrc, db: sql.databaseSize, w: wLog };
+  // MC 2026-12-25 Mitchell, after asking on Christmas Eve and Christmas Day what the day would have made: "I wish there was a way I could
+  // see total of day if taken ... for half hours off, if there were on what would they be, holidays off what would they be on my
+  // settings for the day, in total, instead of keep asking you". whatIf replays a book's trade checks and later buys with its own
+  // settings four ways: as set, trading holidays, trading the off half hours and days, and both. Same tests as the buys (the
+  // playbook's filter, price band, coins, Coinbase only, most trades a window) and the same size-ups, held to the close, at the
+  // price at the check, after fees. The Passed table's "Time switched off" row could not answer it: it puts holidays and half
+  // hours in one line, leaves the window cap out and has no later buys. Left out: Full Signal, sweep, Strong cushion and BTC
+  // catch-up buys, early sells, protect profit and the daily stops. Reads only. Kept a minute per book.
+  // MC 2026-12-25 (later) Mitchell on the wording and the rows: "something like 'if trading was on today' and have a section below for 1/2
+  // hours if on, holiday if on, blackout if on with current settings". The release blackout is its own row now (news), and the
+  // last row is all of them on together.
+  // MC 2026-12-25 (evening) switched off at 2:10 PM while the restarts were traced, and back now: it was not the cause. With 30,685 rows
+  // the most memory the tracker needs is the same with it and without it, and it takes about a quarter of a second, once a minute at most.
+  const wiMemo = {};
+  function whatIf(bk) {
+    const pap = bk === 'paper', cfg = pap ? cfgP : cfgL; if (!cfg) return { ok: false }; const now = Date.now(), key = JSON.stringify(cfg), mm = wiMemo[bk]; if (mm && mm.key === key && now - mm.at < 60000) return mm.v;
+    const sizes = pap ? Array(acctsAt(cfg.acLog, now) || 1).fill(cfg.sizeUsd) : [Number(ctl().sizeUsd) || 0, ...books.sizesOn()].filter(x => x > 0), day = etDay(now), from = now - 31 * 864e5, labs = labDefs(cfg), hol = +cfg.hol === 1, half = offSlots(cfg).size > 0 || !!(cfg.skipDays && Object.values(cfg.skipDays).some(x => x?.length));
+    const ALLH = { skipSlots: [], skipHours: [], skipDays: null }, sc = { set: cfg, half: { ...cfg, ...ALLH }, hol: { ...cfg, hol: 0 }, news: { ...cfg, mpNews: 0 }, all: { ...cfg, ...ALLH, hol: 0, mpNews: 0 } };
+    const okBase = r => !(cfg.coins?.length && !cfg.coins.includes(coin(r.series))) && !(+cfg.cbOnly === 1 && r.vol?.from && r.vol.from !== 'adv' && r.vol.from !== 'exchange') && (r.result === 'yes' || r.result === 'no') && r.vol?.z != null && r.close > from;
+    const chk = [], late = [];
+    for (const r of rec.values()) { if (!okBase(r) || !(r.ask >= cfg.minAsk) || r.ask > hiTop(cfg, r.vol.z) + 1e-9) continue; const sid = stratAt(pap ? cfg.strat : ctl().strat, r.at), lab = labs.find(l => l.id === sid), v = r.vol; if (!lab && sid !== 'rule') continue;
+      let f = sid === 'rule'; if (!f) try { f = lab.filter({ px: r.avgN || r.ask, win: 9, same: 9, z: v.z, z2: v.z2 ?? null, z10: v.z10 ?? null, tl: v.tl ?? null, lk: v.lk ?? null, sw: v.sw ?? null, dp: v.dp ?? null, r2: v.r2 ?? null, lone: loneOf(cfg, r, winOf(r.close)) ? 1 : 0, c: coin(r.series), kf: null, pl: r.lp ?? null }) === true; } catch { }
+      if (f && !(leadWhy(cfg, coin(r.series), v.margin ?? null))) chk.push(r); }
+    if (pap ? cfg.lateBuy !== 0 : cfg.lateBuy === 1) { const m = cfg.lateM ?? 0.2, zb = Math.max(1 + m, cfg.lateZ ?? 1); for (const r of rec4.values()) if (okBase(r) && r.vol.z >= zb - 1e-9 && lateMOk(r.vol, m) && r.ask >= cfg.minAsk && r.ask <= (cfg.maxAsk ?? 0.99) + 1e-9 && !(cfg.lateCrowd !== 0 && r.crowd)) late.push(r); }
+    const one = (r, lt) => { const px = r.avgN || r.ask, up = 1 + (strongUp(cfg, r, !lt) || strongLate(cfg, r, lt)) / 100; let t = 0; for (const s of sizes) { const n = Math.floor(s * up / px); t += (r.result === r.side ? n * (1 - px) : -n * px) - fee(px, n); } return +t.toFixed(2); };
+    const cap = cfg.winCap ?? 9, run = c => { const nw = r => c.mpNews !== 0 && !!newsAt(r.close), by = new Map(), out = []; for (const r of chk) if (!nw(r) && (!offAt(c, r.at, etHour) || offPass(c, r, r.at, etHour))) { const a = by.get(r.close) || []; a.push(r); by.set(r.close, a); }
+      const got = new Map(); for (const [cl, a] of by) { a.sort((x, y) => hiOver(cfg, x) - hiOver(cfg, y) || y.vol.z - x.vol.z); const s = a.slice(0, cap); got.set(cl, s.length); for (const r of s) out.push([r, 0]); }
+      const has = new Set(out.map(x => x[0].ticker)); for (const r of [...late].sort((x, y) => x.at - y.at)) { if (has.has(r.ticker) || nw(r) || offAt(c, r.at, etHour) || (got.get(r.close) || 0) >= cap) continue; has.add(r.ticker); got.set(r.close, (got.get(r.close) || 0) + 1); out.push([r, 1]); }
+      return out; };
+    const rng = { d1: r => pDay(r.close) === day, d7: r => r.close > now - 7 * 864e5, d30: r => r.close > now - 30 * 864e5 }, v = { ok: true, at: now, n: sizes.length, hol, half, holZ: Number(cfg.holZ) || 0, offZ: Number(cfg.offZ) || 0, today: holOff({ ...cfg, hol: 1 }, now, etHour) ? holName(now, etHour) : null, news: cfg.mpNews !== 0, newsToday: NEWS_LIST.filter(e => etDay(e[0]) === day).map(e => NEWS_NAME[e[1]]).join(', ') || null, slots: [...offSlots(cfg)].sort((a, b) => a - b).map(slotName), s: {} };
+    const base = run(sc.set), bset = new Set(base.map(x => x[0].ticker));
+    for (const id of ['set', 'half', 'hol', 'news', 'all']) { const T = id === 'set' ? base : run(sc[id]), o = { t: [] }; for (const [k, f] of Object.entries(rng)) { const a = T.filter(x => f(x[0])); o[k] = [a.filter(x => x[0].result === x[0].side).length, a.filter(x => x[0].result !== x[0].side).length, +a.reduce((s, x) => s + one(...x), 0).toFixed(2)]; }
+      o.t = T.filter(x => rng.d7(x[0]) && (id === 'set' ? rng.d1(x[0]) : !bset.has(x[0].ticker))).sort((x, y) => y[0].at - x[0].at).slice(0, 60).map(([r, lt]) => [r.at, coin(r.series), r.side, r.avgN || r.ask, +(+r.vol.z).toFixed(2), r.result === r.side ? 1 : 0, one(r, lt), lt, rng.d1(r) ? 1 : 0]); v.s[id] = o; }
+    wiMemo[bk] = { key, at: now, v }; return v; }
+  async function liveAll(skips = false) { if (skips === 'whatif' || skips === 'whatifp') { await load(); await books.load(); return whatIf(skips === 'whatifp' ? 'paper' : 'live'); } if (skips === 'slow') return { now: Date.now(), calls: kLog.length, from: kLog[0]?.[0] || null, slow: kSlow, src: vSrc, db: sql.databaseSize, w: wLog };
     await load(); await books.load();
     if (skips === 'now') return [...L.values(), ...books.allRows()].filter(x => x.fill > 0 && x.close).map(x => { const kd = kindOf(x); return [x.close, x.coin, x.side, kd, nowWhy(x, kd)]; });   // MC 2026-12-23 note at nowWhy
     if (skips) { const sk = (x, acct) => ({ acct, tk: x.tk, coin: x.coin, side: x.side, at: x.at, close: x.close, ask: x.ask ?? x.paperPx ?? null, why: x.skipped, strat: x.strat || null, late: x.late ? 1 : 0, result: rec.get(x.tk)?.result || null });

@@ -2,6 +2,9 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.385 (Dec 25, 2026): If trading was on today is back
+- [fixed] The "If trading was on today" section on the Today card is back, Paper and Live. It was switched off this afternoon while the restarts were traced, and it was tested to need no extra room in memory.
+
 ## 1.3.384 (Dec 25, 2026): Lighter on memory
 - [fixed] The tracker kept restarting ("checking cash" and missing coins) because its record of past trades had grown close to Cloudflare's memory limit. It now holds the same record in about a third less memory. No numbers, trades or settings change.
 
