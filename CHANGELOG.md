@@ -2,6 +2,9 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.378 (Dec 25, 2026): What your off times would have made
+- [new] "If you traded your off times" on the Today card, Paper and Live. It shows the total for today, 7 days and 30 days as your settings are, if holidays were on, if your off half hours were on, and if both were on. Tap a row for the extra trades. It replays trade checks and later buys with your current settings, so it changes when they do. It buys nothing.
+
 ## 1.3.377 (Dec 24, 2026): Least cushion by coin
 - [new] Trade check: least cushion by coin. One box per coin, on Paper and Live separately, blank (off) until you set it. A coin with a number needs at least that cushion at the trade check, on top of the least cushion for every coin. 1.6 for HYPE is the tested use. Later buys and Full Signal picks are not changed.
 
