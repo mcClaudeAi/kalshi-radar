@@ -2,6 +2,9 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.393 (Dec 26, 2026): Early pick can be bought bigger
+- [new] Early pick: size up by (%), in the Early pick group on Paper and Live settings. Off by default, so early picks keep your plain trade size until you set it.
+
 ## 1.3.392 (Dec 26, 2026): Early pick's expected win follows its cushion
 - [fixed] The Early pick tile read "expected 99%" whatever cushion it was set to. It now shows the tested figure for your own cushion setting until its log has 8 picks, then the log's.
 

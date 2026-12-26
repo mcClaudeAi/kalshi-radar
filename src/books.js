@@ -54,7 +54,11 @@ export const strongUp = (cfg, r, chk) => { const p = Number(cfg?.strongUp); retu
 // pick, a Full Signal pick or a Strong cushion buy whose cushion at the buy is 1.8 or more. Not Market sweep (it has its own
 // size) and not hand buys. The later-buy record is thinner: at 1.8 and up, 12 of 12 on paper and 12 of 12 live through Dec 22.
 export const strongLate = (cfg, r, late) => { const p = Number(cfg?.strongLate); return late && p > 0 && (r?.vol?.z ?? -9) >= STRONG_Z - 1e-9 ? Math.min(100, p) : 0; };
-export const OWN_NEW = { ebBuy: 0, ebZ: 2.8, ebMin: 0.85, ebMax: 0.95, ebSame: 6, chkSpr: 0, holOn: null, coinZ: null, holZ: 0, hiPx: 0, hiZ: 2, lagPx: 0, lagZ: 0.75, strongLate: 0, swPx: 0, swLk: 0, lkSkipZ: 0, strongUp: 0, exitZ: 0, hol: 0, mpZ: 1.3, mpDp: 2.5, mpLk: 0.6, mpMin: 0.85, mpMax: 0.96, mpBuy: 0, scBuy: 0, bcBuy: 0, msBuy: 0, msMin: 0.85, msUsd: 0, msNoLate: 0, msLateMin: 0, mpPreZ: 2, mpNoPre: 0, mpNews: 1, mpCap: 2, mpEdge: 2, mpEnd: 4, mpAfter: 8, lockOff: 0, lockAt2: 0, lockKeep2: 0, lockAt3: 0, lockKeep3: 0, lossTaper: 0, skipSlots: null, skipDays: null };
+// MC 2026-12-26 Mitchell, on Early pick at a 2.8 cushion: "does this fall into the higher bet % into it (my 35%)", then "yes" to a
+// setting of its own. Early pick keeps the plain size unless ebUp (0 off, to 100) says how many percent bigger, each account its own.
+// It is kept apart from strongUp and strongLate because its record is 95 to 99 tested buys and no real ones.
+export const ebUp = (cfg, on) => { const p = Number(cfg?.ebUp); return on && p > 0 ? Math.min(100, p) : 0; };
+export const OWN_NEW = { ebBuy: 0, ebZ: 2.8, ebMin: 0.85, ebMax: 0.95, ebSame: 6, ebUp: 0, chkSpr: 0, holOn: null, coinZ: null, holZ: 0, hiPx: 0, hiZ: 2, lagPx: 0, lagZ: 0.75, strongLate: 0, swPx: 0, swLk: 0, lkSkipZ: 0, strongUp: 0, exitZ: 0, hol: 0, mpZ: 1.3, mpDp: 2.5, mpLk: 0.6, mpMin: 0.85, mpMax: 0.96, mpBuy: 0, scBuy: 0, bcBuy: 0, msBuy: 0, msMin: 0.85, msUsd: 0, msNoLate: 0, msLateMin: 0, mpPreZ: 2, mpNoPre: 0, mpNews: 1, mpCap: 2, mpEdge: 2, mpEnd: 4, mpAfter: 8, lockOff: 0, lockAt2: 0, lockKeep2: 0, lockAt3: 0, lockKeep3: 0, lossTaper: 0, skipSlots: null, skipDays: null };
 // MC 2026-11-22 Steven asked to be able to turn protect profit off. lockOff 1 switches every step off and leaves the numbers
 // saved, so turning it back on brings the same steps back. It is off (0) unless chosen, so nothing changes for anyone else.
 export const lockTiers = c => c?.lockOff === 1 ? [] : [[c?.lockAt, c?.lockKeep], [c?.lockAt2, c?.lockKeep2], [c?.lockAt3, c?.lockKeep3]].map(([a, k]) => [+a || 0, Math.min(90, Math.max(0, +k || 0))]).filter(([a]) => a > 0).sort((x, y) => x[0] - y[0]);
@@ -380,7 +384,7 @@ export function createBooks(D) {
     let size = lab?.size ? Math.min(b.size, BOOK_MAX, Math.max(BOOK_MIN, lab.size(bal, { kf: r.kf, win: r.win }, rS))) : b.size;
     if (lab?.id === 'ms' && Number(cfgP?.msUsd) > 0) size = Math.min(size, Math.max(BOOK_MIN, Number(cfgP.msUsd)));   // MC 2026-12-18 Market sweep's own most per account (kalshi-cloud.js msUsd)
     // MC 2026-12-21 a strong pick at the trade check is bought bigger by this account's strongUp percent (note at strongUp above)
-    { const rv = r.vol ? r : { ask: r.ask, vol: D.volOf?.(r.ticker) }, up = strongUp(cfgP, rv, lab?.id === 'cpl' && !r.late && !r.hand) || strongLate(cfgP, rv, !r.hand && (lab?.id === 'mp' || lab?.id === 'sc' || (lab?.id === 'cpl' && !!r.late))); if (up) size = Math.min(BOOK_MAX, +(size * (1 + up / 100)).toFixed(2)); }   // MC 2026-12-23 or a strong later buy by strongLate
+    { const rv = r.vol ? r : { ask: r.ask, vol: D.volOf?.(r.ticker) }, up = strongUp(cfgP, rv, lab?.id === 'cpl' && !r.late && !r.hand) || strongLate(cfgP, rv, !r.hand && (lab?.id === 'mp' || lab?.id === 'sc' || (lab?.id === 'cpl' && !!r.late))) || ebUp(cfgP, lab?.id === 'eb'); if (up) size = Math.min(BOOK_MAX, +(size * (1 + up / 100)).toFixed(2)); }   // MC 2026-12-23 or a strong later buy by strongLate
     // MC 2026-11-21 protect profit in tiers and the progressive stop, the same sums as the main account (buyRoom above)
     { const { run, pk } = dayRun(t, b), riding = ridingOf(Lb), g = buyRoom(cfgP, b.loss, run, pk, riding);
       if (g.room < BOOK_MIN) return skip(b, r, roomWhy(g, b.loss, riding)); if (isFinite(g.room)) size = Math.min(size, g.room); }
