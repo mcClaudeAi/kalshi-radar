@@ -2,6 +2,9 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.386 (Dec 25, 2026): Big cushion buys say so
+- [improved] A trade bought over your maximum price by "Big cushion: maximum price" was labeled Strong pick, which made its plain size look like a missed size-up. It now says Big cushion, plain size, with what was bet. Only the label changes.
+
 ## 1.3.385 (Dec 25, 2026): If trading was on today is back
 - [fixed] The "If trading was on today" section on the Today card is back, Paper and Live. It was switched off this afternoon while the restarts were traced, and it was tested to need no extra room in memory.
 
