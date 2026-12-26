@@ -2,6 +2,9 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.392 (Dec 26, 2026): Early pick's expected win follows its cushion
+- [fixed] The Early pick tile read "expected 99%" whatever cushion it was set to. It now shows the tested figure for your own cushion setting until its log has 8 picks, then the log's.
+
 ## 1.3.391 (Dec 26, 2026): Early pick
 - [new] Early pick, a new side rule. Before the trade check, with 13 to 11 minutes left, it takes a coin priced 85¢ to 95¢ that is already 2.8 usual moves or more clear of its target, when at least 6 of the other 8 coins lean the same way. On the minute prices from Aug 21 to Dec 19 that won 98 of 99 at a 2.8 cushion. A market it holds is not bought again at the trade check.
 - [new] It logs its picks at the real order book from today. Paper always shows its card on the Today card, as a test or in the paper bank. Live shows its tile only once Buy Early picks is on.

@@ -5625,7 +5625,9 @@ function kxExpWin(kind,pc){const K=ST.D?.kalshi||{},now=Date.now(),cut=now-30*86
   // 25 of 28, and all 3 losses sat under today's cushion and likely line.
   if(kind==='mp'){const c=pc||kxLv()?.cfg||{},z=c.mpZ??1.3,lk=(c.mpLk??0.6)/100,mn=c.mpMin??0.85,mx=c.mpMax??0.96,e=c.mpEdge??2,af=c.mpAfter??8,en=c.mpEnd??4,pz=Math.max(z,c.mpPreZ??2),h=(K.fsp?.rows||[]).filter(r=>(r.res==='yes'||r.res==='no')&&r.z>=(r.left>10.05?pz:z)-1e-9&&!(lk>0&&!(r.lk>=lk-1e-12))&&r.px>=mn-1e-9&&r.px<=mx+1e-9&&r.e>=e-1e-9&&r.left>=en-0.05&&r.left<=(+c.mpNoPre===1?af:15)+0.05);
     if(h.length>=8)return {n:h.length,p:h.filter(r=>r.won).length/h.length,src:'tested',d:pc?'its logged picks replayed at your paper Full Signal bars':'its logged picks replayed at your live Full Signal bars'}}
-  if(kind==='eb'){const a=K.ebu?.all;return a?.n>=8?{n:a.n,p:a.won/a.n,src:'log',d:'its paper log at your bars'}:{n:99,p:98/99,src:'tested',d:'Aug 21 to Dec 19 at a 2.8 cushion, 85\u00a2 to 95\u00a2'}}
+  // has 8 picks it now reads the tested figure for the account's own cushion (Aug 21 to Dec 19, 85c to 95c): [buys, won] with 6 or
+  // more of the other coins on its side, then without that test.
+  if(kind==='eb'){const a=K.ebu?.all;if(a?.n>=8)return {n:a.n,p:a.won/a.n,src:'log',d:'its paper log at your bars'};const c=pc||kxLv()?.cfg||{},z=Math.max(2.5,+c.ebZ||2.8),T={2.5:[250,242,258,249],2.6:[178,175,182,178],2.7:[129,128,133,131],2.8:[95,95,99,98],2.9:[68,68,70,70],3:[49,49,50,50]},k=Math.min(3,Math.floor(z*10+1e-6)/10),r=T[k]||T[2.8],sm=(c.ebSame??6)>=6;return {n:r[sm?0:2],p:r[sm?1:3]/r[sm?0:2],src:'tested',d:`Aug 21 to Dec 19 at a ${k} cushion, 85\u00a2 to 95\u00a2${sm?', 6 or more coins with it':''}`}}
   if(kind==='sc'||kind==='bc'){const a=(kind==='sc'?K.scu:K.bcu)?.all;return a?.n>=5?{n:a.n,p:a.won/a.n,src:'log',d:'its paper log'}:null}
   // last 30 days whatever bars those buys were taken under (the Dec 1 BNB loss at 81c and cushion 1.53 could not be bought today).
   // Later buys now replay at today's later-buy cushion and price band, as Full Signal does: paper's later buys first, then live's.
@@ -6412,7 +6414,7 @@ ${isL?'':`    <div class="fld kx-runfld"><label>Paper run${kxSc('run')}</label><
       'The likely line is where the coin is heading if the last few minutes carry on, eased off toward the close. With this above 0, a trade-check buy also needs that line to land at least this far clear of the target, in percent of the price. 0.6 is what the Labs line "Claude\'s pick, likely line clear" uses. On nine days of real trades the buys under 0.6% held 7 of the 9 losing markets, which is too few to prove anything, so it is off unless you set it. It skips roughly half of trade-check buys at 0.6. A coin with no likely-line reading is passed while this is on. Later buys keep their own rules. Also counts for Claude\'s pick, later watched and high confidence.',
       'Set to 0.6. BTC\'s likely line lands 0.3% clear: skipped, with the reason shown. SOL\'s lands 0.9% clear: bought.')}
     ${fld('ebZ','Early pick: least cushion (moves)','2.5 to 5; 2.8 is the tested setting',c.ebZ??2.8,0.05,'',
-      'How many usual 10-minute moves the coin must already be clear of its target, before the trade check. On the minute prices from Aug 21 to Dec 19 at 85¢ to 95¢: 2.5 won 96.5% of 258 buys, 2.8 won 99.0% of 99, 3.0 won 100% of 50. Higher is safer and rarer. The log keeps every pick from 2.5, so changing this re-reads the record.',
+      'How many usual 10-minute moves the coin must already be clear of its target, before the trade check. On the minute prices from Aug 21 to Dec 19 at 85¢ to 95¢: 2.5 won 96.5% of 258 buys, 2.6 won 97.8% of 182, 2.7 won 98.5% of 133, 2.8 won 99.0% of 99, 3.0 won 100% of 50. With 6 or more of the other coins on its side: 2.5 won 96.8% of 250, 2.6 98.3% of 178, 2.7 99.2% of 129, 2.8 100% of 95. Higher is safer and rarer. The log keeps every pick from 2.5, so changing this re-reads the record.',
       'Set to 2.8. ETH is at 93¢ with 12 minutes left and sits 2.9 moves clear: taken. At 2.6 moves clear: not taken.')}
     ${fld('ebMin','Early pick: least price (¢)','85 to 95; 85 is the tested setting',kxCt(c.ebMin??.85),0.5,'',
       'An early pick needs at least this price. Your trade check\'s own minimum price does not apply to it.','')}
@@ -7903,7 +7905,7 @@ function kxAutoUpd(){let repo='';try{repo=localStorage.getItem('kr-repo')||''}ca
     try{localStorage.setItem('kr-repo',r)}catch{}window.open(`https://github.com/${r}/new/main?filename=${encodeURIComponent('.github/workflows/update.yml')}&value=${encodeURIComponent(KR_WF)}`,'_blank','noopener');closeModal()}}
 // MC 2026-11-08 version and update check. Each copy updates itself once a day from the stable branch (GitHub Action in the repo);
 // this only tells the owner whether a newer release is out and when it will arrive.
-const KR_VERSION='1.3.391',KR_DATE='Dec 26, 2026';
+const KR_VERSION='1.3.392',KR_DATE='Dec 26, 2026';
 async function kxVerCheck(){const e=$('#kxver');if(!e)return;try{const r=await fetch('https://raw.githubusercontent.com/mcClaudeAi/kalshi-radar/stable/VERSION',{cache:'no-store'});if(!r.ok)return;const v=(await r.text()).trim();
   const cmp=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)-(y[i]||0)}return 0};
   e.innerHTML=cmp(v,KR_VERSION)>0?`<span class="warn">Version ${esc(v)} is out.</span> It installs on its own within the hour. <a href="#" onclick="kxUpdNow();return false">Update now</a>`:`released ${KR_DATE} · up to date`}catch{}}
