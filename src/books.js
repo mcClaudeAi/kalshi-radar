@@ -54,7 +54,7 @@ export const strongUp = (cfg, r, chk) => { const p = Number(cfg?.strongUp); retu
 // pick, a Full Signal pick or a Strong cushion buy whose cushion at the buy is 1.8 or more. Not Market sweep (it has its own
 // size) and not hand buys. The later-buy record is thinner: at 1.8 and up, 12 of 12 on paper and 12 of 12 live through Dec 22.
 export const strongLate = (cfg, r, late) => { const p = Number(cfg?.strongLate); return late && p > 0 && (r?.vol?.z ?? -9) >= STRONG_Z - 1e-9 ? Math.min(100, p) : 0; };
-export const OWN_NEW = { chkSpr: 0, holOn: null, coinZ: null, holZ: 0, hiPx: 0, hiZ: 2, lagPx: 0, lagZ: 0.75, strongLate: 0, swPx: 0, swLk: 0, lkSkipZ: 0, strongUp: 0, exitZ: 0, hol: 0, mpZ: 1.3, mpDp: 2.5, mpLk: 0.6, mpMin: 0.85, mpMax: 0.96, mpBuy: 0, scBuy: 0, bcBuy: 0, msBuy: 0, msMin: 0.85, msUsd: 0, msNoLate: 0, msLateMin: 0, mpPreZ: 2, mpNoPre: 0, mpNews: 1, mpCap: 2, mpEdge: 2, mpEnd: 4, mpAfter: 8, lockOff: 0, lockAt2: 0, lockKeep2: 0, lockAt3: 0, lockKeep3: 0, lossTaper: 0, skipSlots: null, skipDays: null };
+export const OWN_NEW = { ebBuy: 0, ebZ: 2.8, ebMin: 0.85, ebMax: 0.95, ebSame: 6, chkSpr: 0, holOn: null, coinZ: null, holZ: 0, hiPx: 0, hiZ: 2, lagPx: 0, lagZ: 0.75, strongLate: 0, swPx: 0, swLk: 0, lkSkipZ: 0, strongUp: 0, exitZ: 0, hol: 0, mpZ: 1.3, mpDp: 2.5, mpLk: 0.6, mpMin: 0.85, mpMax: 0.96, mpBuy: 0, scBuy: 0, bcBuy: 0, msBuy: 0, msMin: 0.85, msUsd: 0, msNoLate: 0, msLateMin: 0, mpPreZ: 2, mpNoPre: 0, mpNews: 1, mpCap: 2, mpEdge: 2, mpEnd: 4, mpAfter: 8, lockOff: 0, lockAt2: 0, lockKeep2: 0, lockAt3: 0, lockKeep3: 0, lossTaper: 0, skipSlots: null, skipDays: null };
 // MC 2026-11-22 Steven asked to be able to turn protect profit off. lockOff 1 switches every step off and leaves the numbers
 // saved, so turning it back on brings the same steps back. It is off (0) unless chosen, so nothing changes for anyone else.
 export const lockTiers = c => c?.lockOff === 1 ? [] : [[c?.lockAt, c?.lockKeep], [c?.lockAt2, c?.lockKeep2], [c?.lockAt3, c?.lockKeep3]].map(([a, k]) => [+a || 0, Math.min(90, Math.max(0, +k || 0))]).filter(([a]) => a > 0).sort((x, y) => x[0] - y[0]);
@@ -349,7 +349,7 @@ export function createBooks(D) {
 
   // MC 2026-11-20 same as Main: the riding kind clears when its window closes
   // MC 2026-11-22 quiet: write the pass down without making it the book's "not trading" reason (a pause by hand, request 13)
-  function skip(b, r, why, quiet = false) { if (L[b.id].has(r.ticker)) return; const x = { tk: r.ticker, coin: D.coin(r.series), side: r.side, at: Date.now(), close: r.close, paperPx: r.avgN || r.ask, skipped: why, strat: D.stratAt(b.strat, Date.now()) }; L[b.id].set(r.ticker, x); saveRow(b, x); if (quiet) return; S[b.id].stopped = why; S[b.id].stoppedDay = /^(daily |give-back|bank drawdown|cash)/.test(why) || (/^(protecting|near the daily stop)/.test(why) && !/ riding /.test(why)); S[b.id].stoppedTo = S[b.id].stoppedDay ? null : r.close; }   // MC 2026-11-16 a one-window reason ends with its window, as on Main
+  function skip(b, r, why, quiet = false) { if (L[b.id].has(r.ticker) && !ebPass(L[b.id].get(r.ticker))) return; const x = { tk: r.ticker, coin: D.coin(r.series), side: r.side, at: Date.now(), close: r.close, paperPx: r.avgN || r.ask, skipped: why, strat: D.stratAt(b.strat, Date.now()) }; L[b.id].set(r.ticker, x); saveRow(b, x); if (quiet) return; S[b.id].stopped = why; S[b.id].stoppedDay = /^(daily |give-back|bank drawdown|cash)/.test(why) || (/^(protecting|near the daily stop)/.test(why) && !/ riding /.test(why)); S[b.id].stoppedTo = S[b.id].stoppedDay ? null : r.close; }   // MC 2026-11-16 a one-window reason ends with its window, as on Main
   // the same checks and order as the main live book (kalshi-cloud.js onRule), with this book's size, loss cap and floor
   // MC 2026-11-14 like the main book: each book checks its orders one by one against its own limits (its own window cap, day,
   // loss cap, floor and fills), counting a planned order as if it filled, then sends them all at once. Books run side by side.
@@ -360,7 +360,7 @@ export function createBooks(D) {
   const dayRun = (t, b) => dayRunOf(t, b ? lockFromOf(b) : 0);
   const ridingOf = Lb => [...Lb.values()].filter(x => busy(x) && !x.result && x.close > Date.now() - 3600000).reduce((a, x) => a + (x.cost || (x.pend ? x.size : 0) || 0), 0);
   async function buy(b, r, lab, cfgP, bench, later, missed) {
-    const s = S[b.id], Lb = L[b.id]; if (Lb.has(r.ticker)) return; s.resv = s.resv || 0;
+    const s = S[b.id], Lb = L[b.id]; if (Lb.has(r.ticker) && !ebPass(Lb.get(r.ticker))) return; s.resv = s.resv || 0;
     const cn = D.coin(r.series), t = today(b), why = (() => {
       { const g = D.newsWhy?.(r.close, cfgP); if (g) return g; }   // release blackout, every automatic buy (kalshi-cloud.js newsWhy)
       { const g = D.srcWhy?.(r.vol ? r : { vol: D.volOf?.(r.ticker) }, cfgP, cn); if (g) return g; }   // MC 2026-12-19 Only buy on Coinbase readings (kalshi-cloud.js srcWhy)
@@ -497,6 +497,9 @@ export function createBooks(D) {
   // Full Signal cap or its third try.
   const scAny = cfg0 => (list || []).some(b => live(b) && cfgOf(b, cfg0).scBuy === 1);
   const msAny = cfg0 => (list || []).some(b => live(b) && cfgOf(b, cfg0).msBuy === 1);   // MC 2026-12-18 Market sweep live buys, same path
+  const ebAny = cfg0 => (list || []).some(b => live(b) && cfgOf(b, cfg0).ebBuy === 1);   // MC 2026-12-26 Early pick live buys, same path
+  // an early pick is tried before the trade check. A pass it wrote must not keep the check from the market (kalshi-cloud.js ebPass)
+  const ebPass = x => !!(x && x.skipped && x.eb);
   const bcAny = cfg0 => (list || []).some(b => live(b) && cfgOf(b, cfg0).bcBuy === 1);   // MC 2026-12-17 BTC catch-up live buys, same path (scOpen takes the rule's ok)
   const scOpen = (tk, cn, now, cfg0, ok) => (list || []).some(b => { const cf = cfgOf(b, cfg0); if (!live(b) || !ok(cf, cn, now)) return false; const p = L[b.id]?.get(tk); return !p || !!p.skipped; });
   const mpMissAny = tk => (list || []).some(b => live(b) && mpMiss(L[b.id]?.get(tk)));
@@ -507,7 +510,7 @@ export function createBooks(D) {
       if (pb === '*' && mpFull(Lb, cfgP, r.close, r.ticker)) { skip(b, r, `Full Signal pick cap: ${cfgP.mpCap ?? 2} a window already taken`, true); return; }
       const prev = Lb.get(r.ticker), re = pb === '*' && mpMiss(prev); if (prev && !prev.skipped && !re) return; if (prev) Lb.delete(r.ticker);
       try { await buy(b, re ? { ...r, cidx: '-m' + ((prev.mpTry || 0) + 1) } : r, lab, cfgP, benchOf(cfgP), sends, missed);
-        const x = Lb.get(r.ticker); if (!x) { if (prev) Lb.set(r.ticker, prev); } else { x.late = 1; if (re) x.mpTry = (prev.mpTry || 0) + 1; if (prev?.skipped && !x.skipped) x.was = prev.skipped; saveRow(b, x); }
+        const x = Lb.get(r.ticker); if (!x) { if (prev) Lb.set(r.ticker, prev); } else { x.late = 1; if (lab?.id === 'eb') x.eb = 1; if (re) x.mpTry = (prev.mpTry || 0) + 1; if (prev?.skipped && !x.skipped) x.was = prev.skipped; saveRow(b, x); }
         await Promise.all(sends.map(f => f().catch(e => fail(b, 'order error: ' + e.message))));
       } catch (e) { fail(b, 'order error: ' + e.message); } finally { S[b.id].resv = 0; }
     }));
@@ -941,5 +944,5 @@ export function createBooks(D) {
   const nameOf = x => { for (const b of list || []) if (L[b.id]?.get(x.tk) === x) return b.name; return 'Book'; };
   const saveAny = x => { for (const b of list || []) if (L[b.id]?.get(x.tk) === x) { saveRow(b, x); return; } };
   const dueTks = now => { const o = []; for (const b of list || []) for (const x of L[b.id]?.values() || []) if (x.fill > 0 && !x.result && x.close <= now && x.close > now - 86400000 && !(x.sold && !x.sold.cash)) o.push(x.tk); return o; };
-  return { sizesOn, load, onMark, onLate, lateOpen, mpAny, mpOpen, scAny, bcAny, msAny, scOpen, mpMiss, mpMissAny, mpFull, preZ20, onSettle, upkeep, afterSettle, payWait, view, command, pause, anyOn, warm, cashOut, anyCfg, setCfg, dayNet, lockMark, lockFix, lockUnder, get, ownCoins, handList, heldList, handBuy, handSell, dueTks, rowsOf, allRows, saveAny, nameOf, jobView, jobBusy, _t: { L: id => L[id], S: id => S[id] } };
+  return { sizesOn, load, onMark, onLate, lateOpen, mpAny, mpOpen, scAny, bcAny, ebAny, msAny, scOpen, mpMiss, mpMissAny, mpFull, preZ20, onSettle, upkeep, afterSettle, payWait, view, command, pause, anyOn, warm, cashOut, anyCfg, setCfg, dayNet, lockMark, lockFix, lockUnder, get, ownCoins, handList, heldList, handBuy, handSell, dueTks, rowsOf, allRows, saveAny, nameOf, jobView, jobBusy, _t: { L: id => L[id], S: id => S[id] } };
 }

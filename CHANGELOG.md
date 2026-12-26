@@ -2,6 +2,11 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.391 (Dec 26, 2026): Early pick
+- [new] Early pick, a new side rule. Before the trade check, with 13 to 11 minutes left, it takes a coin priced 85¢ to 95¢ that is already 2.8 usual moves or more clear of its target, when at least 6 of the other 8 coins lean the same way. On the minute prices from Aug 21 to Dec 19 that won 98 of 99 at a 2.8 cushion. A market it holds is not bought again at the trade check.
+- [new] It logs its picks at the real order book from today. Paper always shows its card on the Today card, as a test or in the paper bank. Live shows its tile only once Buy Early picks is on.
+- [new] Its own Early pick group in Paper settings and Live settings: least cushion, least and highest price, how many other coins must be on its side, and on Live the Buy Early picks switch. Live is off until you turn it on.
+
 ## 1.3.390 (Dec 26, 2026): BTC catch-up has its own settings group
 - [improved] Paper settings and Live settings each have a BTC catch-up group. Live: the Buy BTC catch-up switch and its least cushion, which used to sit in two different groups. Paper: the least cushion and the button that puts it in or takes it out of the paper bank. The group shows how each cushion did in testing. No setting changes value.
 
