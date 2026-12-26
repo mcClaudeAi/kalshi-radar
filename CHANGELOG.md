@@ -2,6 +2,10 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.388 (Dec 25, 2026): Skip a wide buy/sell gap
+- [new] Trade check: skip a wide buy/sell gap (¢), on Paper and Live. Skips a trade-check buy when Kalshi's buy and sell prices for our side are this far apart or more, the sign of a thin market. From Aug 21 to Dec 19 a gap of 2¢ or more lost 9.6% of the time against 4.6% for the rest. Off (0) until you set it; 2 is the tested setting. Later buys are not changed.
+- [new] Passed, if taken has a Wide buy/sell gap row for the trades it skips.
+
 ## 1.3.387 (Dec 25, 2026): Pick which holidays to sit out
 - [new] Settings, Schedule: under Sit out US holidays there is now a tick box for each holiday, Paper and Live separately. Ticked is sat out, unticked is traded like any other day. Every holiday starts ticked, so an account that sits out holidays today keeps sitting out all of them until you untick one. The choice is by holiday, so it holds for next year's date too.
 
