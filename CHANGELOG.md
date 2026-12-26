@@ -2,6 +2,9 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.394 (Dec 26, 2026): If trading was on today starts closed
+- [improved] The "If trading was on today" section on Home now starts closed, like Passed, if taken. Its total still shows on the closed line; tap to open it.
+
 ## 1.3.393 (Dec 26, 2026): Early pick can be bought bigger
 - [new] Early pick: size up by (%), in the Early pick group on Paper and Live settings. Off by default, so early picks keep your plain trade size until you set it.
 
