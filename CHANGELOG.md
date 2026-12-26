@@ -2,6 +2,9 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.387 (Dec 25, 2026): Pick which holidays to sit out
+- [new] Settings, Schedule: under Sit out US holidays there is now a tick box for each holiday, Paper and Live separately. Ticked is sat out, unticked is traded like any other day. Every holiday starts ticked, so an account that sits out holidays today keeps sitting out all of them until you untick one. The choice is by holiday, so it holds for next year's date too.
+
 ## 1.3.386 (Dec 25, 2026): Big cushion buys say so
 - [improved] A trade bought over your maximum price by "Big cushion: maximum price" was labeled Strong pick, which made its plain size look like a missed size-up. It now says Big cushion, plain size, with what was bet. Only the label changes.
 

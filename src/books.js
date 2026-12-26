@@ -54,7 +54,7 @@ export const strongUp = (cfg, r, chk) => { const p = Number(cfg?.strongUp); retu
 // pick, a Full Signal pick or a Strong cushion buy whose cushion at the buy is 1.8 or more. Not Market sweep (it has its own
 // size) and not hand buys. The later-buy record is thinner: at 1.8 and up, 12 of 12 on paper and 12 of 12 live through Dec 22.
 export const strongLate = (cfg, r, late) => { const p = Number(cfg?.strongLate); return late && p > 0 && (r?.vol?.z ?? -9) >= STRONG_Z - 1e-9 ? Math.min(100, p) : 0; };
-export const OWN_NEW = { coinZ: null, holZ: 0, hiPx: 0, hiZ: 2, lagPx: 0, lagZ: 0.75, strongLate: 0, swPx: 0, swLk: 0, lkSkipZ: 0, strongUp: 0, exitZ: 0, hol: 0, mpZ: 1.3, mpDp: 2.5, mpLk: 0.6, mpMin: 0.85, mpMax: 0.96, mpBuy: 0, scBuy: 0, bcBuy: 0, msBuy: 0, msMin: 0.85, msUsd: 0, msNoLate: 0, msLateMin: 0, mpPreZ: 2, mpNoPre: 0, mpNews: 1, mpCap: 2, mpEdge: 2, mpEnd: 4, mpAfter: 8, lockOff: 0, lockAt2: 0, lockKeep2: 0, lockAt3: 0, lockKeep3: 0, lossTaper: 0, skipSlots: null, skipDays: null };
+export const OWN_NEW = { holOn: null, coinZ: null, holZ: 0, hiPx: 0, hiZ: 2, lagPx: 0, lagZ: 0.75, strongLate: 0, swPx: 0, swLk: 0, lkSkipZ: 0, strongUp: 0, exitZ: 0, hol: 0, mpZ: 1.3, mpDp: 2.5, mpLk: 0.6, mpMin: 0.85, mpMax: 0.96, mpBuy: 0, scBuy: 0, bcBuy: 0, msBuy: 0, msMin: 0.85, msUsd: 0, msNoLate: 0, msLateMin: 0, mpPreZ: 2, mpNoPre: 0, mpNews: 1, mpCap: 2, mpEdge: 2, mpEnd: 4, mpAfter: 8, lockOff: 0, lockAt2: 0, lockKeep2: 0, lockAt3: 0, lockKeep3: 0, lossTaper: 0, skipSlots: null, skipDays: null };
 // MC 2026-11-22 Steven asked to be able to turn protect profit off. lockOff 1 switches every step off and leaves the numbers
 // saved, so turning it back on brings the same steps back. It is off (0) unless chosen, so nothing changes for anyone else.
 export const lockTiers = c => c?.lockOff === 1 ? [] : [[c?.lockAt, c?.lockKeep], [c?.lockAt2, c?.lockKeep2], [c?.lockAt3, c?.lockKeep3]].map(([a, k]) => [+a || 0, Math.min(90, Math.max(0, +k || 0))]).filter(([a]) => a > 0).sort((x, y) => x[0] - y[0]);
@@ -132,7 +132,12 @@ export const dayOff = (c, t, etHour) => { const D = c?.skipDays; if (!Array.isAr
 export const HOLS = [['2026-11-26', "Thanksgiving"], ['2026-11-27', "Day after Thanksgiving"], ['2026-12-24', "Christmas Eve"], ['2026-12-25', "Christmas Day"], ['2026-12-31', "New Year's Eve"], ['2027-01-01', "New Year's Day"], ['2027-01-18', "Martin Luther King Jr. Day"], ['2027-02-15', "Presidents Day"], ['2027-03-26', "Good Friday"], ['2027-05-31', "Memorial Day"], ['2027-06-18', "Juneteenth (observed)"], ['2027-07-04', "Independence Day"], ['2027-07-05', "Independence Day (observed)"], ['2027-09-06', "Labor Day"], ['2027-11-25', "Thanksgiving"], ['2027-11-26', "Day after Thanksgiving"], ['2027-12-24', "Christmas Eve"], ['2027-12-25', "Christmas Day"], ['2027-12-31', "New Year's Eve"], ['2028-01-01', "New Year's Day"]];
 const HOLM = new Map(HOLS);
 export const holName = (t, etHour) => { const gap = (new Date(t).getUTCHours() - etHour(t) + 24) % 24; return HOLM.get(new Date(t - gap * 3600000).toISOString().slice(0, 10)) || null; };
-export const holOff = (c, t, etHour) => c?.hol === 1 && !!holName(t, etHour);
+// MC 2026-12-25 Mitchell: "give me a way in settings in schedule for holidays to turn certain ones on and off ... if me or steve have the
+// setting on to skip holidays now, default all holidays to on to skip". holOn is the list of holidays (by name, so it holds for
+// next year's date too) an account trades as a normal day while its holiday switch is on. Empty or missing sits out every one,
+// which is what an account with the switch on was already doing, so nothing changes until a holiday is unticked.
+export const HOLN = [...new Set(HOLS.map(h => h[1]))];
+export const holOff = (c, t, etHour) => { const n = holName(t, etHour); return c?.hol === 1 && !!n && !(Array.isArray(c.holOn) && c.holOn.includes(n)); };
 export const offAt = (c, t, etHour) => offSlots(c).has(slotOf(t, etHour)) || dayOff(c, t, etHour) || holOff(c, t, etHour);
 // MC 2026-12-20 Mitchell, after the look at the losses his off half hours hide (all 4 had a cushion under 1.6; the 17 buys at 1.6+
 // in those half hours all won): "give me a setting inside the schedules for take trades inside the off schedule with cushion of".
