@@ -2,6 +2,9 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.390 (Dec 26, 2026): BTC catch-up has its own settings group
+- [improved] Paper settings and Live settings each have a BTC catch-up group. Live: the Buy BTC catch-up switch and its least cushion, which used to sit in two different groups. Paper: the least cushion and the button that puts it in or takes it out of the paper bank. The group shows how each cushion did in testing. No setting changes value.
+
 ## 1.3.389 (Dec 26, 2026): Market sweep buys are labeled
 - [fixed] In Analytics, a trade bought by Market sweep had no tag saying what bought it. It now says Market sweep, like Claude's pick and the others.
 
