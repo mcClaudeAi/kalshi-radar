@@ -3657,8 +3657,9 @@ function kxEqReads(seg){const D=new Map();for(const [k,m] of KXEQL.mk)D.set(k,{a
   const put=(k,o)=>{const d=D.get(k)||{v:{}},v={...d.v};for(const [a,b] of Object.entries(o.v||{}))if(b!=null)v[a]=b;D.set(k,{at:o.at??d.at??null,v,strike:o.strike??d.strike,final:o.final??d.final})};
   for(const x of KXFNP.rows||[])put(x.close+'|'+x.coin,{at:seg==='live'?null:x.at,v:x.v||{},strike:x.strike,final:x.final});
   if(seg==='live')for(const x of kxLiveRecent())if(x.fill>0)put(x.close+'|'+x.coin,{at:x.at,v:x.fl||{},strike:x.strike,final:x.final});return D}
+// sweep buys and the sweep had no entry here, so its rows carried no tag at all. Added (ms).
 // Signal pick. Each record row now says how it was bought (column 9); a market bought two ways across accounts lists both.
-const KXHOW={chk:['Claude\'s pick','at the trade check','#4CC9F0'],late:['Claude\'s pick, late','a later buy after the check','#7CF5C8'],mp:['Full Signal pick','bought on its own look','#c04dff'],sc:['Strong cushion','a later buy on a cushion of 2 or more at the trade check','#7DF9FF'],bc:['BTC catch-up','following BTC','#F7931A'],hand:['By hand','you bought it','#F4A261']};
+const KXHOW={chk:['Claude\'s pick','at the trade check','#4CC9F0'],late:['Claude\'s pick, late','a later buy after the check','#7CF5C8'],mp:['Full Signal pick','bought on its own look','#c04dff'],sc:['Strong cushion','a later buy on a cushion of 2 or more at the trade check','#7DF9FF'],bc:['BTC catch-up','following BTC','#F7931A'],ms:['Market sweep','all 9 coins leaned the same way and 2 or more passed the trade check, so the sweep bought the other leaders too. The sweep does not apply the trade check\'s cushion, likely line or new lead rules','#118AB2'],hand:['By hand','you bought it','#F4A261']};
 const kxHowTag=g=>[...(g.how||[])].map(h=>KXHOW[h]?`<span class="eqhow" style="--c:${KXHOW[h][2]}">${KXHOW[h][0]}</span>`:'').join('');
 const kxEqMg=(g,d)=>d&&d.strike>0&&d.final>0?(g.side==='yes'?d.final-d.strike:d.strike-d.final)/d.strike*100:null;
 function kxEqNeed(G,D){const need=new Set();for(const g of G){const d=D.get(g.t+'|'+g.coin);if(!d||d.v?.z==null)need.add(Math.floor(g.t/86400000))}const nd=[...need].filter(d=>!KXEQL.days.has(d));if(nd.length)setTimeout(()=>kxEqFill(nd),0)}
@@ -7875,7 +7876,7 @@ function kxAutoUpd(){let repo='';try{repo=localStorage.getItem('kr-repo')||''}ca
     try{localStorage.setItem('kr-repo',r)}catch{}window.open(`https://github.com/${r}/new/main?filename=${encodeURIComponent('.github/workflows/update.yml')}&value=${encodeURIComponent(KR_WF)}`,'_blank','noopener');closeModal()}}
 // MC 2026-11-08 version and update check. Each copy updates itself once a day from the stable branch (GitHub Action in the repo);
 // this only tells the owner whether a newer release is out and when it will arrive.
-const KR_VERSION='1.3.388',KR_DATE='Dec 25, 2026';
+const KR_VERSION='1.3.389',KR_DATE='Dec 26, 2026';
 async function kxVerCheck(){const e=$('#kxver');if(!e)return;try{const r=await fetch('https://raw.githubusercontent.com/mcClaudeAi/kalshi-radar/stable/VERSION',{cache:'no-store'});if(!r.ok)return;const v=(await r.text()).trim();
   const cmp=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)-(y[i]||0)}return 0};
   e.innerHTML=cmp(v,KR_VERSION)>0?`<span class="warn">Version ${esc(v)} is out.</span> It installs on its own within the hour. <a href="#" onclick="kxUpdNow();return false">Update now</a>`:`released ${KR_DATE} · up to date`}catch{}}

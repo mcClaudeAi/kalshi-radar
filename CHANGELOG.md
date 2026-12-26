@@ -2,6 +2,9 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.389 (Dec 26, 2026): Market sweep buys are labeled
+- [fixed] In Analytics, a trade bought by Market sweep had no tag saying what bought it. It now says Market sweep, like Claude's pick and the others.
+
 ## 1.3.388 (Dec 25, 2026): Skip a wide buy/sell gap
 - [new] Trade check: skip a wide buy/sell gap (¢), on Paper and Live. Skips a trade-check buy when Kalshi's buy and sell prices for our side are this far apart or more, the sign of a thin market. From Aug 21 to Dec 19 a gap of 2¢ or more lost 9.6% of the time against 4.6% for the rest. Off (0) until you set it; 2 is the tested setting. Later buys are not changed.
 - [new] Passed, if taken has a Wide buy/sell gap row for the trades it skips.
