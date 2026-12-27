@@ -2,6 +2,11 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.399 (Dec 27, 2026): Price held, dialed in
+- [improved] Price held no longer takes a coin that had swung 2 usual moves or more against the bet in the half hour before the trade check. On four months of minute prices that removed half of its losses and made more money: 941 buys, 6 lost.
+- [new] Price held: least cushion at the second look, on Paper and Live settings. Off by default. Set to 2 it took the same record to 782 buys, 4 lost, for less profit.
+- [improved] The Price held card and its expected win now quote the longer four-month record (99.4%), not the tracker's own 53 days.
+
 ## 1.3.398 (Dec 27, 2026): Price held on paper
 - [new] Price held can join the paper bank: "Add it to the paper bank" on its card or in its new group in Paper settings, with paper's own least cushion and highest price. It buys only in a market the trade check did not buy, at plain trade size.
 - [improved] The Price held group now shows on Paper settings as well as Live settings.
