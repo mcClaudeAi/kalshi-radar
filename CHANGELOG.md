@@ -2,6 +2,9 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.395 (Dec 26, 2026): Price held, a new side rule on test
+- [new] Price held: a card on the Paper Today row. After the trade check it takes a reading with a cushion of 2 or more, looks again about 100 seconds later, and logs a buy only if the price is the same or higher. It only logs for now: not in the paper bank, not bought live.
+
 ## 1.3.394 (Dec 26, 2026): If trading was on today starts closed
 - [improved] The "If trading was on today" section on Home now starts closed, like Passed, if taken. Its total still shows on the closed line; tap to open it.
 

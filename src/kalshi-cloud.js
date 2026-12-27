@@ -985,7 +985,7 @@ export function createKalshi(state, env, keep) {
   sql.exec('CREATE TABLE IF NOT EXISTS k5 (tk TEXT PRIMARY KEY, close INTEGER, j TEXT)');   // Claude's pick, high confidence: its buys after the trade check
   sql.exec('CREATE TABLE IF NOT EXISTS k4 (tk TEXT PRIMARY KEY, close INTEGER, j TEXT)');   // Claude's pick, later watched: its buys after the trade check, same shape as k2
   sql.exec('CREATE TABLE IF NOT EXISTS k3 (tk TEXT PRIMARY KEY, close INTEGER, j TEXT)');   // every coin's price and trend at minute 10, for the Wait for the trend lab
-  let rec2 = new Map(), rec3 = new Map(), rec4 = new Map(), rec5 = new Map(), lsRows = [], lsDone = 0, xRows = [], bRows = [], eRows = [], fRows = [], sRows = [], rRows = [], l2Rows = [], mRows = [];
+  let rec2 = new Map(), rec3 = new Map(), rec4 = new Map(), rec5 = new Map(), lsRows = [], lsDone = 0, xRows = [], bRows = [], eRows = [], hRows = [], fRows = [], sRows = [], rRows = [], l2Rows = [], mRows = [];
   let cfgL = null;   // live rules (LIVE_KEYS), seeded from paper the first time
   let rec = null, L = null, cfgP = null, ctlL = null, scan = [], scanAt = 0, view = null, viewDirty = true, viewAt = 0;
   const st = { bal: null, balAt: 0, lastErr: null, errAt: 0, host: 0, sellAllDone: 0, stopped: null, keyOk: null, shard: {}, xferAt: 0, lastXfer: null, lastMark: 0 };
@@ -1004,6 +1004,7 @@ export function createKalshi(state, env, keep) {
     xRows = []; for (const row of sql.exec('SELECT j FROM kxr WHERE d >= ?', etDay(Date.now() - 60 * 86400000))) { try { xRows.push(...JSON.parse(row.j)); } catch { } }
     bRows = []; for (const row of sql.exec('SELECT j FROM kbc WHERE d >= ?', etDay(Date.now() - 90 * 86400000))) { try { bRows.push(...JSON.parse(row.j)); } catch { } }
     eRows = []; for (const row of sql.exec('SELECT j FROM keb WHERE d >= ?', etDay(Date.now() - 90 * 86400000))) { try { eRows.push(...JSON.parse(row.j)); } catch { } }
+    hRows = []; for (const row of sql.exec('SELECT j FROM khl WHERE d >= ?', etDay(Date.now() - 90 * 86400000))) { try { hRows.push(...JSON.parse(row.j)); } catch { } }
     sRows = []; try { for (const row of sql.exec('SELECT j FROM ksc WHERE d >= ?', etDay(Date.now() - 90 * 86400000))) { try { sRows.push(...JSON.parse(row.j)); } catch { } } } catch { }
     mRows = []; try { for (const row of sql.exec('SELECT j FROM kms WHERE d >= ?', etDay(Date.now() - 90 * 86400000))) { try { mRows.push(...JSON.parse(row.j)); } catch { } } } catch { }
     rRows = []; try { for (const row of sql.exec('SELECT j FROM krc WHERE d >= ?', etDay(Date.now() - 120 * 86400000))) { try { rRows.push(...JSON.parse(row.j)); } catch { } } } catch { }
@@ -1046,6 +1047,7 @@ export function createKalshi(state, env, keep) {
   sql.exec('CREATE TABLE IF NOT EXISTS kxr (d TEXT PRIMARY KEY, j TEXT)');
   sql.exec('CREATE TABLE IF NOT EXISTS kbc (d TEXT PRIMARY KEY, j TEXT)');
   sql.exec('CREATE TABLE IF NOT EXISTS keb (d TEXT PRIMARY KEY, j TEXT)');   // MC 2026-12-26 Early pick log (note at ebLook)
+  sql.exec('CREATE TABLE IF NOT EXISTS khl (d TEXT PRIMARY KEY, j TEXT)');   // MC 2026-12-26 Price held log (note at hlLook)
   sql.exec('CREATE TABLE IF NOT EXISTS ksc (d TEXT PRIMARY KEY, j TEXT)');
   sql.exec('CREATE TABLE IF NOT EXISTS kms (d TEXT PRIMARY KEY, j TEXT)');
   const sSave = d => sql.exec('INSERT OR REPLACE INTO ksc (d, j) VALUES (?, ?)', d, JSON.stringify(sRows.filter(r => etDay(r.close) === d)));
@@ -1055,6 +1057,7 @@ export function createKalshi(state, env, keep) {
   sql.exec('CREATE TABLE IF NOT EXISTS kl2 (d TEXT PRIMARY KEY, j TEXT)');
   const l2Save = d => sql.exec('INSERT OR REPLACE INTO kl2 (d, j) VALUES (?, ?)', d, JSON.stringify(l2Rows.filter(r => etDay(r.close) === d)));
   const eSave = d => sql.exec('INSERT OR REPLACE INTO keb (d, j) VALUES (?, ?)', d, JSON.stringify(eRows.filter(r => etDay(r.close) === d)));
+  const hSave = d => sql.exec('INSERT OR REPLACE INTO khl (d, j) VALUES (?, ?)', d, JSON.stringify(hRows.filter(r => etDay(r.close) === d)));
   const bSave = d => sql.exec('INSERT OR REPLACE INTO kbc (d, j) VALUES (?, ?)', d, JSON.stringify(bRows.filter(r => etDay(r.close) === d)));
   sql.exec('CREATE TABLE IF NOT EXISTS kfs (d TEXT PRIMARY KEY, j TEXT)');
   const fSave = d => sql.exec('INSERT OR REPLACE INTO kfs (d, j) VALUES (?, ?)', d, JSON.stringify(fRows.filter(r => etDay(r.close) === d)));
@@ -2007,6 +2010,39 @@ export function createKalshi(state, env, keep) {
   function ebView() { const d0 = etDay(Date.now()), done0 = eRows.filter(r => r.res === 'yes' || r.res === 'no'), done = done0.filter(eOk), S = h => ({ n: h.length, won: h.filter(r => r.won).length, net: +h.reduce((x, r) => x + bcPnl(r), 0).toFixed(2) });
     return { today: { ...S(done.filter(r => etDay(r.close) === d0)), open: eRows.filter(r => !r.res && eOk(r)).length }, all: S(done), log: S(done0), pap: { today: papP(done.filter(r => etDay(r.close) === d0)), all: papP(done) }, since: eRows[0]?.at || null, rule: { ...ebOf(cfgP), l0: EB.l0, l1: EB.l1, usd: EB.usd, logZ: EB.z, logHi: EB.hi },
       rows: eRows.filter(eOk).slice(-60).reverse().map(r => ({ tk: r.tk, c: r.c, strike: r.strike ?? null, final: rec.get(r.tk)?.final ?? null, mg: r.mg ?? null, at: r.at, close: r.close, side: r.side, px: r.px, n: r.n, z: r.z, oth: r.oth, left: r.left, res: r.res || null, won: r.won ?? null, pnl: r.res === 'yes' || r.res === 'no' ? bcPnl(r) : null })) }; }
+  // MC 2026-12-26 Price held, a log and a paper card for now. Mitchell, after a day when 517 of 520 passed trades won: "any way to
+  // track a pattern of days like this to allow more looser trades?", then "yes, if it's a side rule i'd like to win 100%".
+  // Tried first and dropped the same evening: loosening on a good day so far (a day's first half says nothing about its second,
+  // correlation -0.05 over 116 days); loosening when 5 to 8 coins are priced 90c+ (94.5%, about break-even lately); resting a bid
+  // 1c to 5c under the ask (it fills when the price falls, and those fills won 82% to 92% while the unfilled won 98% to 99.8%).
+  // What held: the mirror of that last one. Take a trade-check reading with a cushion of 2 or more at 89c to 98.5c, look again
+  // about 100 seconds later, and buy only if our side's ask is the same or higher and not over 99c. On the tracker's own trade
+  // checks Nov 4 to Dec 26 (one-minute price samples): 350 buys, 0 lost, +$494 at $60, both months alike; 313 of them were
+  // readings Main did not buy. At a 1.8 cushion it was 528 buys with 1 loss (ETH, Nov 22). A falling price took out 19 of the 22
+  // losers in the pool, the six coins of Dec 5 5:35 AM among them. Readings whose lead was new at the check stayed bad with the
+  // price holding (33 buys, 2 lost), so they are flagged (nl) and left out. These are dear buys, half at 98c or more: a win pays
+  // about $1 and a loss costs about $59, so it has to stay near 100% to be worth anything, and 53 days found and measured on the
+  // same data is not proof of that. So it logs first (hRows, table khl, real order book at $50, every held reading from a 1.8
+  // cushion so the bar can be re-read). No paper bank and no live buying yet: those wait for the log.
+  const HL = { z: 1.8, zOk: 2, lo: 0.89, hi: 0.985, cap: 0.99, usd: 50, l0: 7.6, l1: 8.7, per: 5 }, hlSeen = new Map();
+  const hOk = r => (r.z ?? 0) >= HL.zOk - 1e-9 && !r.nl;
+  async function hlLook(out, now) {
+    for (const [k0, t] of hlSeen) if (t < now) hlSeen.delete(k0);
+    let k = 0;
+    for (const s of out) { if (!s.leader || s.lask == null || !(s.strike > 0) || !CBPID[s.coin]) continue;
+      const left = (s.close - now) / 60000; if (left < HL.l0 || left > HL.l1 || hlSeen.has(s.tk) || hRows.some(r => r.tk === s.tk)) continue;
+      const c0 = rec.get(s.tk), v0 = c0?.vol; if (!c0 || c0.side !== s.leader || v0?.z == null || v0.z < HL.z - 1e-9 || !(c0.ask >= HL.lo - 1e-9 && c0.ask <= HL.hi + 1e-9)) continue;
+      if (++k > HL.per) break;
+      hlSeen.set(s.tk, s.close + 60000);
+      const b = book(await get(`/markets/${s.tk}/orderbook`)), asks = s.leader === 'yes' ? b.yesAsks : b.noAsks, ask = asks[0]?.[0]; if (ask == null || ask < c0.ask - 1e-9 || ask > HL.cap + 1e-9) continue;
+      const n = Math.floor(HL.usd / ask), a = walk(asks, n); if (a == null || !(n > 0)) continue;
+      const nl = v0.sw != null && v0.sw > 1 ? 1 : 0;
+      hRows.push({ tk: s.tk, c: s.coin, at: now, close: s.close, side: s.leader, strike: s.strike, ask0: c0.ask, ask, px: +a.toFixed(4), n, z: v0.z, mg: v0.margin ?? null, lk: v0.lk ?? null, sw: v0.sw ?? null, nl, left: +left.toFixed(1), lad: asks.slice(0, 10).map(([p0, q0]) => [Math.round(p0 * 1000), Math.round(q0)]) }); hSave(etDay(s.close)); viewDirty = true;
+      say(`${s.tk} ${s.leader.toUpperCase()} at ${(ask * 100).toFixed(1)}c <- Price held (log): ${(c0.ask * 100).toFixed(1)}c at the trade check, cushion ${v0.z}${nl ? ', new lead' : ''}, ${left.toFixed(1)} min left`); }
+  }
+  function hlView() { const d0 = etDay(Date.now()), done0 = hRows.filter(r => r.res === 'yes' || r.res === 'no'), done = done0.filter(hOk), S = h => ({ n: h.length, won: h.filter(r => r.won).length, net: +h.reduce((x, r) => x + bcPnl(r), 0).toFixed(2) });
+    return { today: { ...S(done.filter(r => etDay(r.close) === d0)), open: hRows.filter(r => !r.res && hOk(r)).length }, all: S(done), log: S(done0), pap: { today: papP(done.filter(r => etDay(r.close) === d0)), all: papP(done) }, since: hRows[0]?.at || null, rule: { z: HL.zOk, logZ: HL.z, lo: HL.lo, hi: HL.hi, cap: HL.cap, usd: HL.usd },
+      rows: hRows.filter(hOk).slice(-60).reverse().map(r => ({ tk: r.tk, c: r.c, strike: r.strike ?? null, final: rec.get(r.tk)?.final ?? null, mg: r.mg ?? null, lk: r.lk ?? null, at: r.at, close: r.close, side: r.side, ask0: r.ask0, px: r.px, n: r.n, z: r.z, left: r.left, res: r.res || null, won: r.won ?? null, pnl: r.res === 'yes' || r.res === 'no' ? bcPnl(r) : null })) }; }
   async function xSettle(now) {
     let k = 0; const days = new Set(), got = {};
     for (const r of xRows) { if (r.res || now < r.close + 30000) continue;
@@ -2313,7 +2349,7 @@ export function createKalshi(state, env, keep) {
       rows: sRows.slice(-60).reverse().map(r => ({ tk: r.tk, c: r.c, strike: r.strike ?? null, final: rec.get(r.tk)?.final ?? null, mg: r.mg ?? null, lk: r.lk ?? null, at: r.at, close: r.close, side: r.side, px: r.px, n: r.n, z: r.z, left: r.left, fs: isFs(r) ? 1 : 0, res: r.res || null, won: r.won ?? null, pnl: r.res === 'yes' || r.res === 'no' ? bcPnl(r) : null })) }; }
   async function bSettle(now) {
     let k = 0;
-    for (const [rows, save] of [[bRows, bSave], [eRows, eSave], [fRows, fSave], [sRows, sSave], [rRows, rSave], [l2Rows, l2Save], [mRows, mSave]]) { const days = new Set();
+    for (const [rows, save] of [[bRows, bSave], [eRows, eSave], [hRows, hSave], [fRows, fSave], [sRows, sSave], [rRows, rSave], [l2Rows, l2Save], [mRows, mSave]]) { const days = new Set();
       for (const r of rows) { if (r.res || now < r.close + 30000) continue;
         let res = rec.get(r.tk)?.result; if (!res) { if (++k > 3) break; try { res = (await get(`/markets/${r.tk}`))?.market?.result; } catch { continue; } }
         if (res !== 'yes' && res !== 'no') { if (res === 'void' || now > r.close + 6 * 3600000) { r.res = 'void'; days.add(etDay(r.close)); } continue; }
@@ -2558,6 +2594,7 @@ export function createKalshi(state, env, keep) {
     try { await bcLive(out, now); } catch (e) { say('BTC catch-up buy error: ' + e.message); }
     try { await ebLive(out, now); } catch (e) { say('Early pick buy error: ' + e.message); }
     try { await ebLook(out, now); } catch (e) { say('Early pick log error: ' + e.message); }
+    try { await hlLook(out, now); } catch (e) { say('Price held log error: ' + e.message); }
     try { await scLook(out, now); } catch (e) { say('Strong cushion log error: ' + e.message); }
     try { await msLive(out, now); } catch (e) { say('Market sweep buy error: ' + e.message); }
     try { await msLook(out, now); } catch (e) { say('Market sweep log error: ' + e.message); }
@@ -3849,7 +3886,7 @@ export function createKalshi(state, env, keep) {
       popen: trades.filter(t => !t.capped && !t.done && t.close > Date.now()).map(t => ({ tk: t.mk, coin: t.coin, side: t.side, px: t.px, n: t.n, cost: t.cost, hand: t.hand || 0 })),
       // MC 2026-11-25 Mitchell asked for the Paper header to tell the playbook's trade-check buys from its later buys and from
       // the BTC catch-up log. late and hand are today's paper trades of each kind (the rest are trade-check buys); bcu is the log.
-      bcu: { ...bcView(), on: K.bcPaper === 1 ? 1 : 0, live: cfgL?.bcBuy === 1 ? 1 : 0 }, ebu: { ...ebView(), on: K.ebPaper === 1 ? 1 : 0, live: cfgL?.ebBuy === 1 ? 1 : 0 }, scu: { ...scView(), on: K.scPaper === 1 ? 1 : 0, live: cfgL?.scBuy === 1 ? 1 : 0 }, msu: { ...msView(), on: K.msPaper === 1 ? 1 : 0, live: cfgL?.msBuy === 1 ? 1 : 0 }, fsp: fsView(),
+      bcu: { ...bcView(), on: K.bcPaper === 1 ? 1 : 0, live: cfgL?.bcBuy === 1 ? 1 : 0 }, ebu: { ...ebView(), on: K.ebPaper === 1 ? 1 : 0, live: cfgL?.ebBuy === 1 ? 1 : 0 }, hlu: { ...hlView(), on: 0, live: 0 }, scu: { ...scView(), on: K.scPaper === 1 ? 1 : 0, live: cfgL?.scBuy === 1 ? 1 : 0 }, msu: { ...msView(), on: K.msPaper === 1 ? 1 : 0, live: cfgL?.msBuy === 1 ? 1 : 0 }, fsp: fsView(),
       n: done.length, won: done.filter(t => t.won).length, today: { n: today.length, won: today.filter(t => t.won).length, net: sum(today),
         late: (h => ({ n: h.length, won: h.filter(t => t.won).length, net: sum(h) }))(today.filter(t => t.late && !t.hand && !t.mp && !t.bc && !t.eb && !t.sc && !t.ms)), eb: (h => ({ n: h.length, won: h.filter(t => t.won).length, net: sum(h) }))(today.filter(t => t.eb)), ms: (h => ({ n: h.length, won: h.filter(t => t.won).length, net: sum(h) }))(today.filter(t => t.ms)), sc: (h => ({ n: h.length, won: h.filter(t => t.won).length, net: sum(h) }))(today.filter(t => t.sc)), fs: (h => ({ n: h.length, won: h.filter(t => t.won).length, net: sum(h) }))(today.filter(t => t.mp)), bc: (h => ({ n: h.length, won: h.filter(t => t.won).length, net: sum(h) }))(today.filter(t => t.bc)), hand: (h => ({ n: h.length, won: h.filter(t => t.won).length, net: sum(h) }))(today.filter(t => t.hand)),
         // MC 2026-11-10 what the playbook passed on today and how those would have gone, so a filter can be judged at a glance
