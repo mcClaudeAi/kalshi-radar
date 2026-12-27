@@ -2,6 +2,9 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.401 (Dec 27, 2026): Late lock reads prices more gently
+- [fixed] Late lock asked Coinbase for all nine coins back to back and some requests were refused as too many. They are now spaced a quarter second apart.
+
 ## 1.3.400 (Dec 27, 2026): Late lock, a new side rule
 - [new] Late lock: with 7 to 4 minutes left, buys a coin priced 95¢ to 99¢ that is a long way clear of its target for the time left, while the other coins are on average well clear the same way. From a search of about 250,000 rules on four months of minute prices: 850 buys, none lost, at the default settings.
 - [new] Its own card on the Paper Today row, a paper bank switch, and a Late lock group on Paper and Live settings (cushion for the time left, other coins' average cushion, price range, minutes). Live buying is off until you turn it on.

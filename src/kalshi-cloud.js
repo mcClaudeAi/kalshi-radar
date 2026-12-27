@@ -2129,7 +2129,9 @@ export function createKalshi(state, env, keep) {
   async function llLook(out, now) {
     for (const [k0, t] of llTry) if (t[0] < now) llTry.delete(k0);
     const C = out.filter(s => s.leader && s.lask != null && s.strike > 0 && CBPID[s.coin] && s.lask >= LL.lo - 0.011 && s.lask <= LL.hi + 1e-9 && (s.close - now) / 60000 >= LL.l0 && (s.close - now) / 60000 <= LL.l1); if (!C.length) return;
-    const vm = new Map(), vOf = async s => { if (!vm.has(s.coin)) { let v = null; try { v = await volAt(s.coin, s.strike, s.leader); } catch { } vm.set(s.coin, v && v.z != null && v.src !== 'stale' ? v : null); } return vm.get(s.coin); };
+    // MC 2026-12-27 its first live window (5:25 PM) drew "429, too many requests" from Coinbase on four of the nine readings: they went
+    // out back to back. A quarter second between them now; a reading that comes back stale still counts as no reading.
+    const vm = new Map(), vOf = async s => { if (!vm.has(s.coin)) { let v = null; if (vm.size) await new Promise(r => setTimeout(r, 250)); try { v = await volAt(s.coin, s.strike, s.leader); } catch { } vm.set(s.coin, v && v.z != null && v.src !== 'stale' ? v : null); } return vm.get(s.coin); };
     const c = ctl(), liveOk = c.enabled && !c.autoPause && hasKeys() && !entryBusy && !mpBusy && ((cfgL.llBuy === 1 && !c.paused) || books.llAny(cfgL));
     let k = 0;
     for (const s of C.sort((a, b) => b.lask - a.lask)) {
