@@ -2,6 +2,10 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.400 (Dec 27, 2026): Late lock, a new side rule
+- [new] Late lock: with 7 to 4 minutes left, buys a coin priced 95¢ to 99¢ that is a long way clear of its target for the time left, while the other coins are on average well clear the same way. From a search of about 250,000 rules on four months of minute prices: 850 buys, none lost, at the default settings.
+- [new] Its own card on the Paper Today row, a paper bank switch, and a Late lock group on Paper and Live settings (cushion for the time left, other coins' average cushion, price range, minutes). Live buying is off until you turn it on.
+
 ## 1.3.399 (Dec 27, 2026): Price held, dialed in
 - [improved] Price held no longer takes a coin that had swung 2 usual moves or more against the bet in the half hour before the trade check. On four months of minute prices that removed half of its losses and made more money: 941 buys, 6 lost.
 - [new] Price held: least cushion at the second look, on Paper and Live settings. Off by default. Set to 2 it took the same record to 782 buys, 4 lost, for less profit.
