@@ -2,6 +2,9 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.404 (Dec 27, 2026): Tap a live tile to see what the rule does
+- [new] Each tile on Live's Today row opens a short sheet: what the rule buys, a picture of the 15-minute window showing the minutes and prices it buys in, its three main bars at your settings, today's count, and a button to its settings. One screen on a phone, no scrolling.
+
 ## 1.3.403 (Dec 27, 2026): Side rules name themselves everywhere
 - [fixed] An audit of Early pick, Price held and Late lock found four places a buy did not say which rule made it. A buy notification now names the rule (it said "later buy" for every side rule but Full Signal). A sub account's side-rule buys are tagged with their rule in Analytics. The Early pick, Price held and Late lock tiles now add up every account, not Main alone. And a market paper bought through a side rule says so on its Home card, where it read "Skipped by Claude's pick".
 
