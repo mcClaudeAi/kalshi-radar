@@ -2,6 +2,10 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.396 (Dec 27, 2026): Price held can buy live
+- [new] Price held has its own group in Live settings: Buy Price held (off until you turn it on), least cushion at the trade check (2.0) and its own highest price (99¢). It buys about 100 seconds after the trade check when the price has held or risen, only in an account holding nothing in that market.
+- [new] A Price held tile on Live's Today row once it is on, and its buys are tagged in Trades and Analytics.
+
 ## 1.3.395 (Dec 26, 2026): Price held, a new side rule on test
 - [new] Price held: a card on the Paper Today row. After the trade check it takes a reading with a cushion of 2 or more, looks again about 100 seconds later, and logs a buy only if the price is the same or higher. It only logs for now: not in the paper bank, not bought live.
 
