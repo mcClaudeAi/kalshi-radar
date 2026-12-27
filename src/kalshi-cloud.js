@@ -3795,7 +3795,15 @@ export function createKalshi(state, env, keep) {
         title: r.title || null, sub: r.sub || null, kq: ko.kq, kf: ko.kf, kn: ko.kn, strike: r.strike ?? null, final: r.final ?? null, res: r.result || null, cold, net30: +c30.x.toFixed(2), z: r.vol?.z ?? null, z2: r.vol?.z2 ?? null, vpx: r.vol?.px ?? null, vmg: r.vol?.margin ?? null, vage: r.vol?.age ?? null, vsrc: r.vol?.src ?? null, vfix: r.vol?.fixed ? 1 : 0, vwas: r.vol?.was?.margin ?? null, vsg: r.vol?.sigma ?? null, vsg15: r.vol?.sigma15 ?? null, vdr: r.vol?.drift ?? null, z10: r.vol?.z10 ?? null, vsg10: r.vol?.sigma10 ?? null, pl: r.lp ?? null,
         // MC 2026-11-16 the chart readings went on the trade record but not on this copy, so the Labs lines for the playbooks that
         // read them (AI checked v1, no late swing, chart checked) found no reading on any trade and drew nothing
-        tl: r.vol?.tl ?? null, lk: r.vol?.lk ?? null, sw: r.vol?.sw ?? null, dp: r.vol?.dp ?? null, r2: r.vol?.r2 ?? null, spr: sprOf(r), lone: !late && loneOf(K, r, winOf(r.close)) ? 1 : 0, c: late || hand ? null : coin(r.series), mpE: r.e ?? null };   // MC 2026-12-07 a Full Signal pick's check edge, for the paper export (request 20)
+        tl: r.vol?.tl ?? null, lk: r.vol?.lk ?? null, sw: r.vol?.sw ?? null, dp: r.vol?.dp ?? null, r2: r.vol?.r2 ?? null, spr: sprOf(r), lone: !late && loneOf(K, r, winOf(r.close)) ? 1 : 0, c: late || hand ? null : coin(r.series), mpE: r.e ?? null,   // MC 2026-12-07 a Full Signal pick's check edge, for the paper export (request 20)
+        // MC 2026-12-27 the tracker restarted on its own three times in a day (4:13 PM, 2:43 AM, 12:43 PM). A picture of its memory on
+        // a test copy showed 10.8 MB of 95 going to these paper trades alone: each one carried its own private copy of its list of
+        // field names (about 2 KB, 5,488 of them), where trades should share one. The cause is the fields below being added to a
+        // trade after it is made (t.xPx = ..., t.fin = ...): on an object made with __proto__ in the literal, V8 gives every such
+        // object a shape of its own. Naming them here, empty, means the later lines fill a field that already exists and the
+        // trades share one shape. An empty field is left out when a trade is sent, so nothing the page reads changes. A field
+        // set on a trade later must be added to this list too.
+        ifPnl: undefined, rulePnl: undefined, hand: undefined, cashed: undefined, lagSold: undefined, exitPx: undefined, exitPct: undefined, heldWon: undefined, hsold: undefined, trend: undefined, trendPct: undefined, keep: undefined, m10: undefined, m10b: undefined, xPx: undefined, fin: undefined, hw: undefined, same: undefined, win: undefined };
       if (r.result && !late) { let i = kQ.length; while (i > kI && kQ[i - 1].close > r.close) i--; kQ.splice(i, 0, { close: r.close, px, won: !!r.won }); }
       if (stopSk && r.result) { const nf = Math.floor(sizeUsd / px); t.ifPnl = +((r.won ? nf : 0) - nf * px - fee(px, nf)).toFixed(2); }
       if (r.result && !late) { const n50 = Math.floor(50 / px); H.push({ coin: t.coin, close: r.close, pnl: (r.won ? n50 : 0) - n50 * px - fee(px, n50) }); const nr = Math.floor(K0.sizeUsd / px); t.rulePnl = +((r.won ? nr : 0) - nr * px - fee(px, nr)).toFixed(2); }

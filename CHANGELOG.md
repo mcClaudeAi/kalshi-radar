@@ -2,6 +2,9 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.397 (Dec 27, 2026): Less memory, for the restarts
+- [fixed] The tracker had been restarting on its own a few times a day. It was running close to Cloudflare's memory limit, and about a tenth of what it held was waste in how paper trades were kept. That waste is gone. Nothing you see changes.
+
 ## 1.3.396 (Dec 27, 2026): Price held can buy live
 - [new] Price held has its own group in Live settings: Buy Price held (off until you turn it on), least cushion at the trade check (2.0) and its own highest price (99¢). It buys about 100 seconds after the trade check when the price has held or risen, only in an account holding nothing in that market.
 - [new] A Price held tile on Live's Today row once it is on, and its buys are tagged in Trades and Analytics.
