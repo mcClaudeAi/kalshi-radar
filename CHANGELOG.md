@@ -2,6 +2,10 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.398 (Dec 27, 2026): Price held on paper
+- [new] Price held can join the paper bank: "Add it to the paper bank" on its card or in its new group in Paper settings, with paper's own least cushion and highest price. It buys only in a market the trade check did not buy, at plain trade size.
+- [improved] The Price held group now shows on Paper settings as well as Live settings.
+
 ## 1.3.397 (Dec 27, 2026): Less memory, for the restarts
 - [fixed] The tracker had been restarting on its own a few times a day. It was running close to Cloudflare's memory limit, and about a tenth of what it held was waste in how paper trades were kept. That waste is gone. Nothing you see changes.
 
