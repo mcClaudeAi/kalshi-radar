@@ -2,6 +2,10 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.402 (Dec 27, 2026): Clearer cushion and Strong pick tags
+- [fixed] A cushion right at one of your bars now shows two decimals, so 1.79 against a bar of 1.8 no longer reads as 1.8.
+- [improved] A pick that is strong on its cushion but was read from a backup exchange, or whose lead was all new, is tagged "Strong on cushion" in amber with the reason, not as a plain Strong pick.
+
 ## 1.3.401 (Dec 27, 2026): Late lock reads prices more gently
 - [fixed] Late lock asked Coinbase for all nine coins back to back and some requests were refused as too many. They are now spaced a quarter second apart.
 
