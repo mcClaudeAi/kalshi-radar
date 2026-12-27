@@ -3155,7 +3155,9 @@ export function createKalshi(state, env, keep) {
           // it! / $40.00 paid out · ETH 15 min · $1,713.26 target"); ours ran to four lines and the headline was cut off on the
           // lock screen before the money ("Live account: ETH No won, +$1..."). The coin and the money now come first in the
           // headline, "Live account" is dropped (paper says Paper), and the body is one line of facts and one for the day.
-          const how = x => x.mp ? ' · Full Signal pick' : x.late ? ' · later buy' : '', ac = x => x.acc > 1 ? ` on ${x.acc} accounts` : '';
+          // MC 2026-12-27 audit: the buy notification named only Full Signal; every other side rule read "later buy". Each names itself now.
+          const HOWN = { mp: 'Full Signal pick', sc: 'Strong cushion', bc: 'BTC catch-up', ms: 'Market sweep', eb: 'Early pick', hl: 'Price held', ll: 'Late lock' };
+          const how = x => HOWN[x.kd] ? ' · ' + HOWN[x.kd] : x.mp ? ' · Full Signal pick' : x.late ? ' · later buy' : '', ac = x => x.acc > 1 ? ` on ${x.acc} accounts` : '';
           out.push({ book, kind: 'open', tag: key + 'o' + close, url: '/', title: o.length === 1 ? `${pre}Bought ${o[0].coin} ${sd(o[0].side)} at ${c1(o[0].px)}` : `${pre}Bought ${o.length}: ${o.map(x => x.coin).join(', ')}`,
             body: (o.length === 1 ? `${o[0].n} contracts${ac(o[0])} · ${usd(cost)} in${how(o[0])}` : join(o.map(x => `${x.coin} ${sd(x.side)} ${c1(x.px)}`)) + `\n${usd(cost)} in`) + ` · settles ${tm(close)}` }); }
         const d = w.filter(x => x.done && !seen[key + 's' + x.id] && now - close < 40 * 60000), all = w.every(x => x.done);
@@ -3169,14 +3171,14 @@ export function createKalshi(state, env, keep) {
               body: (G.length === 1 ? `${won ? usd(G[0].cost + G[0].pnl) + ' paid out · ' : ''}${G[0].n} at ${c1(G[0].px)}${acc(G[0])}` : join(G.slice().sort((a, b) => won ? b.pnl - a.pnl : a.pnl - b.pnl).map(x => `${x.coin} ${sg(x.pnl)}`)) + (G.some(x => x.acc > 1) ? ` · ${Math.max(...G.map(x => x.acc))} accounts` : '')) + tail }); } } }
     };
     // paper: the active playbook's own trades in the current run
-    const pt = (pnT || []).filter(t => !t.capped && t.run && now - t.t < 60 * 60000).map(t => ({ id: t.tk, at: t.t, close: t.close, coin: t.coin, side: t.side, px: t.px, n: t.n, cost: t.cost, done: t.done, won: t.won, pnl: t.pnl ?? 0, late: t.late }));
+    const pt = (pnT || []).filter(t => !t.capped && t.run && now - t.t < 60 * 60000).map(t => ({ id: t.tk, at: t.t, close: t.close, coin: t.coin, side: t.side, px: t.px, n: t.n, cost: t.cost, done: t.done, won: t.won, pnl: t.pnl ?? 0, late: t.late, kd: t.hand ? 'hand' : t.mp ? 'mp' : t.bc ? 'bc' : t.eb ? 'eb' : t.hl ? 'hl' : t.ll ? 'll' : t.sc ? 'sc' : t.ms ? 'ms' : null }));
     if (pt.length) { const today = (pnT || []).filter(t => t.done && !t.capped && t.run && pDay(t.close) === D).reduce((a, t) => a + (t.pnl || 0), 0), sid = stratAt(K.strat, now), nm = sid === 'rule' ? 'The rule' : (labDefs(K).find(l => l.id === sid)?.name || null);
       build('paper', 'Paper account', 0, 0, 'p', pt, today, `bank ${usd(pnBank ?? K.startUsd)}`, nm); }
     // live: orders that filled, and their results
     // MC 2026-11-21 every live account, not Main alone: a market is one line, its contracts and money added up over the accounts
     // that hold it (acc). A sold position counts as a win when it made money. Today and the cash are every account's.
     const bk = books.view(), lt0 = [...[...L.values()], ...books.allRows()].filter(x => x.fill > 0 && x.px != null && now - x.at < 60 * 60000), byTk = new Map();
-    for (const x of lt0) { const g = byTk.get(x.tk) || { id: x.tk, at: x.at, close: x.close, coin: x.coin, side: x.side, n: 0, pxn: 0, cost: 0, pnl: 0, done: true, acc: 0, late: x.late, mp: x.strat === 'mp' && !x.hand ? 1 : 0 }; byTk.set(x.tk, g);
+    for (const x of lt0) { const g = byTk.get(x.tk) || { id: x.tk, at: x.at, close: x.close, coin: x.coin, side: x.side, n: 0, pxn: 0, cost: 0, pnl: 0, done: true, acc: 0, late: x.late, mp: x.strat === 'mp' && !x.hand ? 1 : 0, kd: x.hand ? 'hand' : kindOf(x) }; byTk.set(x.tk, g);
       g.at = Math.min(g.at, x.at); g.n += x.fill; g.pxn += x.fill * x.px; g.cost += x.cost ?? x.fill * x.px; g.pnl += x.pnl ?? 0; g.done = g.done && !!x.result; g.acc++; }
     const lt = [...byTk.values()].map(g => ({ ...g, px: g.n ? g.pxn / g.n : 0, won: g.pnl > 0 }));
     if (lt.length) { const today = [...L.values()].filter(x => x.result && x.fill > 0 && etDay(x.at) === D).reduce((a, x) => a + (x.pnl || 0), 0) + bk.reduce((a, b) => a + (b.today?.net || 0), 0), sid = stratAt(ctl().strat, now), nm = sid === 'rule' ? 'The rule' : (labDefs(K).find(l => l.id === sid)?.name || null);

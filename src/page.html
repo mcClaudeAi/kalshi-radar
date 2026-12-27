@@ -4552,7 +4552,12 @@ function kxHdr(){const e=$('#kxfeeds');if(!e)return;const age=KX.liveAt?(Date.no
 // some of them. Each card now says whether this one is in your book, and if not, why (the volatility numbers when it is that).
 // MC 2026-12-14 a live Full Signal pick's card read "Paper took it, second look, bought with 0 min left" when paper held nothing:
 // a card made from a live order alone (lvOnly) carries live's own "bought later" mark, and it was being read as paper's.
-function kxPbOf(o){const K=ST.D?.kalshi||{};if(o.late&&!o.lvOnly)return {cls:'in',txt:`In your book · ${o.lw?'later watched':'second look'}, bought with ${Math.round(Number(o.left)||0)} min left`};const t=[...(K.pending||[]),...(K.recent||[])].find(x=>x.tk===o.tk),pb=kxLabOf(K,K.playbook?.id).name;
+// MC 2026-12-27 audit: when paper bought a market through a side rule (Full Signal, Strong cushion, BTC catch-up, Market sweep, Early pick,
+// Price held, Late lock) the market's card still read "Skipped by Claude's pick" because only the trade check's own answer was looked up.
+// A side rule's paper trade for this market now says so, with the rule's name.
+const KXSIDEN={mp:'Full Signal pick',sc:'Strong cushion',bc:'BTC catch-up',ms:'Market sweep',eb:'Early pick',hl:'Price held',ll:'Late lock'};
+function kxSideOf(o){const K=ST.D?.kalshi||{},t=[...(K.pending||[]),...(K.recent||[])].find(x=>x.mk===o.tk&&!x.capped&&!x.hand&&Object.keys(KXSIDEN).some(k=>x[k]));if(!t)return null;const k=Object.keys(KXSIDEN).find(k=>t[k]);return {cls:'in',txt:`In your book \u00b7 ${KXSIDEN[k]}, bought at ${kxC(t.px)} with ${Math.max(0,Math.round((t.close-t.t)/60000))} min left`}}
+function kxPbOf(o){const K=ST.D?.kalshi||{};{const sd=kxSideOf(o);if(sd)return sd}if(o.late&&!o.lvOnly)return {cls:'in',txt:`In your book · ${o.lw?'later watched':'second look'}, bought with ${Math.round(Number(o.left)||0)} min left`};const t=[...(K.pending||[]),...(K.recent||[])].find(x=>x.tk===o.tk),pb=kxLabOf(K,K.playbook?.id).name;
   // MC 2026-11-17 until the paper book has caught up with a new trade check, the tracker's own quick answer for this market is used
   if(!t)return o.pb===1?{cls:'in',txt:K.playbook?.id&&K.playbook.id!=='rule'?`In your book · ${pb}`:'In your book'}:o.pb===0?{cls:'out',txt:`Skipped by ${esc(pb)}: ${esc(o.why||'it did not pass this playbook\'s checks')}`}:null;
   if(t.strat&&t.why)return {cls:'out',txt:`Skipped by ${esc(pb)}: ${esc(t.why)}`};
@@ -5909,8 +5914,8 @@ function kxPapHL(net){const day=kxToday(),R=(ST.D?.kalshi?.all||[]).filter(r=>kx
 function kxLhToday(lv,force){const A=kxAccts(),sel=A.length<2?'main':force||kxLhSel(A),base=lv?.cfg||{};
   if(sel==='main')return {name:A.length<2?'':'Main',t:lv?.today||{},cc:null,main:1};
   if(sel!=='all'){const x=A.find(a=>a.id===sel),b=typeof kbB==='function'?kbB(sel):null;return {name:x.name,t:x.today||{},cc:kxBkCfg(base,b?.cfg||x.cfg),stopped:x.stopped}}
-  const add=(o,k,v)=>{o[k]=+((o[k]||0)+(+v||0)).toFixed(2)},t={hand:{},late:{},mpe:{},mpl:{},scb:{},bcb:{},msb:{}};let tg=0,anyT=0;   // MC 2026-12-18 bcb was never added up across accounts (the BTC catch-up tile showed Main only); msb joins it
-  for(const x of A){const d=x.today||{};for(const k of ['n','won','net','open','passed','pWon','pLost'])add(t,k,d[k]);if(d.pNet!=null){add(t,'pNet',d.pNet);t.pNetOk=1}for(const g of ['hand','late','mpe','mpl','scb','bcb','msb'])for(const k of ['n','won','net'])add(t[g],k,d[g]?.[k]);
+  const add=(o,k,v)=>{o[k]=+((o[k]||0)+(+v||0)).toFixed(2)},t={hand:{},late:{},mpe:{},mpl:{},scb:{},bcb:{},msb:{},ebb:{},hlb:{},llb:{}};let tg=0,anyT=0;   // MC 2026-12-18 bcb was never added up across accounts (the BTC catch-up tile showed Main only); msb joins it
+  for(const x of A){const d=x.today||{};for(const k of ['n','won','net','open','passed','pWon','pLost'])add(t,k,d[k]);if(d.pNet!=null){add(t,'pNet',d.pNet);t.pNetOk=1}for(const g of ['hand','late','mpe','mpl','scb','bcb','msb','ebb','hlb','llb'])for(const k of ['n','won','net'])add(t[g],k,d[g]?.[k]);   // MC 2026-12-27 ebb, hlb, llb: their tiles read Main only in the all-accounts view
     if(x.on){const b=x.main?null:(typeof kbB==='function'?kbB(x.id):null),c=kxBkCfg(base,b?.cfg||x.cfg);tg+=+c.dailyWinUsd||0;anyT||=+c.dailyWinUsd>0}}
   if(!A.every(x=>x.today?.late))delete t.late;if(!A.every(x=>x.today?.mpe&&x.today?.mpl)){delete t.mpe;delete t.mpl}if(!A.every(x=>x.today?.hand))delete t.hand;
   // request 17: with a target across all accounts set, the bar on the all-accounts view measures against it, not the accounts' own targets added up
@@ -7965,7 +7970,7 @@ function kxAutoUpd(){let repo='';try{repo=localStorage.getItem('kr-repo')||''}ca
     try{localStorage.setItem('kr-repo',r)}catch{}window.open(`https://github.com/${r}/new/main?filename=${encodeURIComponent('.github/workflows/update.yml')}&value=${encodeURIComponent(KR_WF)}`,'_blank','noopener');closeModal()}}
 // MC 2026-11-08 version and update check. Each copy updates itself once a day from the stable branch (GitHub Action in the repo);
 // this only tells the owner whether a newer release is out and when it will arrive.
-const KR_VERSION='1.3.402',KR_DATE='Dec 27, 2026';
+const KR_VERSION='1.3.403',KR_DATE='Dec 27, 2026';
 async function kxVerCheck(){const e=$('#kxver');if(!e)return;try{const r=await fetch('https://raw.githubusercontent.com/mcClaudeAi/kalshi-radar/stable/VERSION',{cache:'no-store'});if(!r.ok)return;const v=(await r.text()).trim();
   const cmp=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)-(y[i]||0)}return 0};
   e.innerHTML=cmp(v,KR_VERSION)>0?`<span class="warn">Version ${esc(v)} is out.</span> It installs on its own within the hour. <a href="#" onclick="kxUpdNow();return false">Update now</a>`:`released ${KR_DATE} · up to date`}catch{}}

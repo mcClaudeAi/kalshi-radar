@@ -2,6 +2,9 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.403 (Dec 27, 2026): Side rules name themselves everywhere
+- [fixed] An audit of Early pick, Price held and Late lock found four places a buy did not say which rule made it. A buy notification now names the rule (it said "later buy" for every side rule but Full Signal). A sub account's side-rule buys are tagged with their rule in Analytics. The Early pick, Price held and Late lock tiles now add up every account, not Main alone. And a market paper bought through a side rule says so on its Home card, where it read "Skipped by Claude's pick".
+
 ## 1.3.402 (Dec 27, 2026): Clearer cushion and Strong pick tags
 - [fixed] A cushion right at one of your bars now shows two decimals, so 1.79 against a bar of 1.8 no longer reads as 1.8.
 - [improved] A pick that is strong on its cushion but was read from a backup exchange, or whose lead was all new, is tagged "Strong on cushion" in amber with the reason, not as a plain Strong pick.
