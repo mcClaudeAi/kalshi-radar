@@ -1239,6 +1239,7 @@ body.kg-on>*:not(#kgate):not(#toasts):not(#modal){display:none!important}
 </style>
 <style id="kpb">
 .kx-rd.kx-strong{border-color:color-mix(in srgb,var(--good) 60%,transparent);background:color-mix(in srgb,var(--good) 14%,transparent);color:var(--good)}.kx-rd.kx-strong i{color:var(--good)}.kx-rd.kx-strong b{color:var(--ink)}
+.kx-se[hidden]{display:none!important}.kx-se .se-s{margin:0!important;font-size:13px;line-height:1.5;color:var(--mute)}.kx-se .se-s b{color:var(--ink);font-family:var(--mono);font-weight:600}.kx-se .se-s b.neg{color:var(--bad)}.kx-se .se-s b.pos{color:var(--good)}
 .kx-se{margin:0 0 12px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;display:grid;gap:9px}.kx-se>small{font-size:10.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--faint)}
 .se-r{--c:var(--good);display:grid;grid-template-columns:62px minmax(0,1fr) 48px;gap:4px 10px;align-items:center;font-size:12px;color:var(--mute)}.se-r.s-near{--c:var(--warn)}.se-r.s-in{--c:var(--bad)}.se-r.s-by{--c:var(--mute)}
 .se-t{position:relative;height:6px;border-radius:3px;background:color-mix(in srgb,var(--ink) 10%,transparent)}.se-t .z{position:absolute;top:0;bottom:0;border-radius:3px;background:color-mix(in srgb,var(--bad) 55%,transparent)}.se-r.lo .z{left:0}.se-r.hi .z{right:0}
@@ -4690,12 +4691,14 @@ function kxSlot(el,h){if(!el)return;if(!h){if(el.innerHTML)el.innerHTML='';retur
 // their own price and size, so the card now has a line for every account that holds the market (paper when paper took it, Main,
 // each sub account) and a total across the real-money accounts when more than one holds it. Redrawn as fills arrive.
 function kxPayH(o){const S=o.side.toUpperCase(),lv=kxLv(),d=v=>'$'+Math.abs(v).toFixed(2),R=[],held=x=>x&&x.tk===o.tk&&x.fill>0&&x.px!=null;
-  if(kxPbOf(o)?.cls!=='out')R.push({nm:'Paper',cl:'pp',n:o.n,px:o.px,cost:Number(o.cost)});
-  const m=(lv?.recent||[]).find(held);if(m)R.push({nm:'Main',cl:'lv',n:m.fill,px:m.px,cost:m.cost??m.fill*m.px,late:m.late,sold:m.sold});
-  for(const b of lv?.books||[]){const x=(b.recent||[]).find(held);if(x)R.push({nm:b.name,cl:'lv',n:x.fill,px:x.px,cost:x.cost??x.fill*x.px,late:x.late,sold:x.sold})}
+  if(kxPbOf(o)?.cls!=='out'){const t=(ST.D?.kalshi?.recent||[]).find(t=>(t.mk||t.tk)===o.tk&&t.cashed&&!t.capped&&t.pnl!=null);R.push(t?{nm:'Paper',cl:'pp',n:t.n,px:t.px,cost:Number(t.cost),sold:{fill:t.n,px:t.exitPx},pnl:t.pnl}:{nm:'Paper',cl:'pp',n:o.n,px:o.px,cost:Number(o.cost)})}
+  const m=(lv?.recent||[]).find(held);if(m)R.push({nm:'Main',cl:'lv',n:m.fill,px:m.px,cost:m.cost??m.fill*m.px,late:m.late,sold:m.sold,pnl:m.result==='sold'?m.pnl:null});
+  for(const b of lv?.books||[]){const x=(b.recent||[]).find(held);if(x)R.push({nm:b.name,cl:'lv',n:x.fill,px:x.px,cost:x.cost??x.fill*x.px,late:x.late,sold:x.sold,pnl:x.result==='sold'?x.pnl:null})}
   if(!R.length)return `<div class="kx-pay1">Not held. A $${o.n?Math.round(Number(o.cost)):50} buy would pay $${o.n}.00: <span class="pos">+${d(o.n-o.cost)}</span> if ${S}, <span class="neg">-${d(o.cost)}</span> if not</div>`;
-  const L=R.filter(r=>r.cl==='lv'),row=r=>`<div class="r ${r.cl}"><b>${esc(r.nm)}<small>${r.n} × ${kxC(r.px)}${r.sold?` · sold ${r.sold.fill}`:''}</small></b><span class="pos">+${d(r.n-r.cost)}</span><span class="neg">-${d(r.cost)}</span></div>`;
-  const tot=L.length>1?`<div class="r tot"><b>All live accounts<small>${L.reduce((a,r)=>a+r.n,0)} contracts</small></b><span class="pos">+${d(L.reduce((a,r)=>a+r.n-r.cost,0))}</span><span class="neg">-${d(L.reduce((a,r)=>a+r.cost,0))}</span></div>`:'';
+  // MC 2026-12-28 an account that sold everything kept its "if YES wins" and "if not" figures; its result is set, so both columns show that
+  const m2=v=>`<span class="${v<0?'neg':'pos'}">${v<0?'-':'+'}${d(v)}</span>`,win=r=>r.pnl!=null?r.pnl:r.n-r.cost,los=r=>r.pnl!=null?r.pnl:-r.cost;
+  const L=R.filter(r=>r.cl==='lv'),row=r=>r.pnl!=null?`<div class="r ${r.cl}"><b>${esc(r.nm)}<small>${r.n} × ${kxC(r.px)} · sold at ${kxC(r.sold?.px)}</small></b>${m2(r.pnl)}${m2(r.pnl)}</div>`:`<div class="r ${r.cl}"><b>${esc(r.nm)}<small>${r.n} × ${kxC(r.px)}${r.sold?` · sold ${r.sold.fill}`:''}</small></b><span class="pos">+${d(r.n-r.cost)}</span><span class="neg">-${d(r.cost)}</span></div>`;
+  const tot=L.length>1?`<div class="r tot"><b>All live accounts<small>${L.reduce((a,r)=>a+r.n,0)} contracts</small></b>${m2(L.reduce((a,r)=>a+win(r),0))}${m2(L.reduce((a,r)=>a+los(r),0))}</div>`:'';
   return `<div class="kx-payt"><div class="r h"><b>Account</b><span>If ${S} wins</span><span>If not</span></div>${R.map(row).join('')}${tot}</div>`}
 const kxSellPatch=(card,o)=>kxSlot(card.querySelector('[data-k=sell]'),kxSellRow(o)+kxMoreRow(o.tk,o.side)+kxAddRow(o.tk,o.side));
 // MC 2026-11-14 manual buy on the scanner cards. Asked for when SOL led NO at 94c after the trade check and the rule had passed on
@@ -5000,14 +5003,20 @@ function kxTimeline(){const el=$('#kxtl');if(!el)return;const Q=900000,now=kxNow
 // minutes left. Only the switches that are on show. Settings are Main's (or paper's); an account on its own rules can differ.
 // On the closed phone card it shows only when the low side is close or in the zone.
 function kxSe(o,mg,done){const lv=KXSEG.home==='live',c=(lv?kxLv()?.cfg:ST.D?.kalshi?.cfg)||{},lp=+c.lagPx||0,lz=c.lagZ==null?.75:+c.lagZ,ez=+c.exitZ||0;if(done||!(lp>0||ez>0)||mg==null)return null;
-  const x=lv?(kxLv()?.recent||[]).find(r=>r.tk===o.tk&&r.fill>0):null,bk=lv&&!x?(kxLv()?.books||[]).some(b=>(b.recent||[]).some(r=>r.tk===o.tk&&r.fill>0&&!r.result)):false;if(lv?!(x&&!x.result||bk):!kxPp(o.tk))return null;
+  const x=lv?(kxLv()?.recent||[]).find(r=>r.tk===o.tk&&r.fill>0):null,bk=lv?(kxLv()?.books||[]).some(b=>(b.recent||[]).some(r=>r.tk===o.tk&&r.fill>0&&!r.result)):false;if(lv?!(x&&!x.result||bk):!kxPp(o.tk))return null;
   const sg=o.sg>0?o.sg:kxVol1h(o.coin),left=(o.close-kxNow())/60000;if(!(sg>0)||!(left>0))return null;const sc=(KX.live?.scan||[]).find(s=>s.tk===o.tk),q=sc&&sc.ya!=null?sc:o,bid=o.side==='yes'?q.yb:q.ya==null?null:+(1-q.ya).toFixed(4),zl=mg/(sg*Math.sqrt(left)),z10=mg/(sg*Math.sqrt(10)),R=[];
   if(lp>0&&left>.75){const pay=bid!=null&&bid>=lp-1e-9,st=zl<lz?(pay?'in':'by'):zl<lz+.5?'near':'ok',ct=x?.ct&&Date.now()-x.ct.at<600000&&!x.sold?` Tried at ${kxC(x.ct.min)} or better, nobody took it.`:'';
     R.push({st,lab:'Low side',v:zl.toFixed(2),at:Math.max(0,Math.min(1,zl/3)),line:Math.min(1,lz/3),dir:'lo',txt:(st==='in'?`In the sell zone: under ${lz} and Kalshi pays ${kxC(bid)}. Checked once a minute.`:st==='by'?`Under ${lz}, but Kalshi pays only ${bid==null?'–':kxC(bid)}, below your ${kxCt(lp)}¢: it holds.`:st==='near'?`Close: sells under ${lz} while Kalshi pays ${kxCt(lp)}¢ or more.`:`Clear: sells under ${lz}.`)+ct,tt:`Lead against a usual move for the ${left.toFixed(1)} min left`})}
   if(ez>0&&left>3.4&&bid>=.9){const hi=bid>=.985-1e-9,st=hi&&z10<ez?'in':hi?'ok':bid>=.97&&z10<ez?'near':'ok';
     R.push({st,lab:'High side',v:kxC(bid),at:Math.max(0,Math.min(1,(bid-.9)/.1)),line:.85,dir:'hi',txt:hi?(z10<ez?`99¢ with a cushion of ${z10.toFixed(1)}, under ${ez}: sells at the 5-minute look.`:`99¢ but ${z10.toFixed(1)} moves clear: it holds.`):`Sells at 98.5¢+ if the cushion is under ${ez} (now ${z10.toFixed(1)}), at the 5-minute look.`,tt:'Kalshi price for your side'})}
   return R.length?R:null}
-function kxSePaint(card,o,mg,done){const e=card.querySelector('[data-k=se]');if(!e)return;const R=kxSe(o,mg,done);if(!R){if(!e.hidden){e.hidden=true;e.innerHTML='';e.dataset.n=''}card.classList.remove('se-hot');return}
+// show the tracker on the bought card". Once sold the meter had nothing to show, and its empty frame stayed because the box's own
+// display rule beat the hidden attribute. It now says the sale: when, the average price, the result, and what Kalshi pays now.
+function kxSeSold(o){let R=[];if(KXSEG.home==='live'){const lv=kxLv();R=[...(lv?.recent||[]),...(lv?.books||[]).flatMap(b=>b.recent||[])].filter(r=>r.tk===o.tk&&r.fill>0&&r.sold?.cash).map(r=>({at:r.sold.at,n:r.sold.fill,px:r.sold.px,pnl:r.result==='sold'?r.pnl:null}))}
+  else{const t=(ST.D?.kalshi?.recent||[]).find(t=>(t.mk||t.tk)===o.tk&&t.cashed&&!t.capped);if(t)R=[{at:null,n:t.n,px:t.exitPx,pnl:t.pnl}]}
+  if(!R.length)return '';const n=R.reduce((a,r)=>a+r.n,0),px=R.reduce((a,r)=>a+r.n*r.px,0)/n,pnl=R.every(r=>r.pnl!=null)?R.reduce((a,r)=>a+r.pnl,0):null,at=R[0].at,sc=(KX.live?.scan||[]).find(s=>s.tk===o.tk),q=sc&&sc.ya!=null?sc:o,bid=o.side==='yes'?q.yb:q.ya==null?null:1-q.ya;
+  return `<small>Sold early</small><p class="se-s">${at?new Date(at).toLocaleTimeString('en-US',{...ET,hour:'numeric',minute:'2-digit'})+' at ':'At '}<b>${kxC(px)}</b>${R.length>1?` on ${R.length} accounts`:''}${pnl==null?'':`, <b class="${cls(pnl)}">${usd(pnl)}</b>`}.${bid!=null&&kxNow()<o.close?` Kalshi pays <b>${kxC(bid)}</b> now.`:''}</p>`}
+function kxSePaint(card,o,mg,done){const e=card.querySelector('[data-k=se]');if(!e)return;const R=kxSe(o,mg,done);if(!R){const h=kxSeSold(o);if(h){e.hidden=false;if(e.dataset.n!==h){e.dataset.n=h;e.innerHTML=h}card.classList.add('se-hot');return}if(!e.hidden){e.hidden=true;e.innerHTML='';e.dataset.n=''}else if(e.innerHTML)e.innerHTML='';card.classList.remove('se-hot');return}
   e.hidden=false;const n=R.map(r=>r.dir).join();if(e.dataset.n!==n){e.dataset.n=n;e.innerHTML=`<small>Early sell</small>${R.map(r=>`<div class="se-r ${r.dir}"><span>${r.lab}</span><div class="se-t"><i class="z"></i><u></u></div><b></b><p></p></div>`).join('')}`}
   R.forEach((r,i)=>{const d=e.children[i+1],cl=`se-r ${r.dir} s-${r.st}`;if(d.className!==cl)d.className=cl;if(d.title!==r.tt)d.title=r.tt;const z=d.querySelector('.z'),u=d.querySelector('u'),b=d.querySelector('b'),p=d.querySelector('p');z.style.width=((r.dir==='lo'?r.line:1-r.line)*100).toFixed(1)+'%';u.style.left=(r.at*100).toFixed(1)+'%';if(b.textContent!==r.v)b.textContent=r.v;if(p.textContent!==r.txt)p.textContent=r.txt});
   card.classList.toggle('se-hot',R.some(r=>r.st==='in'||(r.dir==='lo'&&r.st==='near')))}
@@ -8062,7 +8071,7 @@ function kxAutoUpd(){let repo='';try{repo=localStorage.getItem('kr-repo')||''}ca
     try{localStorage.setItem('kr-repo',r)}catch{}window.open(`https://github.com/${r}/new/main?filename=${encodeURIComponent('.github/workflows/update.yml')}&value=${encodeURIComponent(KR_WF)}`,'_blank','noopener');closeModal()}}
 // MC 2026-11-08 version and update check. Each copy updates itself once a day from the stable branch (GitHub Action in the repo);
 // this only tells the owner whether a newer release is out and when it will arrive.
-const KR_VERSION='1.3.416',KR_DATE='Dec 28, 2026';
+const KR_VERSION='1.3.417',KR_DATE='Dec 28, 2026';
 async function kxVerCheck(){const e=$('#kxver');if(!e)return;try{const r=await fetch('https://raw.githubusercontent.com/mcClaudeAi/kalshi-radar/stable/VERSION',{cache:'no-store'});if(!r.ok)return;const v=(await r.text()).trim();
   const cmp=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)-(y[i]||0)}return 0};
   e.innerHTML=cmp(v,KR_VERSION)>0?`<span class="warn">Version ${esc(v)} is out.</span> It installs on its own within the hour. <a href="#" onclick="kxUpdNow();return false">Update now</a>`:`released ${KR_DATE} · up to date`}catch{}}

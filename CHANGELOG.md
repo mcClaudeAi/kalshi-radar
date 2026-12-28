@@ -2,6 +2,10 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.417 (2026-12-28)
+
+- Open trades: after an early sale the card now says when it sold, the average price across accounts, the result, and what Kalshi pays now. Cards with nothing to show no longer have an empty box. Accounts that sold show their result in the table instead of "if it wins" amounts.
+
 ## 1.3.416 (2026-12-28)
 
 - Sub accounts no longer say "checking cash..." every time the tracker comes back from being idle. When each balance was last read is now remembered, and the label only shows when a balance really has gone unread. This also cuts the balance calls to Kalshi after a restart from three an account to one.
