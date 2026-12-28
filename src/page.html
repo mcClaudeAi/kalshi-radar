@@ -5821,7 +5821,7 @@ const kbBooks=()=>kxLv()?.books||[];
 // MC 2026-11-16 Steven's book read PAUSED with two trades on: passing on one coin (its playbook filtered it out) was shown the
 // same as a stop. Only a day-long stop pauses an account now; a pass on one coin is a grey note for that window.
 function kxAccts(){const lv=kxLv()||{},A=[{id:'main',name:'Main',main:1,on:!!lv.on,paused:!!(lv.on&&lv.paused),pauseTxt:lv.pauseTxt||'',stopped:lv.on&&lv.stoppedDay!==false&&lv.stopped||null,note:lv.on&&lv.stoppedDay===false&&lv.stopped||null,err:lv.err||null,pb:lv.playbook?.id,size:lv.size,bal:kxMainBal(),crypto:lv.crypto,today:lv.today||{},total:lv.total||{},open:(lv.open||[]).length,hist:lv.hist||[],keyOk:lv.keyOk,loss:lv.dailyLossUsd,lock:lv.lock||null,logo:kxLogoOf('main')}];
-  for(const b of kbBooks())A.push({id:b.id,name:b.name,sub:b.sub,on:!!b.on,paused:!!(b.on&&b.paused),pauseTxt:b.pauseTxt||'',stopped:b.on&&b.stoppedDay!==false&&b.stopped||null,note:b.on&&b.stoppedDay===false&&b.stopped||null,err:b.err||null,pb:b.playbook?.id,size:b.size,bal:b.bal,balAt:b.balAt||null,crypto:b.crypto,today:b.today||{},total:b.total||{},open:(b.open||[]).length,hist:b.hist||[],keyOk:b.keyOk,loss:b.loss,lock:b.lock||null,tg:b.cfg?(+b.cfg.dailyWinUsd||0):null,logo:kxLogoOf(b.id)});return A}
+  for(const b of kbBooks())A.push({id:b.id,name:b.name,sub:b.sub,on:!!b.on,paused:!!(b.on&&b.paused),pauseTxt:b.pauseTxt||'',stopped:b.on&&b.stoppedDay!==false&&b.stopped||null,note:b.on&&b.stoppedDay===false&&b.stopped||null,err:b.err||null,pb:b.playbook?.id,size:b.size,bal:b.bal,balAt:b.balAt||null,seenAt:b.seenAt||null,crypto:b.crypto,today:b.today||{},total:b.total||{},open:(b.open||[]).length,hist:b.hist||[],keyOk:b.keyOk,loss:b.loss,lock:b.lock||null,tg:b.cfg?(+b.cfg.dailyWinUsd||0):null,logo:kxLogoOf(b.id)});return A}
 // MC 2026-11-17 a picture on an account's badge in place of M, 1, 2 (those stay as the default). Picked from the account's sheet.
 // The picture is cut to a centred square and shrunk to 128px here, so what is sent is a few KB whatever was chosen. A friend's
 // dashboard asks the friend's tracker for its pictures through this one (/api/friends/logo), and falls back to the letter if
@@ -5943,7 +5943,8 @@ function kxAllBoxH(){const A=kxAccts();if(A.length<2)return '';const sel=kxLhSel
 // sub account switched on whose cash is waiting on a re-read after a settle, or was not read in 20 minutes (it is read before each
 // trade check, so up to about 15 minutes is normal), is greyed
 // with "checking cash…" in place of today's figure until a read lands.
-const kxStale=x=>!x.main&&x.on&&(!x.balAt||Date.now()-x.balAt>1200000);
+// on its way, so the label now waits 3 minutes after the last read that worked (seenAt, note at load in books.js).
+const kxStale=x=>{if(x.main||!x.on)return false;const s=x.seenAt||x.balAt;return !s||Date.now()-s>(x.balAt?1200000:180000)};
 // today on the live tiles up top: every account added together once there is more than one, with their targets added up
 function kxLvAll(kl){if(kxAccts().length<2)return {lab:'Live today',labS:'Live today',net:kl?.today?.net||0,cc:null};const T=kxLhToday(kl,'all');return {lab:'Live today · all',labS:'Live today',n:kxAccts().length,net:T.t.net||0,cc:T.cc}}
 function kxLhSel(A=kxAccts()){const v=KXSEG.lhAcc||'main';return v==='all'||A.some(x=>x.id===v)?v:'main'}
@@ -8061,7 +8062,7 @@ function kxAutoUpd(){let repo='';try{repo=localStorage.getItem('kr-repo')||''}ca
     try{localStorage.setItem('kr-repo',r)}catch{}window.open(`https://github.com/${r}/new/main?filename=${encodeURIComponent('.github/workflows/update.yml')}&value=${encodeURIComponent(KR_WF)}`,'_blank','noopener');closeModal()}}
 // MC 2026-11-08 version and update check. Each copy updates itself once a day from the stable branch (GitHub Action in the repo);
 // this only tells the owner whether a newer release is out and when it will arrive.
-const KR_VERSION='1.3.415',KR_DATE='Dec 28, 2026';
+const KR_VERSION='1.3.416',KR_DATE='Dec 28, 2026';
 async function kxVerCheck(){const e=$('#kxver');if(!e)return;try{const r=await fetch('https://raw.githubusercontent.com/mcClaudeAi/kalshi-radar/stable/VERSION',{cache:'no-store'});if(!r.ok)return;const v=(await r.text()).trim();
   const cmp=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)-(y[i]||0)}return 0};
   e.innerHTML=cmp(v,KR_VERSION)>0?`<span class="warn">Version ${esc(v)} is out.</span> It installs on its own within the hour. <a href="#" onclick="kxUpdNow();return false">Update now</a>`:`released ${KR_DATE} · up to date`}catch{}}

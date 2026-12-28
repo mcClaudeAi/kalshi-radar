@@ -235,10 +235,18 @@ export function createBooks(D) {
     if (list) return;
     list = (await kv.get('kbooks')) || [];
     try { JOB = (await kv.get('kmjob')) || null; } catch { JOB = null; }
+    // MC 2026-12-28 Mitchell: "checking cash alot still, any idea". Cloudflare drops the tracker from memory whenever nothing has asked it
+    // for anything in a little while, and it comes back on the next look. The cash came back with it (lastBal) but not when it was
+    // read, so every sub account said "checking cash…" until the next minute's reads, and those took three calls an account
+    // (about 35 s for all of them) because the split's time was gone too. The times are kept once a minute (kbat) and put back,
+    // unless a trade filled or closed after the read. seenAt is the last read that worked; the page goes by it.
+    let bat = {}; try { bat = (await kv.get('kbat')) || {}; } catch { }
     for (const b of list) { L[b.id] = new Map(); // MC 2026-11-15 after every restart (each release is one) a book showed a dash for cash until its next balance check, which
       // read as the money being gone. The last balance read is kept on the book and shown until the fresh one arrives.
       S[b.id] = S[b.id] || { bal: b.lastBal ?? null, balAt: 0, shard: b.lastBal != null && b.lastCx != null ? { 0: Math.max(0, +(b.lastBal - b.lastCx).toFixed(2)), [D.XI]: b.lastCx } : {}, keyOk: null, err: null, errAt: 0, stopped: null, xferAt: 0, lastXfer: null, host: 0 }; }
     for (const r of sql.exec('SELECT bid, j FROM kb')) { try { const j = JSON.parse(r.j); (L[r.bid] = L[r.bid] || new Map()).set(j.key || j.tk, j); } catch { } }
+    for (const b of list) { const t = bat[b.id], s = S[b.id]; if (!t || s.balAt || b.lastBal == null || !(Date.now() - t[1] < 1200000)) continue; s.seenAt = t[1];
+      if (t[0] > 0 && ![...(L[b.id]?.values() || [])].some(x => x.fill > 0 && (x.at > t[0] || (x.close > t[0] - 60000 && x.close < Date.now()) || x.sold?.at > t[0]))) { s.balAt = t[0]; s.shAt = t[2] || 0; } }
   }
   const saveList = () => kv.put('kbooks', list);
   // one-off for kalshi-cloud.js load(): undoes the hour the early cushion's start was 2.5, a book moved to 2.5 then goes back to 2
@@ -301,7 +309,7 @@ export function createBooks(D) {
     // hold and no note, the balance in hand is used. A real refusal is asked once more on its next turn (never before an order).
     const turn = D.balTurn || (async () => true), rq = async (bk, m, p) => { if (!(await turn(quick))) return { ok: false, status: 429, gate: 1 }; let x = await breq1(bk, m, p); if (x?.status === 429 && !quick && await turn(false)) x = await breq1(bk, m, p); return x; };
     const r = await rq(b, 'GET', '/portfolio/balance'); if (r?.status === 429 && !r.gate) s.slowAt = Date.now();
-    if (r?.ok) { const j = r.j || {}; s.bal = j.balance_dollars != null ? +j.balance_dollars : j.balance != null ? j.balance / 100 : null; s.balAt = Date.now(); if (s.bal != null) { (s.hist = s.hist || []).push([s.balAt, s.bal]); if (s.hist.length > 14) s.hist.shift(); } s.keyOk = true; if (/^balance check failed/.test(s.err || '')) s.err = null; s.shard = {}; for (const x of j.balance_breakdown || []) s.shard[x.exchange_index] = +x.balance;
+    if (r?.ok) { const j = r.j || {}; s.bal = j.balance_dollars != null ? +j.balance_dollars : j.balance != null ? j.balance / 100 : null; s.balAt = Date.now(); if (s.bal != null) s.seenAt = s.balAt; if (s.bal != null) { (s.hist = s.hist || []).push([s.balAt, s.bal]); if (s.hist.length > 14) s.hist.shift(); } s.keyOk = true; if (/^balance check failed/.test(s.err || '')) s.err = null; s.shard = {}; for (const x of j.balance_breakdown || []) s.shard[x.exchange_index] = +x.balance;
       // MC 2026-11-15 Kalshi leaves balance_breakdown out for a key locked to one subaccount, which is every book's key. With no
       // breakdown the book saw nothing on either shard, so it never moved money to the crypto shard and its orders had no cash
       // behind them. Each shard is now asked for by itself with exchange_index whenever the breakdown is missing or does not
@@ -690,12 +698,13 @@ export function createBooks(D) {
         if (b.on && S[b.id].balAt) await fund(b);
       } catch (e) { fail(b, e.message); }
     }
+    try { await kv.put('kbat', Object.fromEntries(list.filter(b => S[b.id]?.seenAt).map(b => [b.id, [S[b.id].balAt || 0, S[b.id].seenAt, S[b.id].shAt || 0]]))); } catch { }   // MC 2026-12-28 note at load
   }
   function view() {
     if (!list) return [];
     return list.map(b => { const s = S[b.id], all = [...L[b.id].values()].sort((a, z) => z.at - a.at), t = today(b).filter(x => x.fill > 0), done = t.filter(x => x.result);
       return { pend: D.pendOf ? D.pendOf(L[b.id].values(), s.payExp > 0 && s.payAt && Date.now() - s.payAt <= 120000 ? s.payExp : 0, s.hist, s.bal) : null, id: b.id, name: b.name, sub: b.sub, keyEnd: b.keyEnd || null, made: b.made || 'linked', on: !!b.on, paused: paused(b), pauseTo: paused(b) ? +b.pauseTo : 0, pauseTxt: paused(b) ? D.pauseText(+b.pauseTo) : null, size: b.size, loss: b.loss, floor: b.floor, since: b.at || null, cfg: b.cfg || null,
-        bal: s.bal, balAt: s.balAt || null, crypto: s.shard[D.XI] ?? null, keyOk: s.keyOk, err: s.err && Date.now() - s.errAt < 3600000 ? s.err : null, stopped: s.stopped && (!s.stoppedTo || Date.now() < s.stoppedTo) ? s.stopped : null, stoppedDay: !!s.stoppedDay, xfer: s.lastXfer,
+        bal: s.bal, balAt: s.balAt || null, seenAt: s.seenAt || null, crypto: s.shard[D.XI] ?? null, keyOk: s.keyOk, err: s.err && Date.now() - s.errAt < 3600000 ? s.err : null, stopped: s.stopped && (!s.stoppedTo || Date.now() < s.stoppedTo) ? s.stopped : null, stoppedDay: !!s.stoppedDay, xfer: s.lastXfer,
         playbook: { id: D.stratAt(b.strat, Date.now()), since: D.stratSince(b.strat, Date.now()) },
         // MC 2026-11-20 the same split Main sends (by hand, later buys, passed) so Today on Home can show any one account
         today: { n: done.length, won: done.filter(wonL).length, net: +realized(done).toFixed(2), open: t.filter(x => !x.result).length,

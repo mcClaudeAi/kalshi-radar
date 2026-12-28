@@ -692,6 +692,9 @@ const thin = p => !p || p.length <= 72 ? (p || null) : p.filter((x, i) => i % Ma
 // /api/klive?all=slow. Nothing about how or when anything is asked changes.
 // MC 2026-12-25 recorder for the restarts ("Internal error in Durable Object storage caused object to be reset"): counts what is
 // saved and how big, by table and by the function that saved it. Read with all=slow. It only counts: nothing saved is changed.
+// MC 2026-12-28 wBorn: when the tracker was last put into memory. w.from and the lists here live as long as Cloudflare's process does, so they
+// miss the times it was dropped and brought back inside the same one.
+const wBorn = [];
 export const wLog = { from: 0, n: 0, kb: 0, by: {}, min: {}, big: [], slow: [] };
 export const wNote = (what, bytes) => { try { const t = Date.now(), kb = bytes / 1024, m = Math.floor(t / 60000); if (!wLog.from) wLog.from = t; wLog.n++; wLog.kb += kb;
   const o = wLog.by[what] = wLog.by[what] || [0, 0, 0]; o[0]++; o[1] += kb; if (kb > o[2]) o[2] = kb;
@@ -1117,6 +1120,7 @@ export function createKalshi(state, env, keep) {
   // paper book and labs leave those rows out
   const liveSeries = () => cfgL?.coins?.length ? SERIES.filter(s => cfgL.coins.includes(coin(s))) : SERIES;
   const scanSeries = () => { const a = new Set(activeSeries()); if (ctlL?.enabled || books.anyOn()) for (const x of liveSeries()) a.add(x); { const oc = books.ownCoins(); for (const x of SERIES) if (oc === null || oc.includes(coin(x))) a.add(x); } return SERIES.filter(x => a.has(x)); };
+  wBorn.push(Date.now()); if (wBorn.length > 60) wBorn.shift();
   const hasKeys = () => !!(env.KALSHI_KEY_ID && env.KALSHI_PRIVATE_KEY);
   async function key() {
     if (KEY) return KEY;
@@ -3717,7 +3721,7 @@ export function createKalshi(state, env, keep) {
     // question like "how do these do when only 3 or 4 coins are priced high" can be answered from the tracker's own rule and not a copy of it
     v.s.set.l30 = base.filter(x => rng.d30(x[0])).map(([r, lt]) => [r.close, coin(r.series), lt, +(+r.vol.z).toFixed(2), r.result === r.side ? 1 : 0, r.avgN || r.ask]);
     wiMemo[bk] = { key, at: now, v }; return v; }
-  async function liveAll(skips = false) { if (skips === 'whatif' || skips === 'whatifp') { await load(); await books.load(); return whatIf(skips === 'whatifp' ? 'paper' : 'live'); } if (skips === 'slow') return { now: Date.now(), calls: kLog.length, from: kLog[0]?.[0] || null, slow: kSlow, src: vSrc, db: sql.databaseSize, w: wLog };
+  async function liveAll(skips = false) { if (skips === 'whatif' || skips === 'whatifp') { await load(); await books.load(); return whatIf(skips === 'whatifp' ? 'paper' : 'live'); } if (skips === 'slow') return { now: Date.now(), calls: kLog.length, from: kLog[0]?.[0] || null, slow: kSlow, src: vSrc, db: sql.databaseSize, w: wLog, born: wBorn };
     await load(); await books.load();
     if (skips === 'now') return [...L.values(), ...books.allRows()].filter(x => x.fill > 0 && x.close).map(x => { const kd = kindOf(x); return [x.close, x.coin, x.side, kd, nowWhy(x, kd)]; });   // MC 2026-12-23 note at nowWhy
     if (skips) { const sk = (x, acct) => ({ acct, tk: x.tk, coin: x.coin, side: x.side, at: x.at, close: x.close, ask: x.ask ?? x.paperPx ?? null, why: x.skipped, strat: x.strat || null, late: x.late ? 1 : 0, result: rec.get(x.tk)?.result || null });
