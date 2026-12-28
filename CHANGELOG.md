@@ -2,6 +2,10 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.418 (2026-12-28)
+
+- Trades: an automatic sale now says when it sold, how long before the close, and which rule sold it. It used to say "at the 10-minute mark, because the trend ran against the bet" for every one. The replay chart marks the sale too.
+
 ## 1.3.417 (2026-12-28)
 
 - Open trades: after an early sale the card now says when it sold, the average price across accounts, the result, and what Kalshi pays now. Cards with nothing to show no longer have an empty box. Accounts that sold show their result in the table instead of "if it wins" amounts.

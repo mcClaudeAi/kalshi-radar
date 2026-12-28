@@ -540,7 +540,7 @@ export function createBooks(D) {
   // MC 2026-11-14 live cash out at minute 10, each book on its own key, same terms as the main book (kalshi-cloud.js cashLive)
   // MC 2026-11-15 want(cfg) is the cash out rule read with the book's own settings (or Main's when it follows Main)
   const anyCfg = (f, main) => (list || []).some(b => b.on && f(cfgOf(b, main)));   // MC 2026-12-23 does any account switched on have this setting on (kalshi-cloud.js lagCheck)
-  async function cashOut(r, best, want = null, main = null, room = 0.03) {   // MC 2026-12-21 room: how far under the best bid the sale may fill (kalshi-cloud.js EXIT_MID passes 1c)
+  async function cashOut(r, best, want = null, main = null, room = 0.03, why = 'trend') {   // MC 2026-12-21 room: how far under the best bid the sale may fill (kalshi-cloud.js EXIT_MID passes 1c)
     await load(); let miss = 0;   // MC 2026-12-28 returns how many accounts asked and sold nothing; room may be a function of the account's settings (lagCheck)
     for (const b of list) { if (!b.on) continue; if (want && !want(cfgOf(b, main))) continue; const x = L[b.id]?.get(r.ticker); if (!x || !(x.fill > 0) || x.result || x.sold || x.close <= Date.now()) continue;
       const minPx = Math.max(0.01, best - (typeof room === 'function' ? room(cfgOf(b, main)) : room)), grid = p => (p < 0.1 || p >= 0.9) ? 0.001 : 0.01, up = p => +(Math.ceil(p / grid(p) - 1e-9) * grid(p)).toFixed(4), down = p => +(Math.floor(p / grid(p) + 1e-9) * grid(p)).toFixed(4);
@@ -552,7 +552,7 @@ export function createBooks(D) {
       if (!res?.ok) { fail(b, `cash out ${x.tk} refused: ${res?.status} ${errOf(res)}`); miss++; continue; }
       const j = res.j?.order || res.j || {}, f = +(j.fill_count ?? 0), avg = j.average_fill_price != null ? +j.average_fill_price : null, fe = j.average_fee_paid != null ? +j.average_fee_paid * f : 0;
       if (!(f > 0) || avg == null) { miss++; continue; }
-      const px = +(x.side === 'yes' ? avg : 1 - avg).toFixed(4); x.sold = { at: Date.now(), fill: f, px, fee: +fe.toFixed(4), cash: 1 };
+      const px = +(x.side === 'yes' ? avg : 1 - avg).toFixed(4); x.sold = { at: Date.now(), fill: f, px, fee: +fe.toFixed(4), cash: 1, why };
       if (f >= x.fill) { x.pnl = +(f * px - fe - (x.cost ?? 0)).toFixed(2); x.result = 'sold'; }
       saveRow(b, x); S[b.id].balAt = 0; D.say(`BOOK ${b.name} cashed out ${x.tk}: ${f}/${x.fill}`); }
     return miss;

@@ -1456,11 +1456,13 @@ export function createKalshi(state, env, keep) {
     if (x.sold.fill >= x.fill) { x.pnl = +(x.sold.fill * x.sold.px - x.sold.fee - (x.cost ?? 0)).toFixed(2); x.result = 'sold'; }
     saveL(x); st.balAt = 0; viewDirty = true; return { f, px };
   }
-  async function cashLive(r, best, room = 0.03) {   // MC 2026-12-21 room: how far under the best bid the sale may fill (the early sell passes 1c)
+  async function cashLive(r, best, room = 0.03, why = 'trend') {   // MC 2026-12-28 why: which rule sold (lag, hi, trend), kept on the sale so Trades can say it
+      // MC 2026-12-21 room: how far under the best bid the sale may fill (the early sell passes 1c)
     const x = L.get(r.ticker); if (!x || !(x.fill > 0) || x.result || x.sold || x.close <= Date.now()) return;
     const minPx = Math.max(0.01, best - room), o = await sellPos(x, minPx, 'cash');
     if (o.err) return 0;   // MC 2026-12-28 0: asked and nothing sold, so the lag sell can try once more
     if (!o.f) { say(`LIVE cash out ${x.tk}: nothing sold at ${(minPx * 100).toFixed(1)}c or better, holding`); x.cashTry = { at: Date.now(), min: minPx }; saveL(x); return 0; }
+    if (x.sold) { x.sold.why = why; saveL(x); }
     say(`LIVE cashed out ${x.tk}: ${o.f}/${x.fill} at ${(o.px * 100).toFixed(1)}c`);
   }
   // MC 2026-11-14 manual sell. sellQuote reads the book for what is still held: best bid, the average a sale of all of it would get
@@ -3428,8 +3430,8 @@ export function createKalshi(state, env, keep) {
           { if (k) r.lag.pop();   /* a missed first try: paper takes the second read, as live does */ const need = Math.max(1, Math.floor((Number(cfgP.sizeUsd) || 50) / Math.max(0.5, now2)) * acctsAt(cfgP.acLog, Date.now())), avg = mine?.length ? walk(mine, need) ?? mine[mine.length - 1][0] : null; keep(avg == null ? [Math.round(Date.now() / 1000), now2, z] : [Math.round(Date.now() / 1000), now2, z, +avg.toFixed(4)]); viewDirty = true; }
           const hit = cfg => lagHit(cfg, now2, z), room = cfg => Math.max(0, Math.min(0.03, now2 - Number(cfg.lagPx)));
           let miss = 0;
-          if (hit(cfgL)) { say(`LIVE lag sell ${r.ticker}: our side pays ${(now2 * 100).toFixed(1)}c${k ? ' (second try)' : ''} with a cushion of ${z} for the ${left.toFixed(1)} min left, under ${cfgL.lagZ}`); try { if (await cashLive(r, now2, room(cfgL)) === 0) miss++; } catch (e) { fail('lag sell error: ' + e.message); } }
-          try { miss += await books.cashOut(r, now2, hit, cfgL, room) || 0; } catch (e) { say('books lag sell error: ' + e.message); }
+          if (hit(cfgL)) { say(`LIVE lag sell ${r.ticker}: our side pays ${(now2 * 100).toFixed(1)}c${k ? ' (second try)' : ''} with a cushion of ${z} for the ${left.toFixed(1)} min left, under ${cfgL.lagZ}`); try { if (await cashLive(r, now2, room(cfgL), 'lag') === 0) miss++; } catch (e) { fail('lag sell error: ' + e.message); } }
+          try { miss += await books.cashOut(r, now2, hit, cfgL, room, 'lag') || 0; } catch (e) { say('books lag sell error: ' + e.message); }
           if (!miss) break;
         }
       }
@@ -3456,8 +3458,8 @@ export function createKalshi(state, env, keep) {
         r.exit = x; saveRec(r); viewDirty = true;
         { const safe = cfg => Number(cfg.exitZ) > 0 && x.zn != null && x.mid >= EXIT_MID && x.zn < Number(cfg.exitZ) && x.best != null;
           if (x.zn != null && x.best != null) {
-            if (safe(cfgL)) { say(`LIVE early sell ${r.ticker}: price ${(x.mid * 100).toFixed(1)}c with a cushion of ${x.zn}, under ${cfgL.exitZ}`); try { await cashLive(r, x.best, 0.01); } catch (e) { fail('early sell error: ' + e.message); } }
-            try { await books.cashOut(r, x.best, safe, cfgL, 0.01); } catch (e) { say('books early sell error: ' + e.message); } } }
+            if (safe(cfgL)) { say(`LIVE early sell ${r.ticker}: price ${(x.mid * 100).toFixed(1)}c with a cushion of ${x.zn}, under ${cfgL.exitZ}`); try { await cashLive(r, x.best, 0.01, 'hi'); } catch (e) { fail('early sell error: ' + e.message); } }
+            try { await books.cashOut(r, x.best, safe, cfgL, 0.01, 'hi'); } catch (e) { say('books early sell error: ' + e.message); } } }
         // MC 2026-11-14 Steven: cash out on live too, from live's own setting (off unless turned on in Live settings)
         // MC 2026-11-15 each book reads the cash out rule from its own live rules now (Main's when it follows Main)
         { const turn = cfg => !!cfg.trendExit && dir < 0 && x.keep != null && x.keep * 100 < (cfg.trendKeep ?? 50) && x.best != null;
