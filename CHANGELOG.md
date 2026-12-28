@@ -2,6 +2,10 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.413 (2026-12-28)
+
+- Open trades: a new "Early sell" meter on each held trade's card shows how close it is to selling early, on the low side (Sell when Kalshi lags) and the high side (Sell early at 99¢+). It shows only for the early sells you have switched on, and says so when a sale was tried and nobody took it.
+
 ## 1.3.412 (2026-12-28)
 
 - Passed, if taken: "Two or more rules" now opens to show the exact mixes of rules that stopped each trade (today, 7 and 30 days), and how often each rule was one of them.
