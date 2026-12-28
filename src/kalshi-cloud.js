@@ -594,12 +594,19 @@ const passWhy = (c, x, v) => { if (!c || !v || v.z == null) return null; const p
   if (!swPass(c, v.sw, px, v.lk)) f.push('sw'); if (!gapOk(c, v)) f.push('gap'); if (!sprOk(c, { spr: x.fl?.spr ?? null })) f.push('spr'); if (+c.chkLone && (v.loneL || v.lone)) f.push('lone'); if (v.dp != null && v.dp <= -2) f.push('dip'); if (v.r2 != null && v.r2 >= 0.7) f.push('path');
   if (px > 0 && px >= Math.min(0.99, Math.max(0.9, Number(c.pbMax) || 0.95)) - 1e-9) f.push('px'); return f; };
 const TCK = new Set(['z', 'lk', 'sw', 'gap', 'spr', 'lone', 'dip', 'path', 'px', 'off']);
+// MC 2026-12-28 Mitchell: "two or more rules is a crappy way to see what is being skipped and why", then "maybe inside (two or more) i can
+// drop that down to see a break down". multi was one row holding most of the passes (7,511-629 over 30 days). mx splits it by the exact
+// rules each pass broke ('lk+sw'), so the parts add up to the row; the MXN commonest over 30 days keep their own line in every
+// period and the rest go under 'more'. mi is how many of the 30-day passes each rule had a hand in (these overlap).
+const MXN = 10;
 export const passHist = (rows, size, resOf, volOf, now = Date.now(), cfg = null) => { const out = {}, P = rows.filter(x => x.skipped && x.strat && !(x.fill > 0) && x.at > now - 30 * 864e5);
-  const catOf = x => { const c0 = passCat(x, volOf?.(x.tk)); if (!cfg || !TCK.has(c0)) return c0; const f = passWhy(cfg, x, volOf?.(x.tk) || x.fl); if (!f) return c0; if (c0 === 'off') return f.length ? 'multi' : 'off'; return f.length === 1 ? f[0] : f.length ? 'multi' : c0; };
-  const dNow = etDay(now);   // MC 2026-12-14 d1: today's passes alone (ET day), asked for to see which settings are saving the day
-  for (const [k, days] of [['d1', 0], ['d7', 7], ['d30', 30]]) { const g = {}, all = []; for (const x of P) { if (days ? x.at <= now - days * 864e5 : etDay(x.at) !== dNow) continue; const r = resOf(x.tk) || x.mr; if (r !== 'yes' && r !== 'no') continue; const z = [x.paperPx, r === x.side]; all.push(z); (g[catOf(x)] ||= []).push(z); }
-    const S = A => [A.filter(z => z[1]).length, A.filter(z => !z[1]).length, passNet(A, size) ?? 0]; out[k] = { t: S(all), by: Object.fromEntries(Object.entries(g).map(([c, A]) => [c, S(A)])) }; }
-  return out; };
+  const catOf = x => { const c0 = passCat(x, volOf?.(x.tk)); if (!cfg || !TCK.has(c0)) return [c0]; const f = passWhy(cfg, x, volOf?.(x.tk) || x.fl); if (!f) return [c0]; if (c0 === 'off') return f.length ? ['multi', ['off', ...f]] : ['off']; return f.length === 1 ? [f[0]] : f.length ? ['multi', f] : [c0]; };
+  const dNow = etDay(now), mc = {}, mi = {};   // MC 2026-12-14 d1: today's passes alone (ET day), asked for to see which settings are saving the day
+  const X = []; for (const x of P) { const r = resOf(x.tk) || x.mr; if (r !== 'yes' && r !== 'no') continue; const [c, f] = catOf(x), m = f ? f.join('+') : null; if (m) { mc[m] = (mc[m] || 0) + 1; for (const k of f) mi[k] = (mi[k] || 0) + 1; } X.push({ at: x.at, z: [x.paperPx, r === x.side], c, m }); }
+  const top = new Set(Object.keys(mc).sort((a, b) => mc[b] - mc[a]).slice(0, MXN));
+  for (const [k, days] of [['d1', 0], ['d7', 7], ['d30', 30]]) { const g = {}, h = {}, all = []; for (const x of X) { if (days ? x.at <= now - days * 864e5 : etDay(x.at) !== dNow) continue; all.push(x.z); (g[x.c] ||= []).push(x.z); if (x.m) (h[top.has(x.m) ? x.m : 'more'] ||= []).push(x.z); }
+    const S = A => [A.filter(z => z[1]).length, A.filter(z => !z[1]).length, passNet(A, size) ?? 0], M = o => Object.fromEntries(Object.entries(o).map(([c, A]) => [c, S(A)])); out[k] = { t: S(all), by: M(g), mx: M(h) }; }
+  out.d30.mi = mi; return out; };
 const passNet = (rows, size) => { let net = 0, n = 0; for (const [px, won] of rows) { if (!(px > 0 && px < 1) || !(size > 0)) continue; const c = Math.floor(size / px); if (c < 1) continue; net += (won ? c * (1 - px) : -c * px) - fee(px, c); n++; } return n ? +net.toFixed(2) : null; };
 // MC 2026-11-25 Mitchell asked for paper to buy as four accounts at once, $50 each, the way live does (Main and three
 // subaccounts send the same order in the same second, and the later ones pay more). paperAccts (1 to 10, 1 unless changed)

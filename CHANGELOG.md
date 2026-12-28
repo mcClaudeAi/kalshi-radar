@@ -2,6 +2,10 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.412 (2026-12-28)
+
+- Passed, if taken: "Two or more rules" now opens to show the exact mixes of rules that stopped each trade (today, 7 and 30 days), and how often each rule was one of them.
+
 ## 1.3.411 (2026-12-28)
 
 - BTC catch-up: new setting "wait 2 minutes, buy if the price held", off by default, on both settings pages. On, nothing is bought when the rule first fires; about two minutes later it buys only if the price is the same or higher. On paper it re-reads the whole record, so the card and the paper balance follow the setting.
