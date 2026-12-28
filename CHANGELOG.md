@@ -2,6 +2,10 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.408 (2026-12-28)
+
+- Fixed: the replay under a live trade marked paper's reading at the trade check ("passed at") even when live bought later on a side rule. It now marks the live buy at its own time and price.
+
 ## 1.3.407 (2026-12-27)
 
 - Fixed: Paper settings showed the Price held and Late lock number settings but never saved them ("Nothing changed"). They save now.
