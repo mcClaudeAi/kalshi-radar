@@ -1700,6 +1700,19 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}.kx-bkr td,.kx-bkr td *
 .lh-op{flex:none;align-self:center;font-style:normal;font-family:var(--mono);font-size:15px;color:var(--faint);width:14px;text-align:center}
 .lh-mbtn{flex:none;align-self:center;margin:0 14px 0 0}
 .kx-hero2.lh .kx-st{margin-top:0;border-top:0;padding-top:0}
+/* MC 2026-12-28 the owner, with nine rule tiles in the Today card: "on web i have big gaps here on the left, for web is there a
+   better premium layout for this?". The Today card had grown to 950px tall beside a cash column with 250px of content, so
+   the left half of the hero was empty. On a wide screen the hero is now two bands: cash on the left with the account
+   chips beside it, then Today across the full width with its total and target on the left and the rule tiles four across.
+   About 580px tall with the same content. Narrower screens and the phone are as they were. */
+@media(min-width:1180px){.lh-main{grid-template-columns:minmax(0,1fr);gap:18px}
+ .lh-cash{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:36px;align-items:center}
+ .lh-cash>.kx-ml{grid-column:1;grid-row:1;align-self:end}.lh-cash>.kx-bal{grid-column:1;grid-row:2}.lh-cash>.lh-pend{grid-column:1;grid-row:3;align-self:start}
+ .lh-cash>.lh-accs{grid-column:2;grid-row:1/span 3;margin-top:0;grid-template-columns:repeat(auto-fill,minmax(164px,1fr))}
+ .lh-today{display:grid;grid-template-columns:minmax(230px,290px) minmax(0,1fr);grid-template-rows:auto auto auto 1fr;column-gap:30px;align-content:start}
+ .lh-today>.lh-th,.lh-today>b,.lh-today>.lh-hl{grid-column:1}.lh-today>.lh-th{grid-row:1}.lh-today>b{grid-row:2}.lh-today>.lh-hl{grid-row:3}
+ .lh-today>.lh-tl2{grid-column:2;grid-row:1/span 4}.lh-today>.kxg{grid-column:1;grid-row:4;align-self:end;margin-top:14px}.lh-today>.lh-ph{grid-column:1/-1}
+ .lh-today .lh-spw{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:1100px){.lh-main{grid-template-columns:minmax(0,1fr) minmax(280px,.9fr)}.lh-ledger{flex-wrap:wrap}.lh-lc.lh-log{flex-basis:100%;border-left:0;border-top:1px solid var(--line)}.lh-mbtn{position:absolute;right:0;bottom:14px}.lh-ledger{position:relative}}
 @media(max-width:760px){.kx-hero2.lh{padding:16px 14px 16px;gap:14px}.lh-main{grid-template-columns:minmax(0,1fr);gap:14px}
  .lh-top{flex-direction:column;align-items:stretch} .kx-hero2.lh .kx-next{width:100%;box-sizing:border-box;border-radius:16px}.lh-chip{height:26px;font-size:11.5px;padding:0 10px}.lh-live{height:26px}
@@ -8013,7 +8026,7 @@ function kxAutoUpd(){let repo='';try{repo=localStorage.getItem('kr-repo')||''}ca
     try{localStorage.setItem('kr-repo',r)}catch{}window.open(`https://github.com/${r}/new/main?filename=${encodeURIComponent('.github/workflows/update.yml')}&value=${encodeURIComponent(KR_WF)}`,'_blank','noopener');closeModal()}}
 // MC 2026-11-08 version and update check. Each copy updates itself once a day from the stable branch (GitHub Action in the repo);
 // this only tells the owner whether a newer release is out and when it will arrive.
-const KR_VERSION='1.3.409',KR_DATE='Dec 28, 2026';
+const KR_VERSION='1.3.410',KR_DATE='Dec 28, 2026';
 async function kxVerCheck(){const e=$('#kxver');if(!e)return;try{const r=await fetch('https://raw.githubusercontent.com/mcClaudeAi/kalshi-radar/stable/VERSION',{cache:'no-store'});if(!r.ok)return;const v=(await r.text()).trim();
   const cmp=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)-(y[i]||0)}return 0};
   e.innerHTML=cmp(v,KR_VERSION)>0?`<span class="warn">Version ${esc(v)} is out.</span> It installs on its own within the hour. <a href="#" onclick="kxUpdNow();return false">Update now</a>`:`released ${KR_DATE} · up to date`}catch{}}

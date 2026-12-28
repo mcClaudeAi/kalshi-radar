@@ -2,6 +2,10 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.410 (2026-12-28)
+
+- Home on a wide screen: the top card is laid out in two bands (cash with the account chips beside it, then Today across the full width with the rule tiles four across), which removes the empty space on the left.
+
 ## 1.3.409 (2026-12-28)
 
 - The replay under a live trade shows the cushion read at the live buy, matching the chips above it.
