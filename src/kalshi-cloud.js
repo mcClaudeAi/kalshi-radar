@@ -580,7 +580,8 @@ export const passCat = (x, v) => { const s = String(x.skipped || ''); v = x.fl |
   if (/release blackout/.test(s)) return 'news'; if (/Full Signal/.test(s)) return 'fs';
   if (/no likely-line reading/.test(s)) return v.dp != null && v.dp <= -2 ? 'dip' : v.r2 != null && v.r2 >= 0.7 ? 'path' : 'lk';
   if (/whole lead is new/.test(s)) return 'sw'; if (/likely line/.test(s)) return 'lk'; if (/usual moves from its target/.test(s)) return 'z'; if (/wrong side of its target in the last 30/.test(s)) return 'dip';
-  if (/only buys under/.test(s)) return 'px'; if (/straight/.test(s)) return 'path'; return 'other'; };
+  if (/only buys under/.test(s) || /^the price, .* is over /.test(s)) return 'px';   // MC 2026-12-28 the second is Main's note for a coin over the price ceiling at the check
+  if (/straight/.test(s)) return 'path'; return 'other'; };
 // MC 2026-12-18 Mitchell: "is there a way to clean up that passed if taken table to be accurate?" Each pass sat under the first rule
 // its wording named, though most failed two or more (a likely-line pass often had a thin cushion too), so the rows added up to far
 // more than loosening any one rule gives back: switching settings off one at a time on 30 days, the likely line row read +$2,741
@@ -1034,6 +1035,7 @@ export function createKalshi(state, env, keep) {
     klogos = (await kv.get('klogos')) || {};
     const s = (await kv.get('kst')) || {}; st.sellAllDone = s.sellAllDone || 0;
     await books.load(); await vault.load();
+    try { await ebSeeLoad(); } catch { }
     try { bcFill(); } catch (e) { say('BTC catch-up second look fill error: ' + e.message); }
     // MC 2026-11-24 the early cushion's start was 2.5 for under an hour (1.3.117) and saved 2s were moved up with it. Then the
     // export showed early buys at a cushion of 2 or more were 28 for 28 and six of those seven markets sat between 2 and 2.5,
@@ -1759,6 +1761,12 @@ export function createKalshi(state, env, keep) {
         else skipLive(r, `${lab.name}: ${labWhy(sid, { px: r.avgN || r.ask, win: hitsL.length, same: hitsL.filter(h => h.side === r.side).length, z: r.vol?.z ?? null, z2: r.vol?.z2 ?? null, z10: r.vol?.z10 ?? null, tl: r.vol?.tl ?? null, lk: r.vol?.lk ?? null, sw: r.vol?.sw ?? null, dp: r.vol?.dp ?? null, r2: r.vol?.r2 ?? null, spr: sprOf(r), lone: r.vol?.loneL ?? 0, c: coin(r.series), kf: r.kf ?? null, pl: r.lp ?? null }, cfgL) || 'it did not pass this playbook\'s checks'}`);
       }
     }
+    // MC 2026-12-28 Mitchell, on ZEC at 3:05 PM (cushion 3.3, 99.2c): "this had a cushion of 4+ pop up and didnt buy it". It was over the
+    // price ceiling, and a coin over the ceiling was dropped before the order loop with no line anywhere, so the passed list did
+    // not have it. Main now keeps a pass for it with the price and the ceiling. Under the least price stays unsaid: that is most coins.
+    if (c.enabled && !c.autoPause) for (const r of seen) { const top = hiTop(cfgL, r.vol?.z); if (!liveS.has(r.series) || !(r.ask > top + 1e-9) || !(r.ask >= cfgL.minAsk) || L.has(r.ticker)) continue;
+      const mx = cfgL.maxAsk ?? 0.99, hz = Number(cfgL.hiZ) || 2, big = top > mx + 1e-9;
+      skipLive(r, `the price, ${(r.ask * 100).toFixed(1)}c, is over ${big ? `${(top * 100).toFixed(1)}c, your ceiling for a cushion of ${hz} or more` : `your maximum price of ${(mx * 100).toFixed(1)}c${Number(cfgL.hiPx) > mx && r.vol?.z != null ? ` (its cushion, ${r.vol.z}, is under the ${hz} that allows ${(Number(cfgL.hiPx) * 100).toFixed(1)}c)` : ''}`}`); }
     if (!c.autoPause && (hitsL.length || (seen.length && books.ownCoins()?.length !== 0))) {
       hitsL.sort((a, b) => hiOver(cfgL, a) - hiOver(cfgL, b) || (b.vol?.z ?? -9) - (a.vol?.z ?? -9));
       const ts = Date.now();
@@ -1982,15 +1990,27 @@ export function createKalshi(state, env, keep) {
   const eOk = r => eFits(cfgP, r.z ?? 0, r.ask ?? r.px ?? 0, r.oth ?? 0);
   const ebCands = (out, now) => out.filter(s => s.leader && s.lask != null && s.strike > 0 && CBPID[s.coin] && (s.close - now) / 60000 >= EB.l0 && (s.close - now) / 60000 <= EB.l1 && s.lask >= EB.lo - 1e-9 && s.lask <= EB.hi + 1e-9).sort((a, b) => b.lask - a.lask);
   const ebOth = (out, s) => out.filter(o => o !== s && o.close === s.close && o.leader === s.leader).length;
+  // MC 2026-12-28 Mitchell, the same ZEC window: Early pick was live and bought nothing, and its log had not taken one pick in two
+  // days. Nothing said what it had seen. Each look now writes one line a coin priced 85c or more (ebSee, kept 400, kebsee): the
+  // minutes left, the price, the cushion when there is a reading, and why it was not a pick. The cushion is the scanner's own
+  // reading from the same minute (pbV) or Early pick's; no extra call. Shown in the Early pick sheet.
+  let ebSee = null; const ebSeeLoad = async () => { if (!ebSee) { try { ebSee = (await kv.get('kebsee')) || []; } catch { ebSee = []; } } return ebSee; };
+  async function ebNote(out, now, got) { const A = await ebSeeLoad(); let n = 0;
+    for (const s of out) { const left = (s.close - now) / 60000; if (!s.leader || s.lask == null || left < EB.l0 || left > EB.l1 || !(s.lask >= EB.lo - 1e-9)) continue;
+      const v = got.get(s.tk) || (s.pbV && s.pbSide === s.leader ? s.pbV : null), z = v?.z ?? null, o = ebOf(cfgL), oth = ebOth(out, s);
+      const why = s.lask > o.hi + 1e-9 ? 'px' : z == null ? 'nr' : z < o.z - 1e-9 ? 'z' : oth < o.same ? 'oth' : eRows.some(r => r.tk === s.tk) ? 'ok' : 'bk';
+      A.push([now, s.coin, +left.toFixed(1), s.lask, z, oth, why]); n++; }
+    if (n) { if (A.length > 400) A.splice(0, A.length - 400); try { await kv.put('kebsee', A); } catch { } } }
   async function ebLook(out, now) {
-    let k = 0;
+    let k = 0; const got = new Map();
     for (const s of ebCands(out, now)) { if (eRows.some(r => r.tk === s.tk)) continue; if (++k > EB.per) break;
-      const v = await volAt(s.coin, s.strike, s.leader).catch(() => null); if (!v || v.src === 'stale' || v.z == null || v.z < EB.z - 1e-9) continue;
+      const v = await volAt(s.coin, s.strike, s.leader).catch(() => null); if (v && v.src !== 'stale' && v.z != null) got.set(s.tk, v); if (!v || v.src === 'stale' || v.z == null || v.z < EB.z - 1e-9) continue;
       const b = book(await get(`/markets/${s.tk}/orderbook`)), asks = s.leader === 'yes' ? b.yesAsks : b.noAsks, ask = asks[0]?.[0]; if (ask == null || !(ask >= EB.lo - 1e-9 && ask <= EB.hi + 1e-9)) continue;
       const n = Math.floor(EB.usd / ask), a = walk(asks, n); if (a == null || !(n > 0)) continue;
       const left = (s.close - now) / 60000, oth = ebOth(out, s);
       eRows.push({ tk: s.tk, c: s.coin, at: now, close: s.close, side: s.leader, strike: s.strike, ask, px: +a.toFixed(4), n, z: v.z, mg: v.margin ?? null, dp: v.dp ?? null, r2: v.r2 ?? null, oth, left: +left.toFixed(1), lad: asks.slice(0, 10).map(([p0, q0]) => [Math.round(p0 * 1000), Math.round(q0)]) }); eSave(etDay(s.close)); viewDirty = true;
       say(`${s.tk} ${s.leader.toUpperCase()} at ${(ask * 100).toFixed(1)}c <- Early pick (log): cushion ${v.z}, ${oth} of the other coins on its side, ${left.toFixed(1)} min left`); }
+    try { await ebNote(out, now, got); } catch (e) { say('Early pick look note error: ' + e.message); }
   }
   // Live: the same way in as BTC catch-up's buys (onRule for Main, books.onLate '+' for the others), so size, daily stops, cash
   // floor, window cap, schedule and the maximum price apply; the minimum price does not (these start at 85c by design). Each
@@ -2026,7 +2046,7 @@ export function createKalshi(state, env, keep) {
       resv = 0; viewDirty = true; }
   }
   function ebView() { const d0 = etDay(Date.now()), done0 = eRows.filter(r => r.res === 'yes' || r.res === 'no'), done = done0.filter(eOk), S = h => ({ n: h.length, won: h.filter(r => r.won).length, net: +h.reduce((x, r) => x + bcPnl(r), 0).toFixed(2) });
-    return { today: { ...S(done.filter(r => etDay(r.close) === d0)), open: eRows.filter(r => !r.res && eOk(r)).length }, all: S(done), log: S(done0), pap: { today: papP(done.filter(r => etDay(r.close) === d0)), all: papP(done) }, since: eRows[0]?.at || null, rule: { ...ebOf(cfgP), l0: EB.l0, l1: EB.l1, usd: EB.usd, logZ: EB.z, logHi: EB.hi },
+    return { today: { ...S(done.filter(r => etDay(r.close) === d0)), open: eRows.filter(r => !r.res && eOk(r)).length }, all: S(done), log: S(done0), pap: { today: papP(done.filter(r => etDay(r.close) === d0)), all: papP(done) }, since: eRows[0]?.at || null, rule: { ...ebOf(cfgP), l0: EB.l0, l1: EB.l1, usd: EB.usd, logZ: EB.z, logHi: EB.hi }, see: (A => { const W = A.filter(x => x[0] > Date.now() - 7 * 86400000), c = {}; for (const x of W) c[x[6]] = (c[x[6]] || 0) + 1; return { n: W.length, by: c, since: A[0]?.[0] || null, top: W.filter(x => x[4] != null).sort((a, b) => b[4] - a[4]).slice(0, 12) }; })(ebSee || []),
       rows: eRows.filter(eOk).slice(-60).reverse().map(r => ({ tk: r.tk, c: r.c, strike: r.strike ?? null, final: rec.get(r.tk)?.final ?? null, mg: r.mg ?? null, at: r.at, close: r.close, side: r.side, px: r.px, n: r.n, z: r.z, oth: r.oth, left: r.left, res: r.res || null, won: r.won ?? null, pnl: r.res === 'yes' || r.res === 'no' ? bcPnl(r) : null })) }; }
   // MC 2026-12-26 Price held, a log and a paper card for now. Mitchell, after a day when 517 of 520 passed trades won: "any way to
   // track a pattern of days like this to allow more looser trades?", then "yes, if it's a side rule i'd like to win 100%".

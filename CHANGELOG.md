@@ -2,6 +2,11 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.419 (2026-12-28)
+
+- A coin passed at the trade check because its price was over your ceiling now shows in the passed list with the price and the ceiling. It was dropped with no note before.
+- Early pick: its sheet has a new "What it saw at its looks" section listing each look before the trade check, with the price, the cushion and why it was not a pick.
+
 ## 1.3.418 (2026-12-28)
 
 - Trades: an automatic sale now says when it sold, how long before the close, and which rule sold it. It used to say "at the 10-minute mark, because the trend ran against the bet" for every one. The replay chart marks the sale too.
