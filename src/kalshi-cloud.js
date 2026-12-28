@@ -4009,7 +4009,10 @@ export function createKalshi(state, env, keep) {
       // when both would fire.
       const lagRow = Number(K.lagPx) > 0 && Array.isArray(r.lag) ? r.lag.find(g => g[0] * 1000 > r.at + 50000 && g[1] >= Number(K.lagPx) - 1e-9 && g[2] < (Number(K.lagZ) || 0)) : null;
       const cashed0 = !!(K.trendExit && !late && steep && r.exit.px != null && r.at < r.exit.at) || safeX, lagX = !hs && lagRow && (!cashed0 || lagRow[0] * 1000 < r.exit.at) ? lagRow : null;
-      const cashed = !hs && (cashed0 || !!lagX), xPxC = lagX ? lagX[3] ?? lagX[1] : r.exit?.px;
+      // MC 2026-12-28 Mitchell: "paper logged that sell early on zec as a L even though it profited?" The trade check had passed ZEC and
+      // Market sweep bought it (+$19.96), but the passed row was given an early sale too, at 87c against 95.8c, so it read as a loss on a
+      // market that won. 115 passed rows had one. A trade paper never held has nothing to sell: it now shows how the market ended.
+      const cashed = !capped && !hs && (cashed0 || !!lagX), xPxC = lagX ? lagX[3] ?? lagX[1] : r.exit?.px;
       if (cashed) { t.cashed = 1; if (lagX) t.lagSold = 1; t.exitPx = xPxC; t.exitPct = lagX ? null : r.exit.pct; t.heldWon = r.result ? !!r.won : null; t.done = true; t.won = n * xPxC - fee(xPxC, n) - cost > 0; }
       if (hs) { t.cashed = 1; t.hsold = 1; t.exitPx = hs.px; t.heldWon = r.result ? !!r.won : null; t.done = true; t.won = n * hs.px - fee(hs.px, n) - cost > 0; }
       if (r.exit) { t.trend = r.exit.dir; t.trendPct = r.exit.pct; t.keep = r.exit.keep ?? null; t.m10 = r.exit.px ?? null; t.m10b = r.exit.best ?? null; } else if (r.m10) { t.m10 = r.m10.px; t.m10b = r.m10.best; }

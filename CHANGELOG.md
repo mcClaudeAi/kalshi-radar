@@ -2,6 +2,10 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.415 (2026-12-28)
+
+- Fixed: a trade paper passed on could show an early sale and a loss although paper never held it. Passed trades now show how the market ended. Paper's balance never counted these and does not change.
+
 ## 1.3.414 (2026-12-28)
 
 - Sell when Kalshi lags: the sale now reads the order book right before it sends the order, instead of using the price from the start of that minute. It sells down to 3 cents under that price, never under your own setting, and tries once more if nobody takes it. Sub accounts can now retry too (their order number used to repeat). Paper uses the same fresh price.
