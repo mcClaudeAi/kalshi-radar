@@ -58,7 +58,7 @@ export const strongLate = (cfg, r, late) => { const p = Number(cfg?.strongLate);
 // setting of its own. Early pick keeps the plain size unless ebUp (0 off, to 100) says how many percent bigger, each account its own.
 // It is kept apart from strongUp and strongLate because its record is 95 to 99 tested buys and no real ones.
 export const ebUp = (cfg, on) => { const p = Number(cfg?.ebUp); return on && p > 0 ? Math.min(100, p) : 0; };
-export const OWN_NEW = { llBuy: 0, llZ: 3, llOth: 1.5, llMin: 0.95, llMax: 0.99, llFrom: 7, llTo: 4, hlBuy: 0, hlZ: 2, hlMax: 0.99, hlZ2: 0, ebBuy: 0, ebZ: 2.8, ebMin: 0.85, ebMax: 0.95, ebSame: 6, ebUp: 0, chkSpr: 0, holOn: null, coinZ: null, holZ: 0, hiPx: 0, hiZ: 2, lagPx: 0, lagZ: 0.75, strongLate: 0, swPx: 0, swLk: 0, lkSkipZ: 0, strongUp: 0, exitZ: 0, hol: 0, mpZ: 1.3, mpDp: 2.5, mpLk: 0.6, mpMin: 0.85, mpMax: 0.96, mpBuy: 0, scBuy: 0, bcBuy: 0, msBuy: 0, msMin: 0.85, msSw: 2, msUsd: 0, msNoLate: 0, msLateMin: 0, mpPreZ: 2, mpNoPre: 0, mpNews: 1, mpCap: 2, mpEdge: 2, mpEnd: 4, mpAfter: 8, lockOff: 0, lockAt2: 0, lockKeep2: 0, lockAt3: 0, lockKeep3: 0, lossTaper: 0, skipSlots: null, skipDays: null };
+export const OWN_NEW = { llBuy: 0, llZ: 3, llOth: 1.5, llMin: 0.95, llMax: 0.99, llFrom: 7, llTo: 4, hlBuy: 0, hlZ: 2, hlMax: 0.99, hlZ2: 0, hlNear: 0, ebBuy: 0, ebZ: 2.8, ebMin: 0.85, ebMax: 0.95, ebSame: 6, ebUp: 0, chkSpr: 0, holOn: null, coinZ: null, holZ: 0, hiPx: 0, hiZ: 2, lagPx: 0, lagZ: 0.75, strongLate: 0, swPx: 0, swLk: 0, lkSkipZ: 0, strongUp: 0, exitZ: 0, hol: 0, mpZ: 1.3, mpDp: 2.5, mpLk: 0.6, mpMin: 0.85, mpMax: 0.96, mpBuy: 0, scBuy: 0, bcBuy: 0, msBuy: 0, msMin: 0.85, msSw: 2, msUsd: 0, msNoLate: 0, msLateMin: 0, mpPreZ: 2, mpNoPre: 0, mpNews: 1, mpCap: 2, mpEdge: 2, mpEnd: 4, mpAfter: 8, lockOff: 0, lockAt2: 0, lockKeep2: 0, lockAt3: 0, lockKeep3: 0, lossTaper: 0, skipSlots: null, skipDays: null };
 // MC 2026-11-22 Steven asked to be able to turn protect profit off. lockOff 1 switches every step off and leaves the numbers
 // saved, so turning it back on brings the same steps back. It is off (0) unless chosen, so nothing changes for anyone else.
 export const lockTiers = c => c?.lockOff === 1 ? [] : [[c?.lockAt, c?.lockKeep], [c?.lockAt2, c?.lockKeep2], [c?.lockAt3, c?.lockKeep3]].map(([a, k]) => [+a || 0, Math.min(90, Math.max(0, +k || 0))]).filter(([a]) => a > 0).sort((x, y) => x[0] - y[0]);
@@ -501,6 +501,7 @@ export function createBooks(D) {
   // Full Signal cap or its third try.
   const scAny = cfg0 => (list || []).some(b => live(b) && cfgOf(b, cfg0).scBuy === 1);
   const msAny = cfg0 => (list || []).some(b => live(b) && cfgOf(b, cfg0).msBuy === 1);   // MC 2026-12-18 Market sweep live buys, same path
+  const hlNearAny = cfg0 => (list || []).some(b => live(b) && cfgOf(b, cfg0).hlBuy === 1 && Number(cfgOf(b, cfg0).hlNear) > 0);   // MC 2026-12-27 note at hNear in kalshi-cloud.js
   const hlZ2Any = cfg0 => (list || []).some(b => live(b) && cfgOf(b, cfg0).hlBuy === 1 && Number(cfgOf(b, cfg0).hlZ2) > 0);
   const llAny = cfg0 => (list || []).some(b => live(b) && cfgOf(b, cfg0).llBuy === 1);   // MC 2026-12-27 Late lock live buys, same path
   const hlAny = cfg0 => (list || []).some(b => live(b) && cfgOf(b, cfg0).hlBuy === 1);   // MC 2026-12-27 Price held live buys, same path
@@ -954,5 +955,5 @@ export function createBooks(D) {
   const nameOf = x => { for (const b of list || []) if (L[b.id]?.get(x.tk) === x) return b.name; return 'Book'; };
   const saveAny = x => { for (const b of list || []) if (L[b.id]?.get(x.tk) === x) { saveRow(b, x); return; } };
   const dueTks = now => { const o = []; for (const b of list || []) for (const x of L[b.id]?.values() || []) if (x.fill > 0 && !x.result && x.close <= now && x.close > now - 86400000 && !(x.sold && !x.sold.cash)) o.push(x.tk); return o; };
-  return { sizesOn, load, onMark, onLate, lateOpen, mpAny, mpOpen, scAny, bcAny, ebAny, hlAny, hlZ2Any, llAny, msAny, scOpen, mpMiss, mpMissAny, mpFull, preZ20, onSettle, upkeep, afterSettle, payWait, view, command, pause, anyOn, warm, cashOut, anyCfg, setCfg, dayNet, lockMark, lockFix, lockUnder, get, ownCoins, handList, heldList, handBuy, handSell, dueTks, rowsOf, allRows, saveAny, nameOf, jobView, jobBusy, _t: { L: id => L[id], S: id => S[id] } };
+  return { sizesOn, load, onMark, onLate, lateOpen, mpAny, mpOpen, scAny, bcAny, ebAny, hlAny, hlZ2Any, hlNearAny, llAny, msAny, scOpen, mpMiss, mpMissAny, mpFull, preZ20, onSettle, upkeep, afterSettle, payWait, view, command, pause, anyOn, warm, cashOut, anyCfg, setCfg, dayNet, lockMark, lockFix, lockUnder, get, ownCoins, handList, heldList, handBuy, handSell, dueTks, rowsOf, allRows, saveAny, nameOf, jobView, jobBusy, _t: { L: id => L[id], S: id => S[id] } };
 }
