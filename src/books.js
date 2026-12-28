@@ -501,6 +501,7 @@ export function createBooks(D) {
   // Full Signal cap or its third try.
   const scAny = cfg0 => (list || []).some(b => live(b) && cfgOf(b, cfg0).scBuy === 1);
   const msAny = cfg0 => (list || []).some(b => live(b) && cfgOf(b, cfg0).msBuy === 1);   // MC 2026-12-18 Market sweep live buys, same path
+  const lagZTop = (on, cfg0) => (list || []).reduce((m, b) => { if (!b.on) return m; const c = cfgOf(b, cfg0); return on(c) ? Math.max(m, Number(c.lagZ) || 0) : m; }, 0);   // MC 2026-12-28 the highest lag cushion bar any account has on
   const hlNearAny = cfg0 => (list || []).some(b => live(b) && cfgOf(b, cfg0).hlBuy === 1 && Number(cfgOf(b, cfg0).hlNear) > 0);   // MC 2026-12-27 note at hNear in kalshi-cloud.js
   const hlZ2Any = cfg0 => (list || []).some(b => live(b) && cfgOf(b, cfg0).hlBuy === 1 && Number(cfgOf(b, cfg0).hlZ2) > 0);
   const llAny = cfg0 => (list || []).some(b => live(b) && cfgOf(b, cfg0).llBuy === 1);   // MC 2026-12-27 Late lock live buys, same path
@@ -532,19 +533,21 @@ export function createBooks(D) {
   // MC 2026-11-15 want(cfg) is the cash out rule read with the book's own settings (or Main's when it follows Main)
   const anyCfg = (f, main) => (list || []).some(b => b.on && f(cfgOf(b, main)));   // MC 2026-12-23 does any account switched on have this setting on (kalshi-cloud.js lagCheck)
   async function cashOut(r, best, want = null, main = null, room = 0.03) {   // MC 2026-12-21 room: how far under the best bid the sale may fill (kalshi-cloud.js EXIT_MID passes 1c)
-    await load();
+    await load(); let miss = 0;   // MC 2026-12-28 returns how many accounts asked and sold nothing; room may be a function of the account's settings (lagCheck)
     for (const b of list) { if (!b.on) continue; if (want && !want(cfgOf(b, main))) continue; const x = L[b.id]?.get(r.ticker); if (!x || !(x.fill > 0) || x.result || x.sold || x.close <= Date.now()) continue;
-      const minPx = Math.max(0.01, best - room), grid = p => (p < 0.1 || p >= 0.9) ? 0.001 : 0.01, up = p => +(Math.ceil(p / grid(p) - 1e-9) * grid(p)).toFixed(4), down = p => +(Math.floor(p / grid(p) + 1e-9) * grid(p)).toFixed(4);
+      const minPx = Math.max(0.01, best - (typeof room === 'function' ? room(cfgOf(b, main)) : room)), grid = p => (p < 0.1 || p >= 0.9) ? 0.001 : 0.01, up = p => +(Math.ceil(p / grid(p) - 1e-9) * grid(p)).toFixed(4), down = p => +(Math.floor(p / grid(p) + 1e-9) * grid(p)).toFixed(4);
+      const cid = `crx${b.sub}-${Date.now() % 1000000}-${x.tk}`.slice(0, 60);   // MC 2026-12-28 was the same id every time, so a second try was refused as a duplicate
       const body = x.side === 'yes'
-        ? { ticker: x.tk, side: 'ask', count: String(x.fill), price: up(minPx).toFixed(4), time_in_force: 'immediate_or_cancel', self_trade_prevention_type: 'taker_at_cross', reduce_only: true, client_order_id: `crx${b.sub}-${x.tk}` }
-        : { ticker: x.tk, side: 'bid', count: String(x.fill), price: down(1 - minPx).toFixed(4), time_in_force: 'immediate_or_cancel', self_trade_prevention_type: 'taker_at_cross', reduce_only: true, client_order_id: `crx${b.sub}-${x.tk}` };
+        ? { ticker: x.tk, side: 'ask', count: String(x.fill), price: up(minPx).toFixed(4), time_in_force: 'immediate_or_cancel', self_trade_prevention_type: 'taker_at_cross', reduce_only: true, client_order_id: cid }
+        : { ticker: x.tk, side: 'bid', count: String(x.fill), price: down(1 - minPx).toFixed(4), time_in_force: 'immediate_or_cancel', self_trade_prevention_type: 'taker_at_cross', reduce_only: true, client_order_id: cid };
       const res = await breq(b, 'POST', '/portfolio/events/orders', body);
-      if (!res?.ok) { fail(b, `cash out ${x.tk} refused: ${res?.status} ${errOf(res)}`); continue; }
+      if (!res?.ok) { fail(b, `cash out ${x.tk} refused: ${res?.status} ${errOf(res)}`); miss++; continue; }
       const j = res.j?.order || res.j || {}, f = +(j.fill_count ?? 0), avg = j.average_fill_price != null ? +j.average_fill_price : null, fe = j.average_fee_paid != null ? +j.average_fee_paid * f : 0;
-      if (!(f > 0) || avg == null) continue;
+      if (!(f > 0) || avg == null) { miss++; continue; }
       const px = +(x.side === 'yes' ? avg : 1 - avg).toFixed(4); x.sold = { at: Date.now(), fill: f, px, fee: +fe.toFixed(4), cash: 1 };
       if (f >= x.fill) { x.pnl = +(f * px - fe - (x.cost ?? 0)).toFixed(2); x.result = 'sold'; }
       saveRow(b, x); S[b.id].balAt = 0; D.say(`BOOK ${b.name} cashed out ${x.tk}: ${f}/${x.fill}`); }
+    return miss;
   }
   // MC 2026-11-15 Mitchell bought XRP by hand and only the main account got it. Hand buys and sells can now name the books to
   // include. A hand buy skips the playbook (it is a hand buy) but keeps the book's own limits: one position a market, the daily
@@ -955,5 +958,5 @@ export function createBooks(D) {
   const nameOf = x => { for (const b of list || []) if (L[b.id]?.get(x.tk) === x) return b.name; return 'Book'; };
   const saveAny = x => { for (const b of list || []) if (L[b.id]?.get(x.tk) === x) { saveRow(b, x); return; } };
   const dueTks = now => { const o = []; for (const b of list || []) for (const x of L[b.id]?.values() || []) if (x.fill > 0 && !x.result && x.close <= now && x.close > now - 86400000 && !(x.sold && !x.sold.cash)) o.push(x.tk); return o; };
-  return { sizesOn, load, onMark, onLate, lateOpen, mpAny, mpOpen, scAny, bcAny, ebAny, hlAny, hlZ2Any, hlNearAny, llAny, msAny, scOpen, mpMiss, mpMissAny, mpFull, preZ20, onSettle, upkeep, afterSettle, payWait, view, command, pause, anyOn, warm, cashOut, anyCfg, setCfg, dayNet, lockMark, lockFix, lockUnder, get, ownCoins, handList, heldList, handBuy, handSell, dueTks, rowsOf, allRows, saveAny, nameOf, jobView, jobBusy, _t: { L: id => L[id], S: id => S[id] } };
+  return { sizesOn, load, onMark, onLate, lateOpen, mpAny, mpOpen, scAny, bcAny, ebAny, hlAny, hlZ2Any, hlNearAny, lagZTop, llAny, msAny, scOpen, mpMiss, mpMissAny, mpFull, preZ20, onSettle, upkeep, afterSettle, payWait, view, command, pause, anyOn, warm, cashOut, anyCfg, setCfg, dayNet, lockMark, lockFix, lockUnder, get, ownCoins, handList, heldList, handBuy, handSell, dueTks, rowsOf, allRows, saveAny, nameOf, jobView, jobBusy, _t: { L: id => L[id], S: id => S[id] } };
 }

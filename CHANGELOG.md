@@ -2,6 +2,10 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.414 (2026-12-28)
+
+- Sell when Kalshi lags: the sale now reads the order book right before it sends the order, instead of using the price from the start of that minute. It sells down to 3 cents under that price, never under your own setting, and tries once more if nobody takes it. Sub accounts can now retry too (their order number used to repeat). Paper uses the same fresh price.
+
 ## 1.3.413 (2026-12-28)
 
 - Open trades: a new "Early sell" meter on each held trade's card shows how close it is to selling early, on the low side (Sell when Kalshi lags) and the high side (Sell early at 99¢+). It shows only for the early sells you have switched on, and says so when a sale was tried and nobody took it.

@@ -1455,8 +1455,8 @@ export function createKalshi(state, env, keep) {
   async function cashLive(r, best, room = 0.03) {   // MC 2026-12-21 room: how far under the best bid the sale may fill (the early sell passes 1c)
     const x = L.get(r.ticker); if (!x || !(x.fill > 0) || x.result || x.sold || x.close <= Date.now()) return;
     const minPx = Math.max(0.01, best - room), o = await sellPos(x, minPx, 'cash');
-    if (o.err) return;
-    if (!o.f) { say(`LIVE cash out ${x.tk}: nothing sold at ${(minPx * 100).toFixed(1)}c or better, holding`); x.cashTry = { at: Date.now(), min: minPx }; saveL(x); return; }
+    if (o.err) return 0;   // MC 2026-12-28 0: asked and nothing sold, so the lag sell can try once more
+    if (!o.f) { say(`LIVE cash out ${x.tk}: nothing sold at ${(minPx * 100).toFixed(1)}c or better, holding`); x.cashTry = { at: Date.now(), min: minPx }; saveL(x); return 0; }
     say(`LIVE cashed out ${x.tk}: ${o.f}/${x.fill} at ${(o.px * 100).toFixed(1)}c`);
   }
   // MC 2026-11-14 manual sell. sellQuote reads the book for what is still held: best bid, the average a sale of all of it would get
@@ -3409,9 +3409,25 @@ export function createKalshi(state, env, keep) {
       for (const [r, bid] of list) {
         const left = (r.close - Date.now()) / 60000; if (!(left > 0.5)) continue;
         const m = (r.side === 'yes' ? px - r.strike : r.strike - px) / r.strike, z = +(m / (r.vol.sigma * Math.sqrt(left))).toFixed(2);
-        r.lag = r.lag || []; r.lag.push([Math.round(Date.now() / 1000), bid, z]); if (r.lag.length > 12) r.lag.splice(0, r.lag.length - 12); saveRec(r);
-        if (lagHit(cfgL, bid, z)) { say(`LIVE lag sell ${r.ticker}: our side still ${(bid * 100).toFixed(1)}c with a cushion of ${z} for the ${left.toFixed(1)} min left, under ${cfgL.lagZ}`); try { await cashLive(r, bid, 0.01); } catch (e) { fail('lag sell error: ' + e.message); } }
-        try { await books.cashOut(r, bid, cfg => lagHit(cfg, bid, z), cfgL, 0.01); } catch (e) { say('books lag sell error: ' + e.message); }
+        // MC 2026-12-28 Mitchell, "yes! fix", on the first live lag sell: ZEC NO at 8:53:50 AM asked 86c or better off a price read about 7
+        // seconds earlier (87c), Kalshi was already near 82c, nobody filled it on any account, and paper booked 87c. The price came from the
+        // start of the minute's tick and the order allowed 1c. Now a cushion under any account's bar reads the order book first; that price
+        // decides (still at or over the account's lagPx) and sets the order: down to 3c under it, never under lagPx. An immediate order
+        // takes the best bids first, so the room is only used if the price is falling. Not filled: one more try off a new read. Paper
+        // sells at the same read, at the average for its own number of contracts (lag row's fourth figure).
+        const cut = Math.max(lagOn(cfgL) ? Number(cfgL.lagZ) || 0 : 0, lagOn(cfgP) ? Number(cfgP.lagZ) || 0 : 0, books.lagZTop?.(lagOn, cfgL) || 0);
+        const keep = row => { r.lag = r.lag || []; r.lag.push(row); if (r.lag.length > 12) r.lag.splice(0, r.lag.length - 12); saveRec(r); };
+        if (!(z < cut)) { keep([Math.round(Date.now() / 1000), bid, z]); continue; }
+        const readBids = async () => { try { const ob = await getQ(`/markets/${r.ticker}/orderbook`); if (!ob) return null; const b = bids(ob); return r.side === 'yes' ? b.yes : b.no; } catch { return null; } };
+        for (let k = 0; k < 2; k++) {
+          if (k) await sleep(1200); const mine = await readBids(), now2 = mine?.[0]?.[0] ?? (mine ? 0 : k ? null : bid); if (now2 == null) break;
+          { if (k) r.lag.pop();   /* a missed first try: paper takes the second read, as live does */ const need = Math.max(1, Math.floor((Number(cfgP.sizeUsd) || 50) / Math.max(0.5, now2)) * acctsAt(cfgP.acLog, Date.now())), avg = mine?.length ? walk(mine, need) ?? mine[mine.length - 1][0] : null; keep(avg == null ? [Math.round(Date.now() / 1000), now2, z] : [Math.round(Date.now() / 1000), now2, z, +avg.toFixed(4)]); viewDirty = true; }
+          const hit = cfg => lagHit(cfg, now2, z), room = cfg => Math.max(0, Math.min(0.03, now2 - Number(cfg.lagPx)));
+          let miss = 0;
+          if (hit(cfgL)) { say(`LIVE lag sell ${r.ticker}: our side pays ${(now2 * 100).toFixed(1)}c${k ? ' (second try)' : ''} with a cushion of ${z} for the ${left.toFixed(1)} min left, under ${cfgL.lagZ}`); try { if (await cashLive(r, now2, room(cfgL)) === 0) miss++; } catch (e) { fail('lag sell error: ' + e.message); } }
+          try { miss += await books.cashOut(r, now2, hit, cfgL, room) || 0; } catch (e) { say('books lag sell error: ' + e.message); }
+          if (!miss) break;
+        }
       }
     }
   }
@@ -3993,7 +4009,7 @@ export function createKalshi(state, env, keep) {
       // when both would fire.
       const lagRow = Number(K.lagPx) > 0 && Array.isArray(r.lag) ? r.lag.find(g => g[0] * 1000 > r.at + 50000 && g[1] >= Number(K.lagPx) - 1e-9 && g[2] < (Number(K.lagZ) || 0)) : null;
       const cashed0 = !!(K.trendExit && !late && steep && r.exit.px != null && r.at < r.exit.at) || safeX, lagX = !hs && lagRow && (!cashed0 || lagRow[0] * 1000 < r.exit.at) ? lagRow : null;
-      const cashed = !hs && (cashed0 || !!lagX), xPxC = lagX ? lagX[1] : r.exit?.px;
+      const cashed = !hs && (cashed0 || !!lagX), xPxC = lagX ? lagX[3] ?? lagX[1] : r.exit?.px;
       if (cashed) { t.cashed = 1; if (lagX) t.lagSold = 1; t.exitPx = xPxC; t.exitPct = lagX ? null : r.exit.pct; t.heldWon = r.result ? !!r.won : null; t.done = true; t.won = n * xPxC - fee(xPxC, n) - cost > 0; }
       if (hs) { t.cashed = 1; t.hsold = 1; t.exitPx = hs.px; t.heldWon = r.result ? !!r.won : null; t.done = true; t.won = n * hs.px - fee(hs.px, n) - cost > 0; }
       if (r.exit) { t.trend = r.exit.dir; t.trendPct = r.exit.pct; t.keep = r.exit.keep ?? null; t.m10 = r.exit.px ?? null; t.m10b = r.exit.best ?? null; } else if (r.m10) { t.m10 = r.m10.px; t.m10b = r.m10.best; }
