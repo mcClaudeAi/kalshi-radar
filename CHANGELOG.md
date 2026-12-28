@@ -2,6 +2,11 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.411 (2026-12-28)
+
+- BTC catch-up: new setting "wait 2 minutes, buy if the price held", off by default, on both settings pages. On, nothing is bought when the rule first fires; about two minutes later it buys only if the price is the same or higher. On paper it re-reads the whole record, so the card and the paper balance follow the setting.
+- The BTC catch-up log now takes the second look on every pick whether the setting is on or not.
+
 ## 1.3.410 (2026-12-28)
 
 - Home on a wide screen: the top card is laid out in two bands (cash with the account chips beside it, then Today across the full width with the rule tiles four across), which removes the empty space on the left.
