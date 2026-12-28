@@ -2,6 +2,9 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.405 (Dec 27, 2026): Market sweep skips a coin that swung hard against
+- [new] Market sweep: skip a coin that swung this far against (moves), on Paper and Live settings, set to 2. A sweep buys the other leaders without testing each coin; it now leaves out one that was 2 usual moves or more on the wrong side of its target in the half hour before the check. That was the reading on the one loss in 241 paper sweep buys.
+
 ## 1.3.404 (Dec 27, 2026): Tap a live tile to see what the rule does
 - [new] Each tile on Live's Today row opens a short sheet: what the rule buys, a picture of the 15-minute window showing the minutes and prices it buys in, its three main bars at your settings, today's count, and a button to its settings. One screen on a phone, no scrolling.
 
