@@ -5018,7 +5018,7 @@ async function kxPlayLoad(tk){const host=document.querySelector(`[data-play="${C
   // trade check line: "it looks like we bought this at the trade check?". The replay drew paper's row for the market (its pass at
   // the check) under a live trade. A live trade's replay now marks the live fill: its own time and price, and the lead read
   // off the chart at that moment.
-  if(host.dataset.lvat){t={...t,t:+host.dataset.lvat,px:+host.dataset.lvpx,capped:false,strat:null,vmg:null,hand:null}}
+  if(host.dataset.lvat){t={...t,t:+host.dataset.lvat,px:+host.dataset.lvpx,capped:false,strat:null,vmg:null,hand:null,vz:host.dataset.lvz!=null?+host.dataset.lvz:null}}   // vz: the cushion read at the live buy, so the chart agrees with the chips above it
   host.dataset.done='1';const open=t.close-15*60000;let P=KXP[tk];
   if(!P||(!P.final&&t.done)){host.innerHTML='<div class="empty">Loading the price path…</div>';let pts=[],fine=false;
     // MC 2026-11-13 the tracker now stores each window's second-by-second path (kpath); use it when there, any age
@@ -5054,9 +5054,9 @@ function kxPlayBuild(host,tk,t){const P=KXP[tk],pts=P.pts,open=t.close-15*60000,
   // replay holds for a second on the buy and again when the trend locks. Usual move comes from the reading saved with the
   // paper trade; a live row with no paper twin gets it from this window's own minute-to-minute moves and is marked ~.
   const twin=t.vsg!=null?t:kxPlayTwin(tk),bs=t.t/1000,inW=bs>=x0-1&&bs<=x1,bp=inW?kxAt(pts,bs):null,sgE=kxPlaySg(pts),sg1=twin?.vsg!=null?Number(twin.vsg):sgE,mvP=sg1>0?sg1*Math.sqrt(10)*t.strike:null,
-    gap=t.vmg!=null&&!t.hand?Number(t.vmg)*t.strike:bp==null?null:(up?bp-t.strike:t.strike-bp),bz=gap!=null&&mvP?gap/mvP:null,bx=X(bs),by=bp==null?ty:Y(bp),okc=gap!=null&&gap>=0?'var(--good)':'var(--bad)',rt=bx+128<PD.l+iw||bx-128<PD.l,
+    gap=t.vmg!=null&&!t.hand?Number(t.vmg)*t.strike:bp==null?null:(up?bp-t.strike:t.strike-bp),bz=t.vz!=null&&gap!=null?(gap>=0?1:-1)*Math.abs(t.vz):gap!=null&&mvP?gap/mvP:null,bx=X(bs),by=bp==null?ty:Y(bp),okc=gap!=null&&gap>=0?'var(--good)':'var(--bad)',rt=bx+128<PD.l+iw||bx-128<PD.l,
     cy=Math.min(PD.t+ih-16,Math.max(PD.t+22,(by+ty)/2)),word=t.capped||t.strat?'passed at':'bought';
-  P.tr=tr;P.t=t;P.buy=bp==null?null:{s:bs,px:bp,z:bz,mv:mvP,est:twin?.vsg==null};
+  P.tr=tr;P.t=t;P.buy=bp==null?null:{s:bs,px:bp,z:bz,mv:mvP,est:t.vz==null&&twin?.vsg==null};
   const buyG=`<line x1="${bx}" x2="${bx}" y1="${PD.t}" y2="${PD.t+ih}" stroke="var(--kx)" stroke-dasharray="2 3" opacity=".7"/><text x="${Math.min(PD.l+iw-34,Math.max(PD.l+38,bx))}" y="${PD.t-4}" font-size="10" fill="var(--kx)" text-anchor="middle">${word} ${t.side.toUpperCase()} ${kxC(t.px)}</text>`+
     (bp==null?'':`<line x1="${bx}" x2="${bx}" y1="${by.toFixed(1)}" y2="${ty.toFixed(1)}" stroke="${okc}" stroke-width="3.5" stroke-linecap="round"/><line x1="${bx-5}" x2="${bx+5}" y1="${ty.toFixed(1)}" y2="${ty.toFixed(1)}" stroke="${okc}" stroke-width="2" stroke-linecap="round"/>
      <circle id="kpgr${id}" class="kp-ring" cx="${bx}" cy="${by.toFixed(1)}" r="6" fill="none" stroke="var(--kx)" stroke-width="2"/><circle cx="${bx}" cy="${by.toFixed(1)}" r="5" fill="var(--kx)" stroke="var(--ink)" stroke-width="1.8"/>
@@ -5739,7 +5739,7 @@ function kxLvWhy(x){const S=x.side.toUpperCase(),L=[],t=kxPaperOf(x)||(x.strike!
       if(x.sold)L.push(`<div><b>${x.sold.cash?'Cashed out':'Sold'}</b><span>${x.sold.fill}${x.sold.fill<x.fill?' of '+x.fill:''} sold at ${kxC(x.sold.px)}${x.sold.cash?' at the 10-minute mark, because the trend ran against the bet and less of the lead was left than your Live settings allow':' before the close'}.${x.sold.fill<x.fill?' The rest was held to the close.':''}${(h=>x.result==='sold'&&h?` Held to the close it would have ${h===x.side?'<b class="pos">won</b>':'<b class="neg">lost</b>'}: Kalshi settled ${h.toUpperCase()}${x.final!=null&&x.strike!=null?` at ${kxFx(x.final,x.strike)} against a target of ${kxFx(x.strike,x.final)}${Number(x.final)===Number(x.strike)?' (level counts as YES)':''}`:''}.`:'')(kxHeldR(x))}</span></div>`);
       if(x.result&&x.result!=='sold')L.push(`<div><b>Settled</b><span>${x.won?`${S} won: paid $${x.fill}.00, ${usd(x.pnl)} after cost.`:`${S} lost, so the contracts paid nothing (${usd(x.pnl)}).`}</span></div>`);
       else if(!x.result)L.push(`<div><b>Settles</b><span>${tm2s(x.close)}, in about ${Math.max(0,Math.round((x.close-Date.now())/60000))} min.${Date.now()<x.close&&!x._bk?` <button class="btn sm dng" style="margin-left:8px" onclick="event.stopPropagation();kxSellOne('${esc(x.tk)}')">Sell now</button>`:''}</span></div>`)}}
-  if((t?.strike??x.strike)!=null)L.push(`<div><b>How it played out</b><div class="kx-play" data-play="${esc(x.tk)}"${!x.skipped&&x.px>0&&x.at?` data-lvat="${Number(x.at)}" data-lvpx="${Number(x.px)}"`:''}></div></div>`);
+  if((t?.strike??x.strike)!=null)L.push(`<div><b>How it played out</b><div class="kx-play" data-play="${esc(x.tk)}"${!x.skipped&&x.px>0&&x.at?` data-lvat="${Number(x.at)}" data-lvpx="${Number(x.px)}"${x.fl?.z!=null?` data-lvz="${Number(x.fl.z)}"`:''}`:''}></div></div>`);
   L.push(`<div class="kx-tk" style="color:var(--faint)">${esc(x.tk)}</div>`);
   if(x.close&&Date.now()-x.close<26*3600000&&x.strat!=='hand')L.push(`<div><b>Full Signal</b><span><button type="button" class="btn sm ghost" onclick="event.stopPropagation();kxMpLooks(${+x.close},'${esc(x.coin)}')">What the tracker saw each time it looked</button></span></div>`);
   return kxWhyOut(L,'L:'+(x._bk||'')+x.tk)}
@@ -8013,7 +8013,7 @@ function kxAutoUpd(){let repo='';try{repo=localStorage.getItem('kr-repo')||''}ca
     try{localStorage.setItem('kr-repo',r)}catch{}window.open(`https://github.com/${r}/new/main?filename=${encodeURIComponent('.github/workflows/update.yml')}&value=${encodeURIComponent(KR_WF)}`,'_blank','noopener');closeModal()}}
 // MC 2026-11-08 version and update check. Each copy updates itself once a day from the stable branch (GitHub Action in the repo);
 // this only tells the owner whether a newer release is out and when it will arrive.
-const KR_VERSION='1.3.408',KR_DATE='Dec 28, 2026';
+const KR_VERSION='1.3.409',KR_DATE='Dec 28, 2026';
 async function kxVerCheck(){const e=$('#kxver');if(!e)return;try{const r=await fetch('https://raw.githubusercontent.com/mcClaudeAi/kalshi-radar/stable/VERSION',{cache:'no-store'});if(!r.ok)return;const v=(await r.text()).trim();
   const cmp=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)-(y[i]||0)}return 0};
   e.innerHTML=cmp(v,KR_VERSION)>0?`<span class="warn">Version ${esc(v)} is out.</span> It installs on its own within the hour. <a href="#" onclick="kxUpdNow();return false">Update now</a>`:`released ${KR_DATE} · up to date`}catch{}}

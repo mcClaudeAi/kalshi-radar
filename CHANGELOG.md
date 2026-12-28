@@ -2,6 +2,10 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.409 (2026-12-28)
+
+- The replay under a live trade shows the cushion read at the live buy, matching the chips above it.
+
 ## 1.3.408 (2026-12-28)
 
 - Fixed: the replay under a live trade marked paper's reading at the trade check ("passed at") even when live bought later on a side rule. It now marks the live buy at its own time and price.
