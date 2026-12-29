@@ -2,6 +2,11 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.425 (2026-12-29)
+
+- With more than one account, the red Live button shows today's result across all of them. It showed Main's alone.
+- Live account: the cash, today and all-time figures on top are every account added up, with Main's own figure under each.
+
 ## 1.3.424 (2026-12-29)
 
 - Analytics, live: the Equity chart has a faint dotted line showing the same trades with today's settings, leaving out the ones they would now pass on. Hover reads its value beside the real total.
