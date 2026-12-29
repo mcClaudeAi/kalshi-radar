@@ -1741,6 +1741,15 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}.kx-bkr td,.kx-bkr td *
  .lh-today .lh-sp.nil>b{color:var(--mute)}.lh-today .lh-sp.nil>span i{box-shadow:none;opacity:.55}
  .lh-today .lh-spbar{height:6px;border-radius:4px;margin-top:4px}
  @media(hover:hover) and (prefers-reduced-motion:no-preference){.lh-today .lh-sp:hover{transform:translateY(-2px);border-color:color-mix(in srgb,var(--c) 60%,var(--line));box-shadow:inset 0 1px 0 color-mix(in srgb,#fff 12%,transparent),0 16px 30px -14px var(--c)}}}
+/* MC 2026-12-28 the owner: "did mobile view get the enhanced look?" then "yes". The same lighting under 1180 wide: lit result, the day's
+   colour on the box, a rule that traded lit and one that has not quiet. Sizes and the two-across tiles on a phone are as they were. */
+@media(max-width:1179.98px){.lh-today{background:radial-gradient(340px 220px at 0% 0%,color-mix(in srgb,var(--hero,var(--kx)) 24%,transparent),transparent 70%),radial-gradient(420px 260px at 100% 112%,color-mix(in srgb,var(--proven) 9%,transparent),transparent 70%),linear-gradient(165deg,color-mix(in srgb,var(--s1) 92%,transparent),color-mix(in srgb,var(--s1) 78%,transparent));box-shadow:inset 0 1px 0 color-mix(in srgb,#fff 12%,transparent),0 20px 44px -34px color-mix(in srgb,var(--hero,var(--kx)) 70%,transparent)}
+ .lh-today>b{text-shadow:0 0 30px color-mix(in srgb,currentColor 42%,transparent)}
+ .lh-today .lh-sp{background:radial-gradient(120px 70px at 0% 0%,color-mix(in srgb,var(--c) 20%,transparent),transparent 72%),linear-gradient(180deg,color-mix(in srgb,var(--c) 9%,var(--s1)),color-mix(in srgb,var(--c) 3%,var(--s1)));box-shadow:inset 0 1px 0 color-mix(in srgb,#fff 9%,transparent),0 10px 22px -16px var(--c)}
+ .lh-today .lh-sp>em.pos{text-shadow:0 0 16px color-mix(in srgb,var(--good) 55%,transparent)}
+ .lh-today .lh-sp.nil{background:linear-gradient(180deg,color-mix(in srgb,var(--c) 5%,var(--s1)),color-mix(in srgb,var(--c) 2%,var(--s1)));border-color:color-mix(in srgb,var(--c) 16%,var(--line));box-shadow:inset 0 1px 0 color-mix(in srgb,#fff 5%,transparent)}
+ .lh-today .lh-sp.nil>b{color:var(--mute)}.lh-today .lh-sp.nil>span i{box-shadow:none;opacity:.55}
+ .lh-today .lh-spbar{height:5px;border-radius:3px;margin-top:3px}}
 @media(max-width:1100px){.lh-main{grid-template-columns:minmax(0,1fr) minmax(280px,.9fr)}.lh-ledger{flex-wrap:wrap}.lh-lc.lh-log{flex-basis:100%;border-left:0;border-top:1px solid var(--line)}.lh-mbtn{position:absolute;right:0;bottom:14px}.lh-ledger{position:relative}}
 @media(max-width:760px){.kx-hero2.lh{padding:16px 14px 16px;gap:14px}.lh-main{grid-template-columns:minmax(0,1fr);gap:14px}
  .lh-top{flex-direction:column;align-items:stretch} .kx-hero2.lh .kx-next{width:100%;box-sizing:border-box;border-radius:16px}.lh-chip{height:26px;font-size:11.5px;padding:0 10px}.lh-live{height:26px}
@@ -8099,7 +8108,7 @@ function kxAutoUpd(){let repo='';try{repo=localStorage.getItem('kr-repo')||''}ca
     try{localStorage.setItem('kr-repo',r)}catch{}window.open(`https://github.com/${r}/new/main?filename=${encodeURIComponent('.github/workflows/update.yml')}&value=${encodeURIComponent(KR_WF)}`,'_blank','noopener');closeModal()}}
 // MC 2026-11-08 version and update check. Each copy updates itself once a day from the stable branch (GitHub Action in the repo);
 // this only tells the owner whether a newer release is out and when it will arrive.
-const KR_VERSION='1.3.420',KR_DATE='Dec 28, 2026';
+const KR_VERSION='1.3.421',KR_DATE='Dec 28, 2026';
 async function kxVerCheck(){const e=$('#kxver');if(!e)return;try{const r=await fetch('https://raw.githubusercontent.com/mcClaudeAi/kalshi-radar/stable/VERSION',{cache:'no-store'});if(!r.ok)return;const v=(await r.text()).trim();
   const cmp=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)-(y[i]||0)}return 0};
   e.innerHTML=cmp(v,KR_VERSION)>0?`<span class="warn">Version ${esc(v)} is out.</span> It installs on its own within the hour. <a href="#" onclick="kxUpdNow();return false">Update now</a>`:`released ${KR_DATE} · up to date`}catch{}}

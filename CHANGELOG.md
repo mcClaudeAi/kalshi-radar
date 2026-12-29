@@ -2,6 +2,10 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.421 (2026-12-28)
+
+- Home on a phone and tablet: the Today box has the same look as the wide screen. The result is lit, rules that traded today glow in their own colour and the rest are quiet. Sizes and layout are unchanged.
+
 ## 1.3.420 (2026-12-28)
 
 - Home on a wide screen: a tile's result no longer runs past the edge of its box. It sits beside the count, with the won and lost line under it.
