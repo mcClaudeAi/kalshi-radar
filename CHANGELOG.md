@@ -2,6 +2,11 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.427 (2026-12-29)
+
+- Live trades: the details under a trade no longer have a row headed "Full Signal" unless Full Signal bought it. On other trades the same log of looks is headed "Looks log" and says it did not buy that one.
+- Home: on an account tile, today's result no longer touches the right edge when the cash figure is long.
+
 ## 1.3.426 (2026-12-29)
 
 - Home, live: the BTC catch-up tile has its border, dot and colour back.
