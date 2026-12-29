@@ -2,6 +2,11 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.430 (2026-12-29)
+
+- Price held has a new switch, "Skip near-straight paths", in its group on Paper settings and Live settings. On, it leaves a coin alone when its path at the trade check read 0.7 or more, as Claude's pick does. On for paper. Live starts with it off.
+- On four months of minute prices: Price held as it was, 923 buys, 5 lost; with the switch on, 563 buys, 2 lost; with the cushion at the second look at 1.8 as well, 529 buys, 1 lost.
+
 ## 1.3.429 (2026-12-29)
 
 - BTC catch-up has three new settings, in its group on Paper settings and Live settings:
