@@ -2,6 +2,11 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.428 (2026-12-29)
+
+- Live account: the trades table has a Rule column naming what bought each trade (Claude's pick, Market sweep, Strong cushion and so on), in the rule's colour. On a phone it is a small line under the coin.
+- A sub account's trades now carry the rule that bought them, so its rows and details name the right one.
+
 ## 1.3.427 (2026-12-29)
 
 - Live trades: the details under a trade no longer have a row headed "Full Signal" unless Full Signal bought it. On other trades the same log of looks is headed "Looks log" and says it did not buy that one.
