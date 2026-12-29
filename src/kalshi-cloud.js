@@ -137,14 +137,14 @@ const lkPass = (c, lk, z) => { const b = Math.max(0, Number(c?.chkLk) || 0); if 
 // swPx (0 off, a price) buys an all-new lead at that price or more; swLk (0 none, percent) is the likely line those buys need.
 // Both each account's own and off until set. Trade check only, as chkSw is. Fitted to two losses: paper first.
 const swPass = (c, sw, px, lk) => { if (!(+c?.chkSw) || sw == null || sw <= 1) return true; const fl = Number(c.swPx) || 0; if (!(fl > 0) || !(px >= fl - 1e-9)) return false; const lb = Number(c.swLk) || 0; return lb <= 0 || (lk != null && lk >= lb / 100 - 1e-12); };
-const LIVE_KEYS = ['bcWait', 'msSw', 'llBuy', 'llZ', 'llOth', 'llMin', 'llMax', 'llFrom', 'llTo', 'hlBuy', 'hlZ', 'hlMax', 'hlZ2', 'hlNear', 'ebBuy', 'ebZ', 'ebMin', 'ebMax', 'ebSame', 'ebUp', 'chkSpr', 'holOn', 'coinZ', 'holZ', 'hiPx', 'hiZ', 'lagPx', 'lagZ', 'strongLate', 'swPx', 'swLk', 'lkSkipZ', 'strongUp', 'exitZ', 'pbMax', 'hol', 'slipC', 'dropC', 'capPb', 'retryFill', 'lateBuy', 'scBuy', 'bcBuy', 'msBuy', 'msMin', 'msUsd', 'msNoLate', 'msLateMin', 'bcZ', 'mpBuy', 'mpPreZ', 'mpNoPre', 'mpNews', 'mpCap', 'mpEdge', 'mpZ', 'mpDp', 'mpLk', 'mpMin', 'mpMax', 'mpEnd', 'mpAfter', 'lateZ', 'chkZ', 'chkLk', 'chkSw', 'chkGap', 'chkLone', 'offZ', 'cbOnly', 'lateCrowd', 'lateM', 'trendExit', 'trendKeep', 'minAsk', 'maxAsk', 'winCap', 'coldDays', 'coins', 'skipHours', 'skipDays', 'dailyWinUsd', 'giveBackPct', 'giveBackMin', 'bankDdPct', 'lockAt', 'lockKeep', 'lockAt2', 'lockKeep2', 'lockAt3', 'lockKeep3', 'lockOff', 'lossTaper', 'skipSlots', 'mixSame', 'mixSameMax', 'mixMaxPx', 'mixVol', 'mixSize', 'mixPct', 'ratchetAdd', 'ratchetEvery'];
+const LIVE_KEYS = ['bcWait', 'bcFast', 'bcZ2', 'bcLow', 'msSw', 'llBuy', 'llZ', 'llOth', 'llMin', 'llMax', 'llFrom', 'llTo', 'hlBuy', 'hlZ', 'hlMax', 'hlZ2', 'hlNear', 'ebBuy', 'ebZ', 'ebMin', 'ebMax', 'ebSame', 'ebUp', 'chkSpr', 'holOn', 'coinZ', 'holZ', 'hiPx', 'hiZ', 'lagPx', 'lagZ', 'strongLate', 'swPx', 'swLk', 'lkSkipZ', 'strongUp', 'exitZ', 'pbMax', 'hol', 'slipC', 'dropC', 'capPb', 'retryFill', 'lateBuy', 'scBuy', 'bcBuy', 'msBuy', 'msMin', 'msUsd', 'msNoLate', 'msLateMin', 'bcZ', 'mpBuy', 'mpPreZ', 'mpNoPre', 'mpNews', 'mpCap', 'mpEdge', 'mpZ', 'mpDp', 'mpLk', 'mpMin', 'mpMax', 'mpEnd', 'mpAfter', 'lateZ', 'chkZ', 'chkLk', 'chkSw', 'chkGap', 'chkLone', 'offZ', 'cbOnly', 'lateCrowd', 'lateM', 'trendExit', 'trendKeep', 'minAsk', 'maxAsk', 'winCap', 'coldDays', 'coins', 'skipHours', 'skipDays', 'dailyWinUsd', 'giveBackPct', 'giveBackMin', 'bankDdPct', 'lockAt', 'lockKeep', 'lockAt2', 'lockKeep2', 'lockAt3', 'lockKeep3', 'lockOff', 'lossTaper', 'skipSlots', 'mixSame', 'mixSameMax', 'mixMaxPx', 'mixVol', 'mixSize', 'mixPct', 'ratchetAdd', 'ratchetEvery'];
 // MC 2026-12-02 the live size stopped at $50 a trade since the first live day. Asked to lift it, for this tracker and the edition
 // (request 15 asked the same): the most a trade can be set to is now $500, the same as paper. Nobody's saved size moves, and a
 // sizing playbook still never goes above the saved size. Not checked yet: how much of a coin's book sits at the best price,
 // so a large order may fill worse than the paper numbers assume.
 const HARD = { maxSize: 500, minBank: 300, maxPerWindow: 9, maxPerDay: 150 };
 const XI = 2;   // the 15-minute crypto markets trade on exchange shard 2
-const PAPER_DEF = { slipC: 1, capPb: 1, startUsd: 1000, sizeUsd: 50, maxPerWindow: 9, minAsk: 0.9, maxAsk: 0.99, dailyLossUsd: 250, coldDays: 30, coins: null, mixSame: 3, mixSameMax: 9, mixMaxPx: 0.95, mixVol: 0, mixSize: 'fixed', mixPct: 5, skipHours: [], giveBackPct: 0, giveBackMin: 25, dailyWinUsd: 0, bankDdPct: 0, ratchetAdd: 10, ratchetEvery: 200, paperFrom: 0, lockOff: 0, lockAt: 0, lockKeep: 0, lockAt2: 0, lockKeep2: 0, lockAt3: 0, lockKeep3: 0, lossTaper: 0, trendExit: 0, trendKeep: 50, winCap: 9, lateZ: 1, chkZ: 1, labAccts: 1, lateCrowd: 1, lateM: 0.2, fsPaper: 0, bcPaper: 0, scPaper: 0, scBuy: 0, paperAccts: 1, hol: 0, leadMin: null };
+const PAPER_DEF = { bcFast: 1, bcZ2: 0.7, bcLow: 0.8, slipC: 1, capPb: 1, startUsd: 1000, sizeUsd: 50, maxPerWindow: 9, minAsk: 0.9, maxAsk: 0.99, dailyLossUsd: 250, coldDays: 30, coins: null, mixSame: 3, mixSameMax: 9, mixMaxPx: 0.95, mixVol: 0, mixSize: 'fixed', mixPct: 5, skipHours: [], giveBackPct: 0, giveBackMin: 25, dailyWinUsd: 0, bankDdPct: 0, ratchetAdd: 10, ratchetEvery: 200, paperFrom: 0, lockOff: 0, lockAt: 0, lockKeep: 0, lockAt2: 0, lockKeep2: 0, lockAt3: 0, lockKeep3: 0, lossTaper: 0, trendExit: 0, trendKeep: 50, winCap: 9, lateZ: 1, chkZ: 1, labAccts: 1, lateCrowd: 1, lateM: 0.2, fsPaper: 0, bcPaper: 0, scPaper: 0, scBuy: 0, paperAccts: 1, hol: 0, leadMin: null };
 // MC 2026-11-08 coin list and starting bank are settable from the dashboard (plug-and-play edition); null coins = all nine
 // MC 2026-11-14 Steven asked how much slippage a live order allows: it was the ask read at the trade check plus 1 cent, with no
 // ceiling, so a coin picked at 94.8c under an under-95 playbook filled at 95.6c. The room is now a live setting (slipC, cents,
@@ -292,7 +292,7 @@ const gapOk = (c, v) => { const g = Number(c?.chkGap) || 0; return !(g > 0) || v
 // Only buy on Coinbase readings (cbOnly): the reason to skip a coin whose reading came from a backup exchange, or null
 const SRCNM = { kraken: 'Kraken', bitstamp: 'Bitstamp' };
 function srcWhy(r, cfg, cn) { const f = r?.vol?.from; return +cfg?.cbOnly === 1 && f && f !== 'adv' && f !== 'exchange' ? `${cn} was read from ${SRCNM[f] || f}, not Coinbase (Only buy on Coinbase readings)` : null; }
-const BOUNDS = { llBuy: [0, 1], llPaper: [0, 1], llZ: [2.25, 6], llOth: [1, 4], llMin: [0.93, 0.98], llMax: [0.95, 0.99], llFrom: [4, 8], llTo: [4, 8], hlBuy: [0, 1], hlPaper: [0, 1], hlZ2: [0, 5], hlNear: [0, 1.8], hlZ: [1.8, 5], hlMax: [0.9, 0.99], ebBuy: [0, 1], ebPaper: [0, 1], ebZ: [2.5, 5], ebMin: [0.85, 0.95], ebMax: [0.86, 0.96], ebSame: [0, 8], ebUp: [0, 100], chkSpr: [0, 10], holZ: [0, 3], hiPx: [0, 0.985], hiZ: [1, 5], lagPx: [0, 0.99], lagZ: [0, 2], strongLate: [0, 100], swPx: [0, 0.98], swLk: [0, 5], lkSkipZ: [0, 5], strongUp: [0, 100], exitZ: [0, 2], chkGap: [0, 5], chkLone: [0, 1], offZ: [0, 3], cbOnly: [0, 1], sizeUsd: [5, 500], dailyLossUsd: [25, 2000], minAsk: [0.85, 0.98], maxAsk: [0.86, 0.99], pbMax: [0.9, 0.99], coldDays: [0, 90], startUsd: [100, 1000000], mixSame: [1, 9], mixSameMax: [1, 9], mixMaxPx: [0.91, 1], mixVol: [0, 1], mixPct: [1, 10], giveBackPct: [0, 90], giveBackMin: [5, 1000], dailyWinUsd: [0, 5000], bankDdPct: [0, 50], ratchetAdd: [1, 100], ratchetEvery: [25, 5000], lockOff: [0, 1], lockAt: [0, 5000], lockKeep: [0, 90], lockAt2: [0, 5000], lockKeep2: [0, 90], lockAt3: [0, 5000], lockKeep3: [0, 90], lossTaper: [0, 1], trendExit: [0, 1], trendKeep: [5, 95], winCap: [1, 9], slipC: [0, 3], dropC: [0, 10], capPb: [0, 1], retryFill: [0, 1], lateBuy: [0, 1], mpBuy: [0, 1], scBuy: [0, 1], msBuy: [0, 1], msPaper: [0, 1], msMin: [0.85, 0.97], msSw: [0, 5], msUsd: [0, 500], msNoLate: [0, 1], msLateMin: [0, 0.97], bcBuy: [0, 1], bcZ: [0.6, 2], bcWait: [0, 1], scPaper: [0, 1], mpPreZ: [1, 3], mpNoPre: [0, 1], mpNews: [0, 1], mpCap: [1, 9], mpEdge: [1, 5], mpEnd: [2, 8], mpAfter: [5, 10], lateZ: [1, 3], chkZ: [1, 3], chkLk: [0, 2], labAccts: [1, 6], labSize: [0, 500], lateCrowd: [0, 1], chkSw: [0, 1], lateM: [0, 0.3], fsPaper: [0, 1], bcPaper: [0, 1], paperAccts: [1, 10], replay: [0, 1], hol: [0, 1], mpZ: [1.3, 3], mpDp: [0, 6], mpLk: [0, 2], mpMin: [0.85, 0.94], mpMax: [0.9, 0.965] };
+const BOUNDS = { bcFast: [0, 1], bcZ2: [0, 2], bcLow: [0, 0.95], llBuy: [0, 1], llPaper: [0, 1], llZ: [2.25, 6], llOth: [1, 4], llMin: [0.93, 0.98], llMax: [0.95, 0.99], llFrom: [4, 8], llTo: [4, 8], hlBuy: [0, 1], hlPaper: [0, 1], hlZ2: [0, 5], hlNear: [0, 1.8], hlZ: [1.8, 5], hlMax: [0.9, 0.99], ebBuy: [0, 1], ebPaper: [0, 1], ebZ: [2.5, 5], ebMin: [0.85, 0.95], ebMax: [0.86, 0.96], ebSame: [0, 8], ebUp: [0, 100], chkSpr: [0, 10], holZ: [0, 3], hiPx: [0, 0.985], hiZ: [1, 5], lagPx: [0, 0.99], lagZ: [0, 2], strongLate: [0, 100], swPx: [0, 0.98], swLk: [0, 5], lkSkipZ: [0, 5], strongUp: [0, 100], exitZ: [0, 2], chkGap: [0, 5], chkLone: [0, 1], offZ: [0, 3], cbOnly: [0, 1], sizeUsd: [5, 500], dailyLossUsd: [25, 2000], minAsk: [0.85, 0.98], maxAsk: [0.86, 0.99], pbMax: [0.9, 0.99], coldDays: [0, 90], startUsd: [100, 1000000], mixSame: [1, 9], mixSameMax: [1, 9], mixMaxPx: [0.91, 1], mixVol: [0, 1], mixPct: [1, 10], giveBackPct: [0, 90], giveBackMin: [5, 1000], dailyWinUsd: [0, 5000], bankDdPct: [0, 50], ratchetAdd: [1, 100], ratchetEvery: [25, 5000], lockOff: [0, 1], lockAt: [0, 5000], lockKeep: [0, 90], lockAt2: [0, 5000], lockKeep2: [0, 90], lockAt3: [0, 5000], lockKeep3: [0, 90], lossTaper: [0, 1], trendExit: [0, 1], trendKeep: [5, 95], winCap: [1, 9], slipC: [0, 3], dropC: [0, 10], capPb: [0, 1], retryFill: [0, 1], lateBuy: [0, 1], mpBuy: [0, 1], scBuy: [0, 1], msBuy: [0, 1], msPaper: [0, 1], msMin: [0.85, 0.97], msSw: [0, 5], msUsd: [0, 500], msNoLate: [0, 1], msLateMin: [0, 0.97], bcBuy: [0, 1], bcZ: [0.6, 2], bcWait: [0, 1], scPaper: [0, 1], mpPreZ: [1, 3], mpNoPre: [0, 1], mpNews: [0, 1], mpCap: [1, 9], mpEdge: [1, 5], mpEnd: [2, 8], mpAfter: [5, 10], lateZ: [1, 3], chkZ: [1, 3], chkLk: [0, 2], labAccts: [1, 6], labSize: [0, 500], lateCrowd: [0, 1], chkSw: [0, 1], lateM: [0, 0.3], fsPaper: [0, 1], bcPaper: [0, 1], paperAccts: [1, 10], replay: [0, 1], hol: [0, 1], mpZ: [1.3, 3], mpDp: [0, 6], mpLk: [0, 2], mpMin: [0.85, 0.94], mpMax: [0.9, 0.965] };
 // MC 2026-11-08 the lab definitions live here so the paper book and the live gate can run any of them as the active playbook.
 // filter(t) gets {px, win, z}: true take, false skip, null can't tell (no volatility reading). size(bank) only for sizing labs.
 function mixDesc(K) { const p = [], sz = K.mixSize || 'fixed';
@@ -1027,7 +1027,8 @@ export function createKalshi(state, env, keep) {
     cfgP = { ...PAPER_DEF, ...((await kv.get('kcfg')) || {}) };
     edgeS = (await kv.get('kedge')) || { seen: {}, mon: {} }; EDGE_FOUND = edgeS.latest?.found || [];
     checkS = (await kv.get('kcheck')) || {}; hcSet(checkS.j);
-    { const l = await kv.get('kcfgL'); if (l) cfgL = { ...pickL(PAPER_DEF), ...l }; else { cfgL = pickL(cfgP); await kv.put('kcfgL', cfgL); } }
+    { const l = await kv.get('kcfgL'); if (l) cfgL = { ...pickL(PAPER_DEF), ...l }; else { cfgL = pickL(cfgP); cfgL.bcFast = 0; await kv.put('kcfgL', cfgL); }
+      if (l && l.bcFast == null) cfgL.bcFast = 0; }   // MC 2026-12-29 live keeps BTC catch-up's one look a minute until its own switch is turned on (note at bcBase)
     ctlL = { enabled: false, sizeUsd: 10, dailyLossUsd: 100, sellAllAt: 0, ...((await kv.get('kctl')) || {}) };
     apiV = (await kv.get('kapi')) || null;
     { const e = await kv.get('kerrs'); if (Array.isArray(e)) errs.unshift(...e.slice(-50)); }
@@ -2260,9 +2261,33 @@ export function createKalshi(state, env, keep) {
   // 91.4% ahead, less money), stops at 40c to 70c (worse), a three-filter mix that went 59-0 at 8 minutes and lost 14 of 83 at 9.
   // The log takes the second look (w) on every pick whether anyone has it on or not. Picks from before today get theirs from
   // the minute prices kept with the trade check (bcFill, quoted price, q 1); the Labs seed has none, so it sits out while on.
-  const bcWok = r => !!(r.w && r.w.ask != null && r.w.ask >= r.ask - 1e-9 && r.w.ask <= BC.wCap + 1e-9);
-  const bcEff = (r, cfg) => +cfg?.bcWait !== 1 ? r : bcWok(r) ? { ...r, at: r.w.at, ask: r.w.ask, px: r.w.px, n: r.w.n, left: r.w.left, lad: r.w.lad, ask0: r.ask } : null;
-  const bcPicks = cfg => bRows.filter(bOk).map(r => bcEff(r, cfg)).filter(Boolean);
+  // MC 2026-12-29 Steven's tracker bought the 2:00 PM BTC market and Mitchell's did not ("steve took a btc catch up but my ac couint
+  // didnt???"): the rule had one look a window, on the minute, and his fell at 8.3 minutes left with BTC at 78c and next at 7.3,
+  // past the cutoff, while Steven's minute fell in between. Then: "Id like to get this close to 100% win rate without sacrificing a
+  // lot of trades", and "when you add settings for it default them to your findings. im going to keep it live on paper, and hold
+  // off on live yet". Three settings, paper's and each live account's own:
+  //   bcFast  look every 10 seconds from 8.5 to 7.5 minutes left (fastLook) and take the first that passes. On for paper; live
+  //           stays on the one look a minute until its own switch is turned on (load sets 0 where none was saved).
+  //   bcZ2    with the wait on, BTC's own cushion at the second look must be this or more. 0.7; 0 turns it off.
+  //   bcLow   with the wait on, the weakest of the other coins must cost this or more on BTC's side at the second look. 80c; 0 off.
+  // Four months of minute prices at $60 (Aug 21 to Dec 19), the 10-second prices drawn straight between the minute readings: one
+  // look and the wait, 177 to 187 buys, 92.3 to 94.4% by which second it falls on; every 10 seconds and the wait, 479 buys, 92.7%,
+  // +$618; with both checks, 224 buys, 96.9% (96.9% in the first 60% of the days and in the last 40%), 7 lost, +$676. The weakest
+  // coin moves it a step at a time (60c 94.4%, 70c 95.2%, 75c 96.2%, 80c 96.9%). Not used: the five strongest others averaging
+  // 91.5c at the first look scored 97.9% but only at that number (95.1% at 90c, 95.6% at 93c). What still loses reads like a
+  // winner at the buy (cushion 0.9 to 1.5, all eight leaning, weakest at 85c+), so nothing here reaches 100%. The earlier note's
+  // 97.3% at a cushion bar of 0.76 was the look at exactly 8.0 minutes; at 8.3 it is 92.9%.
+  // A row found by a 10-second look carries f, and t when the minute's own look passed too, so the log holds both rules: an
+  // account without bcFast reads t (bcBase). Each look has its own second look (w, and t.w), which now keeps BTC's cushion (z)
+  // and the weakest other coin (low). Picks from before today have neither, so they sit out while a check is on.
+  const bcZ2Of = cfg => Math.max(0, Number(cfg?.bcZ2 ?? 0.7) || 0), bcLowOf = cfg => Math.max(0, Number(cfg?.bcLow ?? 0.8) || 0);
+  const bcHeld = r => !!(r.w && r.w.ask != null && r.w.ask >= r.ask - 1e-9 && r.w.ask <= BC.wCap + 1e-9);
+  const bcWok = (r, cfg) => { if (!bcHeld(r)) return false; const z2 = bcZ2Of(cfg), lo = bcLowOf(cfg); return (!(z2 > 0) || (r.w.z != null && r.w.z >= z2 - 1e-9)) && (!(lo > 0) || (r.w.low != null && r.w.low >= lo - 1e-9)); };
+  const bcBase = (r, cfg) => !r.f || +cfg?.bcFast === 1 ? r : r.t ? { ...r, ...r.t, w: r.t.w, f: 0, t: undefined } : null;
+  const bcWait1 = (r, cfg) => +cfg?.bcWait !== 1 ? r : bcWok(r, cfg) ? { ...r, at: r.w.at, ask: r.w.ask, px: r.w.px, n: r.w.n, left: r.w.left, lad: r.w.lad, ask0: r.ask } : null;
+  const bcEff = (r0, cfg) => { const r = bcBase(r0, cfg); return r ? bcWait1(r, cfg) : null; };
+  const bcPicks = cfg => bRows.map(r => bcBase(r, cfg)).filter(r => r && bOk(r)).map(r => bcWait1(r, cfg)).filter(Boolean);
+  const bcWeak = (out, s, side) => { const o = out.filter(x => x !== s && x.close === s.close && x.leader && x.lask != null).map(x => x.leader === side ? x.lask : +(1 - x.lask).toFixed(4)); return o.length >= 6 ? Math.min(...o) : null; };
   function bcFill() { const days = new Set(), now = Date.now();
     for (const r of bRows) { if (r.w !== undefined || !(r.close < now)) continue; const pt = rec.get(r.tk)?.path; if (!pt?.length) continue;
       const t = r.at / 1000 + 120; let q = null; for (const x of pt) if (Math.abs(x[0] - t) <= 45 && (!q || Math.abs(x[0] - t) < Math.abs(q[0] - t))) q = x; if (!q) continue;
@@ -2270,24 +2295,29 @@ export function createKalshi(state, env, keep) {
       r.w = { at: q[0] * 1000, left: +((r.close / 1000 - q[0]) / 60).toFixed(1), ask, px: ask, n: Math.floor(BC.usd / ask), q: 1 }; days.add(etDay(r.close)); }
     for (const d of days) bSave(d); }
   async function bcLook2(out, now) {
-    for (const r of bRows.slice(-3)) { if (r.w !== undefined || r.res || now - r.at < BC.w0 || now - r.at > BC.w1) continue;
-      const s = out.find(x => x.tk === r.tk); if (!s || !s.leader) continue;
-      const left = +((r.close - now) / 60000).toFixed(1); if (s.leader !== r.side) { r.w = { at: now, left, ask: null }; bSave(etDay(r.close)); viewDirty = true; continue; }
-      const b = book(await get(`/markets/${r.tk}/orderbook`)), asks = r.side === 'yes' ? b.yesAsks : b.noAsks, ask = asks[0]?.[0]; if (ask == null) continue;
-      const n = Math.floor(BC.usd / ask), a = n > 0 ? walk(asks, n) : null; if (a == null) continue;
-      r.w = { at: now, left, ask, px: +a.toFixed(4), n, lad: asks.slice(0, 10).map(([p0, q0]) => [Math.round(p0 * 1000), Math.round(q0)]) }; bSave(etDay(r.close)); viewDirty = true;
-      say(`${r.tk} BTC catch-up second look (log): ${(r.ask * 100).toFixed(1)}c then, ${(ask * 100).toFixed(1)}c now, ${bcWok(r) ? 'held' : 'not held'}, ${left} min left`); }
+    for (const r of bRows.slice(-3)) { if (r.res) continue; let got = null;
+      for (const T of [r, r.t]) { if (!T || T.w !== undefined || now - T.at < BC.w0 || now - T.at > BC.w1) continue;
+        const s = out.find(x => x.tk === r.tk); if (!s || !s.leader) continue;
+        const left = +((r.close - now) / 60000).toFixed(1); if (s.leader !== r.side) { T.w = { at: now, left, ask: null }; bSave(etDay(r.close)); viewDirty = true; continue; }
+        if (!got) { const b = book(await get(`/markets/${r.tk}/orderbook`)), asks = r.side === 'yes' ? b.yesAsks : b.noAsks, ask = asks[0]?.[0]; if (ask == null) continue;
+          const n = Math.floor(BC.usd / ask), a = n > 0 ? walk(asks, n) : null; if (a == null) continue;
+          const v = await volAt('BTC', r.strike, r.side).catch(() => null);
+          got = { at: now, left, ask, px: +a.toFixed(4), n, z: v && v.src !== 'stale' && v.z != null ? v.z : null, low: bcWeak(out, s, r.side), lad: asks.slice(0, 10).map(([p0, q0]) => [Math.round(p0 * 1000), Math.round(q0)]) }; }
+        T.w = got; bSave(etDay(r.close)); viewDirty = true;
+        say(`${r.tk} BTC catch-up second look (log${T === r ? '' : ', minute look'}): ${(T.ask * 100).toFixed(1)}c then, ${(got.ask * 100).toFixed(1)}c now, ${bcHeld(T) ? 'held' : 'not held'}, cushion ${got.z ?? '?'}, weakest other coin ${got.low == null ? '?' : (got.low * 100).toFixed(0) + 'c'}, ${left} min left`); } }
   }
-  async function bcLook(out, now) {
+  async function bcLook(out, now, fast) {
     const s = out.find(x => x.coin === 'BTC' && x.leader && x.lask != null && x.strike > 0); if (!s) return;
-    const left = (s.close - now) / 60000; if (left < BC.left || left > 8.5 || bRows.some(r => r.tk === s.tk)) return;
+    const left = (s.close - now) / 60000; if (left < BC.left || left > 8.5) return;
+    const r0 = bRows.find(r => r.tk === s.tk); if (r0 && (fast || !r0.f || r0.t !== undefined || r0.side !== s.leader)) return;   // the minute's look still adds t to a row a 10-second look found
     if (!(s.lask >= BC.lo && s.lask < BC.hi - 1e-9)) return;
     const oth = out.filter(o => o !== s && o.close === s.close && o.leader === s.leader && o.lask >= 0.85).length; if (oth < BC.others) return;
     const v = await volAt('BTC', s.strike, s.leader).catch(() => null); if (!v || v.src === 'stale' || v.z == null || v.z < BC.z - 1e-9) return;
     const b = book(await get(`/markets/${s.tk}/orderbook`)), asks = s.leader === 'yes' ? b.yesAsks : b.noAsks, ask = asks[0]?.[0]; if (ask == null || !(ask >= BC.lo && ask < BC.hi - 1e-9)) return;
     const n = Math.floor(BC.usd / ask), a = walk(asks, n); if (a == null || !(n > 0)) return;
-    bRows.push({ tk: s.tk, at: now, close: s.close, side: s.leader, strike: s.strike, ask, px: +a.toFixed(4), n, z: v.z, mg: v.margin ?? null, oth, left: +left.toFixed(1), lad: asks.slice(0, 10).map(([p0, q0]) => [Math.round(p0 * 1000), Math.round(q0)]) }); bSave(etDay(s.close)); viewDirty = true;
-    say(`${s.tk} ${s.leader.toUpperCase()} at ${(ask * 100).toFixed(1)}c <- BTC catch-up (paper log only): ${oth} other coins at 85c+, ${v.z} moves clear, ${left.toFixed(1)} min left`);
+    const look = { at: now, ask, px: +a.toFixed(4), n, z: v.z, oth, left: +left.toFixed(1), lad: asks.slice(0, 10).map(([p0, q0]) => [Math.round(p0 * 1000), Math.round(q0)]) };
+    if (r0) r0.t = look; else bRows.push({ tk: s.tk, close: s.close, side: s.leader, strike: s.strike, mg: v.margin ?? null, ...look, ...(fast ? { f: 1 } : {}) }); bSave(etDay(s.close)); viewDirty = true;
+    say(`${s.tk} ${s.leader.toUpperCase()} at ${(ask * 100).toFixed(1)}c <- BTC catch-up (paper log only${fast ? ', 10-second look' : r0 ? ', the minute look too' : ''}): ${oth} other coins at 85c+, ${v.z} moves clear, ${left.toFixed(1)} min left`);
   }
   // MC 2026-12-16 Strong cushion, later buy. Mitchell asked for more stand-beside rules near 98%, like the BTC catch-up and Full
   // Signal picks. On the tracker's own record of every trade-check market, Nov 16 to Dec 16 (19,990 markets, $60 a buy at the
@@ -2346,33 +2376,40 @@ export function createKalshi(state, env, keep) {
   // and every pick here sits under it by design. One try a market.
   const BCL = { id: 'bc', name: 'BTC catch-up' }, bcDone = new Map();
   const bcOk = (cfg, cn, t) => cfg.bcBuy === 1 && (!cfg.coins?.length || cfg.coins.includes(cn)) && !offAt(cfg, t, etHour);
-  async function bcLive(out, now) { if (mpBusy) return; mpBusy = true; try { await bcLive1(out, now); } finally { mpBusy = false; } }
+  async function bcLive(out, now, fast) { if (mpBusy) return; mpBusy = true; try { await bcLive1(out, now, fast); } finally { mpBusy = false; } }
   const bcNow = (cfg, cn, t) => bcOk(cfg, cn, t) && cfg.bcWait !== 1, bcThen = (cfg, cn, t) => bcOk(cfg, cn, t) && cfg.bcWait === 1;   // MC 2026-12-28 buys at once, or waits two minutes (note at bcWok)
-  async function bcLive1(out, now) {
+  async function bcLive1(out, now, fast) {
     const c = ctl(); if (!c.enabled || c.autoPause || !hasKeys() || entryBusy) return;
     if ((cfgL.bcBuy !== 1 || c.paused) && !books.bcAny(cfgL)) return;
     for (const [k, t] of bcDone) if (t < now) bcDone.delete(k);
-    const s = out.find(x => x.coin === 'BTC' && x.leader && x.lask != null && x.strike > 0); if (!s) return; await bcLiveW(s, now); if (bcDone.has(s.tk)) return;
+    const s = out.find(x => x.coin === 'BTC' && x.leader && x.lask != null && x.strike > 0); if (!s) return; if (!fast) await bcLiveW(s, out, now);
+    const kd = s.tk + (fast ? ':f' : ''); if (bcDone.has(kd)) return;
     const left = (s.close - now) / 60000; if (left < BC.left || left > 8.5 || !(s.lask >= BC.lo && s.lask < BC.hi - 1e-9)) return;
     const oth = out.filter(o => o !== s && o.close === s.close && o.leader === s.leader && o.lask >= 0.85).length; if (oth < BC.others) return;
-    const series = liveSeries().find(x => coin(x) === 'BTC') || null, p = L.get(s.tk);
-    if (!(!!series && !c.paused && bcNow(cfgL, 'BTC', now) && (!p || !!p.skipped)) && !books.scOpen(s.tk, 'BTC', now, cfgL, bcNow)) return;
+    const series = liveSeries().find(x => coin(x) === 'BTC') || null, p = L.get(s.tk), bcN = (cfg, cn, t) => bcNow(cfg, cn, t) && (!fast || cfg.bcFast === 1);   // a 10-second look buys only for an account with bcFast on; an account that already holds the market is left alone by onRule and onLate
+    if (!(!!series && !c.paused && bcN(cfgL, 'BTC', now) && (!p || !!p.skipped)) && !books.scOpen(s.tk, 'BTC', now, cfgL, bcN)) return;
     const v = await volAt('BTC', s.strike, s.leader).catch(() => null); if (!v || v.src === 'stale' || v.z == null || v.z < BC.z - 1e-9) return;
-    const okZ = (cfg, cn, t) => bcNow(cfg, cn, t) && v.z >= bcZOf(cfg) - 1e-9;   // each account's own cushion bar (bcZ)
+    const okZ = (cfg, cn, t) => bcN(cfg, cn, t) && v.z >= bcZOf(cfg) - 1e-9;   // each account's own cushion bar (bcZ)
     const mainWants = !!series && !c.paused && okZ(cfgL, 'BTC', now) && (!p || !!p.skipped), bkWants = books.scOpen(s.tk, 'BTC', now, cfgL, okZ); if (!mainWants && !bkWants) return;
     const b = book(await get(`/markets/${s.tk}/orderbook`)), asks = s.leader === 'yes' ? b.yesAsks : b.noAsks, ask = asks[0]?.[0]; if (ask == null || !(ask >= BC.lo && ask < BC.hi - 1e-9)) return;
-    bcDone.set(s.tk, s.close + 60000);
-    await bcSend(s, now, v, b, asks, left, series, mainWants, okZ, `${oth} other coins at 85c+, cushion ${v.z}`);
+    bcDone.set(kd, s.close + 60000);
+    await bcSend(s, now, v, b, asks, left, series, mainWants, okZ, `${oth} other coins at 85c+, cushion ${v.z}${fast ? ', 10-second look' : ''}`);
   }
   // the second look for accounts with bcWait on. The log's own row says what the first look saw, so a restart in between loses nothing.
-  async function bcLiveW(s, now) {
-    const r0 = bRows.find(r => r.tk === s.tk), key = s.tk + ':w'; if (!r0 || r0.side !== s.leader || bcDone.has(key) || (r0.left ?? 9) < BC.left - 1e-9 || now - r0.at < BC.w0 || now - r0.at > BC.w1) return;
-    const okW = (cfg, cn, t) => bcThen(cfg, cn, t) && (r0.z ?? 0) >= bcZOf(cfg) - 1e-9, series = liveSeries().find(x => coin(x) === 'BTC') || null, p = L.get(s.tk), c = ctl();
-    const mainWants = !!series && !c.paused && okW(cfgL, 'BTC', now) && (!p || !!p.skipped); if (!mainWants && !books.scOpen(s.tk, 'BTC', now, cfgL, okW)) return;
-    const b = book(await get(`/markets/${s.tk}/orderbook`)), asks = s.leader === 'yes' ? b.yesAsks : b.noAsks, ask = asks[0]?.[0]; if (ask == null) return;
-    bcDone.set(key, s.close + 60000); if (ask < r0.ask - 1e-9 || ask > BC.wCap + 1e-9) return;
-    const v = await volAt('BTC', s.strike, s.leader).catch(() => null); if (!v || v.src === 'stale' || v.z == null) return;
-    await bcSend(s, now, v, b, asks, (s.close - now) / 60000, series, mainWants, okW, `held from ${(r0.ask * 100).toFixed(1)}c two minutes ago, cushion ${r0.z} then, ${v.z} now`);
+  // MC 2026-12-29 one for each first look the row holds: the 10-second one serves accounts with bcFast, the minute's the rest (note at bcBase)
+  async function bcLiveW(s, out, now) {
+    const r0 = bRows.find(r => r.tk === s.tk); if (!r0 || r0.side !== s.leader) return;
+    for (const [T, mine, tag] of [[r0, cfg => !r0.f || cfg.bcFast === 1, ':w'], [r0.t, cfg => !!r0.f && cfg.bcFast !== 1, ':wt']]) {
+      const key = s.tk + tag; if (!T || bcDone.has(key) || (T.left ?? 9) < BC.left - 1e-9 || now - T.at < BC.w0 || now - T.at > BC.w1) continue;
+      const ok0 = (cfg, cn, t) => bcThen(cfg, cn, t) && mine(cfg) && (T.z ?? 0) >= bcZOf(cfg) - 1e-9, series = liveSeries().find(x => coin(x) === 'BTC') || null, p = L.get(s.tk), c = ctl(), free = !!series && !c.paused && (!p || !!p.skipped);
+      if (!(free && ok0(cfgL, 'BTC', now)) && !books.scOpen(s.tk, 'BTC', now, cfgL, ok0)) continue;
+      const b = book(await get(`/markets/${s.tk}/orderbook`)), asks = s.leader === 'yes' ? b.yesAsks : b.noAsks, ask = asks[0]?.[0]; if (ask == null) continue;
+      bcDone.set(key, s.close + 60000); if (ask < T.ask - 1e-9 || ask > BC.wCap + 1e-9) continue;
+      const v = await volAt('BTC', s.strike, s.leader).catch(() => null); if (!v || v.src === 'stale' || v.z == null) continue;
+      const low = bcWeak(out, s, s.leader), okW = (cfg, cn, t) => { if (!ok0(cfg, cn, t)) return false; const z2 = bcZ2Of(cfg), lo = bcLowOf(cfg); return (!(z2 > 0) || v.z >= z2 - 1e-9) && (!(lo > 0) || (low != null && low >= lo - 1e-9)); };
+      const mainWants = free && okW(cfgL, 'BTC', now); if (!mainWants && !books.scOpen(s.tk, 'BTC', now, cfgL, okW)) continue;
+      await bcSend(s, now, v, b, asks, (s.close - now) / 60000, series, mainWants, okW, `held from ${(T.ask * 100).toFixed(1)}c two minutes ago, cushion ${T.z} then, ${v.z} now, weakest other coin ${low == null ? '?' : (low * 100).toFixed(0) + 'c'}`);
+    }
   }
   async function bcSend(s, now, v, b, asks, left, series, mainWants, okZ, note) {
     const ask = asks[0][0];
@@ -2589,8 +2626,8 @@ export function createKalshi(state, env, keep) {
   // from the size, times the accounts), for the Home tile and the card, so they read on the same scale as the rest of paper.
   const papP = h => { const usd = Number(cfgP?.sizeUsd) || 50, ac = Math.min(10, Math.max(1, Math.round(cfgP?.paperAccts || 1))); return { usd, ac, net: +h.reduce((x, r) => { const n = Math.floor(usd / r.px); return x + ((r.won ? n * (1 - r.px) : -n * r.px) - fee(r.px, n)) * ac; }, 0).toFixed(2) }; };
   function bcView() { const d0 = etDay(Date.now()), done0 = bRows.filter(r => r.res === 'yes' || r.res === 'no'), B = bcPicks(cfgP), done = B.filter(r => r.res === 'yes' || r.res === 'no'), S = h => ({ n: h.length, won: h.filter(r => r.won).length, net: +h.reduce((x, r) => x + bcPnl(r), 0).toFixed(2) });
-    return { today: { ...S(done.filter(r => etDay(r.close) === d0)), open: B.filter(r => !r.res).length }, all: S(done), old: S(done0), pap: { today: papP(done.filter(r => etDay(r.close) === d0)), all: papP(done) }, since: bRows[0]?.at || null, rule: { ...BC, z: bcZOf(cfgP), wait: cfgP.bcWait === 1 ? 1 : 0 }, first: S(done0.filter(bOk)),
-      rows: B.slice(-60).reverse().map(r => ({ tk: r.tk, c: 'BTC', strike: r.strike ?? null, final: rec.get(r.tk)?.final ?? null, mg: r.mg ?? null, at: r.at, close: r.close, side: r.side, px: r.px, n: r.n, z: r.z, oth: r.oth, left: r.left, ask0: r.ask0 ?? null, res: r.res || null, won: r.won ?? null, pnl: r.res === 'yes' || r.res === 'no' ? bcPnl(r) : null })) }; }
+    return { today: { ...S(done.filter(r => etDay(r.close) === d0)), open: B.filter(r => !r.res).length }, all: S(done), old: S(done0), pap: { today: papP(done.filter(r => etDay(r.close) === d0)), all: papP(done) }, since: bRows[0]?.at || null, rule: { ...BC, z: bcZOf(cfgP), wait: cfgP.bcWait === 1 ? 1 : 0, fast: cfgP.bcFast === 1 ? 1 : 0, z2: bcZ2Of(cfgP), low: bcLowOf(cfgP) }, first: S(done0.map(r => bcBase(r, cfgP)).filter(r => r && bOk(r))), min1: S(done0.map(r => bcBase(r, { bcFast: 0 })).filter(r => r && bOk(r))), every: S(done0.filter(bOk)),
+      rows: B.slice(-60).reverse().map(r => ({ tk: r.tk, c: 'BTC', strike: r.strike ?? null, final: rec.get(r.tk)?.final ?? null, mg: r.mg ?? null, at: r.at, close: r.close, side: r.side, px: r.px, n: r.n, z: r.z, oth: r.oth, left: r.left, ask0: r.ask0 ?? null, z2: r.w?.z ?? null, low: r.w?.low ?? null, fast: r.f ? 1 : 0, res: r.res || null, won: r.won ?? null, pnl: r.res === 'yes' || r.res === 'no' ? bcPnl(r) : null })) }; }
   function fsView() { const c0 = fsC(), fK = fsOne(fRows.filter(r => fsKeep(r, c0))), d0 = etDay(Date.now()), done = fK.filter(r => r.res === 'yes' || r.res === 'no'), S = h => ({ n: h.length, won: h.filter(r => r.won).length, net: +h.reduce((x, r) => x + bcPnl(r), 0).toFixed(2) }), c = fsC();
     return { on: cfgP.fsPaper === 1 ? 1 : 0, today: { ...S(done.filter(r => etDay(r.close) === d0)), open: fK.filter(r => !r.res).length }, all: S(done), own: FS_KEYS.some(k => cfgP[k] != null) ? 1 : 0, use: { edge: c.mpEdge ?? MPE, z: c.mpZ ?? MPZ, dp: c.mpDp ?? MPD, lk: c.mpLk ?? MPLK, min: c.mpMin ?? 0.85, max: c.mpMax ?? MPX, cap: c.mpCap ?? 2, end: c.mpEnd ?? 4, after: c.mpAfter ?? 8, pre: c.mpNoPre === 1 ? 0 : 1, preZ: c.mpPreZ ?? 2, news: c.mpNews === 0 ? 0 : 1 },
       rows: fK.slice(-60).reverse().map(r => ({ tk: r.tk, c: r.c, strike: r.strike ?? null, final: rec.get(r.tk)?.final ?? null, mg: r.mg ?? null, at: r.at, close: r.close, side: r.side, px: r.px, n: r.n, z: r.z, lk: r.lk ?? null, e: r.e, left: r.left, res: r.res || null, won: r.won ?? null, pnl: r.res === 'yes' || r.res === 'no' ? bcPnl(r) : null })) }; }
@@ -2768,7 +2805,10 @@ export function createKalshi(state, env, keep) {
       fRows.push({ tk: s.tk, c: s.coin, at: now, close: s.close, side: s.leader, strike: s.strike, ask, px: +a.toFixed(4), n, z: v.z, lk: v.lk ?? null, mg: v.margin ?? null, e: +edge(ask).toFixed(2), left: +left.toFixed(1), ...(lo ? { lo: 1 } : {}), lad: asks.slice(0, 10).map(([p0, q0]) => [Math.round(p0 * 1000), Math.round(q0)]) }); fSave(etDay(s.close)); viewDirty = true;
       say(`${s.tk} ${s.leader.toUpperCase()} at ${(ask * 100).toFixed(1)}c <- Full Signal pick on paper: ${v.z} moves clear, check +${edge(ask).toFixed(1)}c, ${left.toFixed(1)} min left`); }
   }
-  const fastWant = now => { if (!mpWanted() || !scan.length) return false; const s = scan.find(x => x.close > now); if (!s) return false; const left = (s.close - now) / 60000, el = now - s.open; return left <= 13.2 && left >= 1.9 && !(el > 255000 && el < 330000); };
+  const fastMp = now => { if (!mpWanted() || !scan.length) return false; const s = scan.find(x => x.close > now); if (!s) return false; const left = (s.close - now) / 60000, el = now - s.open; return left <= 13.2 && left >= 1.9 && !(el > 255000 && el < 330000); };
+  // MC 2026-12-29 BTC catch-up's own minute (8.5 to 7.5 left) is looked at every 10 seconds too, whoever has Full Signal on: the log keeps the 10-second pick either way (note at bcBase)
+  const fastBc = now => { const s = scan.find(x => x.coin === 'BTC' && x.close > now); if (!s) return false; const left = (s.close - now) / 60000; return left <= 8.55 && left >= 7.45; };
+  const fastWant = now => fastMp(now) || fastBc(now);
   let fastBusy = false, coreAt = 0, preMark = 0, preRan = 0;
   async function fastLook(now) {
     if (fastBusy || entryBusy || !fastWant(now)) return; fastBusy = true;
@@ -2776,8 +2816,10 @@ export function createKalshi(state, env, keep) {
       if (now - Math.max(scanAt, sqAt) >= 7000) { sqAt = now; const j = await get(`/markets?tickers=${live.map(x => x.tk).join(',')}&limit=${live.length + 5}`), M = new Map((j?.markets || []).map(m => [m.ticker, m]));
         for (const x of live) { const m = M.get(x.tk); if (!m) continue; const yb = d4(num(m.yes_bid_dollars ?? m.yes_bid)), ya = d4(num(m.yes_ask_dollars ?? m.yes_ask)), last = d4(num(m.last_price_dollars ?? m.last_price)); if (yb == null && ya == null) continue;
           const na = yb == null ? null : +(1 - yb).toFixed(4); x.yb = yb; x.ya = ya; x.last = last; x.leader = ya == null || na == null ? null : ya >= na ? 'yes' : 'no'; x.lask = x.leader === 'yes' ? ya : x.leader === 'no' ? na : null; x.q = Date.now(); } }
-      await mpLive(scan, Date.now(), true);
-      try { await fsPaper(scan, Date.now(), true); } catch (e) { say('Full Signal paper log error: ' + e.message); }
+      if (fastMp(now)) { await mpLive(scan, Date.now(), true);
+        try { await fsPaper(scan, Date.now(), true); } catch (e) { say('Full Signal paper log error: ' + e.message); } }
+      if (fastBc(now)) { try { await bcLook(scan, Date.now(), true); } catch (e) { say('BTC catch-up log error: ' + e.message); }
+        try { await bcLive(scan, Date.now(), true); } catch (e) { say('BTC catch-up buy error: ' + e.message); } }
     } finally { fastBusy = false; }
   }
   // ---------- every minute: scanner, price paths, settlement ----------
@@ -4342,7 +4384,7 @@ export function createKalshi(state, env, keep) {
       // MC 2026-11-13 the minimum and maximum price keep a tenth of a cent (request 10); the other prices stay whole cents
       // MC 2026-11-18 price room keeps a tenth of a cent: 1.5 was saved as 2, because every setting without its own rule is
       // rounded to a whole number. Kalshi prices move in tenths at 90c and up, so tenths are real steps here.
-      for (const k of Object.keys(BOUNDS)) { if (isL && !LIVE_KEYS.includes(k)) continue; if (!isL && (k === 'slipC' || k === 'dropC' || k === 'capPb' || k === 'mpBuy')) continue; if (a[k] == null || a[k] === '') continue; const v0 = Number(a[k]), v = (k === 'mpMin' || k === 'mpMax') && v0 > 1 ? v0 / 100 : v0; if (!isFinite(v)) continue; const x = Math.min(BOUNDS[k][1], Math.max(BOUNDS[k][0], k === 'minAsk' || k === 'maxAsk' || k === 'pbMax' || k === 'mpMin' || k === 'mpMax' || k === 'msMin' || k === 'msLateMin' || k === 'swPx' || k === 'lagPx' || k === 'hiPx' || k === 'ebMin' || k === 'ebMax' || k === 'hlMax' || k === 'llMin' || k === 'llMax' ? Math.round(v * 1000) / 1000 : k === 'mixMaxPx' || k === 'mpZ' || k === 'lateZ' || k === 'chkZ' || k === 'chkLk' || k === 'mpLk' || k === 'lateM' || k === 'mpPreZ' || k === 'bcZ' || k === 'chkGap' || k === 'offZ' || k === 'holZ' || k === 'exitZ' || k === 'lkSkipZ' || k === 'swLk' || k === 'lagZ' || k === 'hiZ' || k === 'ebZ' || k === 'hlZ' || k === 'hlZ2' || k === 'hlNear' || k === 'llZ' || k === 'llOth' || k === 'msSw' ? Math.round(v * 100) / 100 : k === 'slipC' || k === 'dropC' || k === 'chkSpr' || k === 'mpEdge' || k === 'mpDp' || k === 'mpEnd' || k === 'mpAfter' ? Math.round(v * 10) / 10 : Math.round(v))); if (x !== cur[k]) { out[k] = x; ch.push(`${k} ${cur[k]} -> ${x}`); } }
+      for (const k of Object.keys(BOUNDS)) { if (isL && !LIVE_KEYS.includes(k)) continue; if (!isL && (k === 'slipC' || k === 'dropC' || k === 'capPb' || k === 'mpBuy')) continue; if (a[k] == null || a[k] === '') continue; const v0 = Number(a[k]), v = (k === 'mpMin' || k === 'mpMax') && v0 > 1 ? v0 / 100 : v0; if (!isFinite(v)) continue; const x = Math.min(BOUNDS[k][1], Math.max(BOUNDS[k][0], k === 'minAsk' || k === 'maxAsk' || k === 'pbMax' || k === 'mpMin' || k === 'mpMax' || k === 'msMin' || k === 'msLateMin' || k === 'swPx' || k === 'lagPx' || k === 'hiPx' || k === 'ebMin' || k === 'ebMax' || k === 'hlMax' || k === 'llMin' || k === 'llMax' || k === 'bcLow' ? Math.round(v * 1000) / 1000 : k === 'bcZ2' || k === 'mixMaxPx' || k === 'mpZ' || k === 'lateZ' || k === 'chkZ' || k === 'chkLk' || k === 'mpLk' || k === 'lateM' || k === 'mpPreZ' || k === 'bcZ' || k === 'chkGap' || k === 'offZ' || k === 'holZ' || k === 'exitZ' || k === 'lkSkipZ' || k === 'swLk' || k === 'lagZ' || k === 'hiZ' || k === 'ebZ' || k === 'hlZ' || k === 'hlZ2' || k === 'hlNear' || k === 'llZ' || k === 'llOth' || k === 'msSw' ? Math.round(v * 100) / 100 : k === 'slipC' || k === 'dropC' || k === 'chkSpr' || k === 'mpEdge' || k === 'mpDp' || k === 'mpEnd' || k === 'mpAfter' ? Math.round(v * 10) / 10 : Math.round(v))); if (x !== cur[k]) { out[k] = x; ch.push(`${k} ${cur[k]} -> ${x}`); } }
       if (Array.isArray(a.msLateSkip)) { const v = COINS.filter(x => a.msLateSkip.includes(x)), was = COINS.filter(x => (Array.isArray(cur.msLateSkip) ? cur.msLateSkip : MS_LATE_SKIP).includes(x)); if (JSON.stringify(v) !== JSON.stringify(was)) { out.msLateSkip = v; ch.push(`Market sweep later skips ${v.length ? v.join(', ') : 'no coins'}`); } }   // MC 2026-12-20 note at msLateOf
       if (Array.isArray(a.coins)) { const want = COINS.filter(x => a.coins.includes(x)); if (!want.length) return { ok: false, msg: 'Pick at least one coin.' }; const v = want.length === COINS.length ? null : want, was = cur.coins || null; if (JSON.stringify(v) !== JSON.stringify(was)) { out.coins = v; ch.push(`coins ${v ? v.join(', ') : 'all nine'}`); } }
       // MC 2026-12-07 request 18: the least lead by coin (note at leadFloor). Paper's setting here; live takes it only once leadMin is a live key.

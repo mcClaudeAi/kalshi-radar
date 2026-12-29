@@ -2,6 +2,15 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.429 (2026-12-29)
+
+- BTC catch-up has three new settings, in its group on Paper settings and Live settings:
+  - Look every 10 seconds. The rule looks only while 8.5 to 7.5 minutes are left; this looks six times in that minute, where before it was once, on whatever second the tracker's minute fell. On for paper. Live starts with it off.
+  - Least cushion at the second look (0.7). With the wait on, BTC itself must be this far clear two minutes later.
+  - Weakest other coin at the second look (80c). With the wait on, the cheapest of the other eight coins must cost this or more on BTC's side.
+- On four months of minute prices with the wait on: one look, about 180 buys, 92 to 94% won; all three settings, 224 buys, 96.9% won.
+- The log keeps both the 10-second pick and the minute's own pick, so the card can show either rule. Picks logged before this version do not have the two new readings and are left out while those checks are on.
+
 ## 1.3.428 (2026-12-29)
 
 - Live account: the trades table has a Rule column naming what bought each trade (Claude's pick, Market sweep, Strong cushion and so on), in the rule's colour. On a phone it is a small line under the coin.
