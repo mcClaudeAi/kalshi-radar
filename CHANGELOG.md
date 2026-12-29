@@ -2,6 +2,10 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.423 (2026-12-29)
+
+- Home: the sheet that opens from a rule tile has a new look. The rule's colour heads it, the picture is larger with the buy zone lit, and Today shows bought, won, result and expected as four figures.
+
 ## 1.3.422 (2026-12-29)
 
 - Analytics: the "Every trade" list is 10 to a page with back and forward buttons, in place of 50 rows and a "Show more" button.
