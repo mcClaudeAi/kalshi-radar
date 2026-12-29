@@ -2,6 +2,10 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.426 (2026-12-29)
+
+- Home, live: the BTC catch-up tile has its border, dot and colour back.
+
 ## 1.3.425 (2026-12-29)
 
 - With more than one account, the red Live button shows today's result across all of them. It showed Main's alone.
