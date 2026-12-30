@@ -4512,7 +4512,13 @@ function kxRdDraw(g,cv,o,x,y,W,H,T){const R=KX.rd;if(!R||R.tk!==o.tk||!(R.hov||D
   if(!d)L.push(['Reading the price history…','','']);else if(!d.ok)L.push(['No reading right now','','']);else{
     L.push(['Cushion now',Number(d.z).toFixed(2),fl?.z!=null?`${Number(fl.z).toFixed(2)} ${was}`:'']);
     if(d.lk!=null)L.push(['Likely line now',pc(d.lk),fl?.lk!=null?`${pc(fl.lk)} ${was}`:'']);
-    if(d.margin!=null&&d.sigma>0&&left>0.5)L.push([`For the ${left.toFixed(1)} min left`,(d.margin/(d.sigma*Math.sqrt(left))).toFixed(2),+c.lagPx>0?`sells under ${c.lagZ??0.75}`:'']);
+    // the lew end", then "Sure high end too". The note gave half of each rule. The low sell needs this row's figure (the lead
+    // against a usual move for the time left, not the 10-minute cushion above it) under the bar while Kalshi still pays the
+    // set price or more; the high sell needs Kalshi at 98.5c+ with the 10-minute cushion under its bar, at the 5-minute look.
+    // Both halves are written out now, with what Kalshi pays for this side on a row of its own.
+    const sc=(KX.live?.scan||[]).find(s=>s.tk===o.tk),q=sc&&sc.ya!=null?sc:o,bid=o.side==='yes'?q.yb:q.ya==null?null:+(1-q.ya).toFixed(4),lz=c.lagZ??0.75,ez=+c.exitZ||0;
+    if(d.margin!=null&&d.sigma>0&&left>0.5)L.push([`For the ${left.toFixed(1)} min left`,(d.margin/(d.sigma*Math.sqrt(left))).toFixed(2),+c.lagPx>0?`low sell under ${lz}, Kalshi ${kxCt(+c.lagPx)}\u00a2+`:'']);
+    if(bid!=null&&(+c.lagPx>0||ez>0))L.push(['Kalshi pays now',kxC(bid),ez>0?`high sell 98.5\u00a2+, cushion under ${ez}`:'']);
     if(d.from&&d.from!=='adv'&&d.from!=='exchange')L.push(['Prices',d.from==='kraken'?'Kraken':'Bitstamp','backup'])}
   const fa='500 11px '+T.F,fb='700 11.5px '+T.M,fc='500 10.5px '+T.F,ms=(f,s)=>{g.font=f;return g.measureText(s).width},wa=Math.max(...L.map(l=>ms(fa,l[0]))),wb=Math.max(...L.map(l=>ms(fb,l[1]))),wc=Math.max(...L.map(l=>ms(fc,l[2])));
   const bw=Math.min(W-8,16+wa+(wb?12+wb:0)+(wc?10+wc:0)),bh=12+L.length*17,bx=Math.max(4,Math.min(W-bw-4,x>W/2?x-bw-12:x+12)),by=Math.max(4,Math.min(H-bh-4,y-bh-10<4?y+12:y-bh-10));
@@ -8242,7 +8248,7 @@ function kxAutoUpd(){let repo='';try{repo=localStorage.getItem('kr-repo')||''}ca
     try{localStorage.setItem('kr-repo',r)}catch{}window.open(`https://github.com/${r}/new/main?filename=${encodeURIComponent('.github/workflows/update.yml')}&value=${encodeURIComponent(KR_WF)}`,'_blank','noopener');closeModal()}}
 // MC 2026-11-08 version and update check. Each copy updates itself once a day from the stable branch (GitHub Action in the repo);
 // this only tells the owner whether a newer release is out and when it will arrive.
-const KR_VERSION='1.3.439',KR_DATE='Dec 30, 2026';
+const KR_VERSION='1.3.440',KR_DATE='Dec 30, 2026';
 async function kxVerCheck(){const e=$('#kxver');if(!e)return;try{const r=await fetch('https://raw.githubusercontent.com/mcClaudeAi/kalshi-radar/stable/VERSION',{cache:'no-store'});if(!r.ok)return;const v=(await r.text()).trim();
   const cmp=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)-(y[i]||0)}return 0};
   e.innerHTML=cmp(v,KR_VERSION)>0?`<span class="warn">Version ${esc(v)} is out.</span> It installs on its own within the hour. <a href="#" onclick="kxUpdNow();return false">Update now</a>`:`released ${KR_DATE} · up to date`}catch{}}

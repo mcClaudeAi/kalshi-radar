@@ -2,6 +2,10 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.440 (2026-12-30)
+
+- The reading box on a coin's chart now spells out both early sells in full. Low: the cushion for the time left under your bar while Kalshi still pays your set price or more. High: Kalshi at 98.5¢+ with the cushion under your bar. A new row shows what Kalshi pays for your side right now.
+
 ## 1.3.439 (2026-12-30)
 
 - Live Home on a wide screen: with After taxes picked, the line dropped to the bottom of the box and left a gap under the cash. It sits right under the cash now.
