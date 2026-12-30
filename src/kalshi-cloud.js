@@ -1037,6 +1037,7 @@ export function createKalshi(state, env, keep) {
     const s = (await kv.get('kst')) || {}; st.sellAllDone = s.sellAllDone || 0;
     await books.load(); await vault.load();
     try { await ebSeeLoad(); } catch { }
+    try { await sideLoad(); } catch { }
     try { bcFill(); } catch (e) { say('BTC catch-up second look fill error: ' + e.message); }
     // MC 2026-11-24 the early cushion's start was 2.5 for under an hour (1.3.117) and saved 2s were moved up with it. Then the
     // export showed early buys at a cushion of 2 or more were 28 for 28 and six of those seven markets sat between 2 and 2.5,
@@ -1639,7 +1640,7 @@ export function createKalshi(state, env, keep) {
       // the minute-10 check from the paper record of the same market (m10: sale price, best bid, trend direction, share of lead kept)
       recent: all.slice(0, 150).map(x => { const rr = rec.get(x.tk), e = rr?.exit || (rr?.m10 ? { ...rr.m10, dir: null } : null); return { fl: (f => f && f.sw === undefined && rr?.vol?.sw != null && rr.at && Math.abs((x.at || 0) - rr.at) <= 120000 ? { ...f, sw: rr.vol.sw } : f)(x.fl || flOf(rr) || null), tk: x.tk, coin: x.coin, side: x.side, at: x.at, close: x.close, want: x.want ?? null, fill: x.fill ?? 0, px: x.px ?? null, paperPx: x.paperPx, cost: x.cost ?? null, result: x.result || null, won: x.won ?? null, pnl: x.pnl ?? null, err: x.err || null, skipped: x.skipped || null, mres: rr?.result === 'yes' || rr?.result === 'no' ? rr.result : x.mr || null, sold: x.sold || null, ct: x.cashTry || null, strat: x.strat || null, hand: x.hand || null, late: x.late || null, was: x.was || null, strike: x.strike ?? rr?.strike ?? rec4?.get(x.tk)?.strike ?? null, title: x.title || null, final: x.final ?? null,
         ask: x.ask ?? null, limit: x.limit ?? null, limWhy: x.limWhy || null, size: x.size ?? null, fees: x.fees ?? null, sent: x.sent ?? null, sentB: x.sentB ?? null, volMs: x.volMs ?? null, allMs: x.allMs ?? null, slow: x.slow ?? null, tm: x.tm ?? null, turnMs: x.turnMs ?? null, readyMs: x.readyMs ?? null, rtt: x.rtt ?? null, again: x.again || 0, missAsk: x.missAsk ?? null, missQty: x.missQty ?? null, m10: e ? [e.px ?? null, e.best ?? null, e.dir, e.keep ?? null, e.pct] : null }; }),
-      playbook: { id: stratAt(c.strat, Date.now()), since: stratSince(c.strat, Date.now()), log: (c.strat || []).slice(-12) }, books: books.view(), mjob: books.jobView ? books.jobView() : null, idx: idxInfo(), api: apiV, vault: vault.view(), logos: Object.fromEntries(Object.entries(klogos).map(([k, x]) => [k, x.at])), handTry: Object.fromEntries(handTry) };
+      playbook: { id: stratAt(c.strat, Date.now()), since: stratSince(c.strat, Date.now()), log: (c.strat || []).slice(-12) }, books: books.view(), mjob: books.jobView ? books.jobView() : null, sideWhy: sideW || {}, idx: idxInfo(), api: apiV, vault: vault.view(), logos: Object.fromEntries(Object.entries(klogos).map(([k, x]) => [k, x.at])), handTry: Object.fromEntries(handTry) };
   }
 
   // ---------- the rule: record the leader at the 10-minute mark ----------
@@ -2017,7 +2018,7 @@ export function createKalshi(state, env, keep) {
   // floor, window cap, schedule and the maximum price apply; the minimum price does not (these start at 85c by design). Each
   // account's own switch and bars (ebBuy, ebZ, ebMin, ebMax, ebSame). One try a market.
   const ebOk = (cfg, cn, t) => cfg.ebBuy === 1 && (!cfg.coins?.length || cfg.coins.includes(cn)) && !offAt(cfg, t, etHour);
-  async function ebLive(out, now) { if (mpBusy) return; mpBusy = true; try { await ebLive1(out, now); } finally { mpBusy = false; } }
+  async function ebLive(out, now) { if (mpBusy) return sideBusy('eb', out, now); mpBusy = true; mpWho = 'eb'; try { await ebLive1(out, now); } finally { mpBusy = false; } }
   async function ebLive1(out, now) {
     const c = ctl(); if (!c.enabled || c.autoPause || !hasKeys() || entryBusy) return;
     if ((cfgL.ebBuy !== 1 || c.paused) && !books.ebAny(cfgL)) return;
@@ -2128,7 +2129,7 @@ export function createKalshi(state, env, keep) {
   const HLL = { id: 'hl', name: 'Price held' }, hlDone = new Map();
   const hlOf = cfg => ({ z: Math.max(HL.z, Number(cfg?.hlZ) || HL.zOk), cap: Math.min(HL.cap, Math.max(0.9, Number(cfg?.hlMax) || HL.cap)), z2: Math.max(0, Number(cfg?.hlZ2) || 0) });
   const hlOn = (cfg, cn, t) => cfg.hlBuy === 1 && (!cfg.coins?.length || cfg.coins.includes(cn)) && !offAt(cfg, t, etHour) && !holOff(cfg, t, etHour);
-  async function hlLive(out, now) { if (mpBusy) return; mpBusy = true; try { await hlLive1(out, now); } finally { mpBusy = false; } }
+  async function hlLive(out, now) { if (mpBusy) return sideBusy('hl', out, now); mpBusy = true; mpWho = 'hl'; try { await hlLive1(out, now); } finally { mpBusy = false; } }
   async function hlLive1(out, now) {
     const c = ctl(); if (!c.enabled || c.autoPause || !hasKeys() || entryBusy) return;
     if ((cfgL.hlBuy !== 1 || c.paused) && !books.hlAny(cfgL)) return;
@@ -2193,7 +2194,7 @@ export function createKalshi(state, env, keep) {
     // MC 2026-12-27 its first live window (5:25 PM) drew "429, too many requests" from Coinbase on four of the nine readings: they went
     // out back to back. A quarter second between them now; a reading that comes back stale still counts as no reading.
     const vm = new Map(), vOf = async s => { if (!vm.has(s.coin)) { let v = null; if (vm.size) await new Promise(r => setTimeout(r, 250)); try { v = await volAt(s.coin, s.strike, s.leader); } catch { } vm.set(s.coin, v && v.z != null && v.src !== 'stale' ? v : null); } return vm.get(s.coin); };
-    const c = ctl(), liveOk = c.enabled && !c.autoPause && hasKeys() && !entryBusy && !mpBusy && ((cfgL.llBuy === 1 && !c.paused) || books.llAny(cfgL));
+    const c = ctl(), llWant = c.enabled && ((cfgL.llBuy === 1 && !c.paused) || books.llAny(cfgL)), heldBy = mpBusy ? mpWho : null, liveOk = c.enabled && !c.autoPause && hasKeys() && !entryBusy && !mpBusy && ((cfgL.llBuy === 1 && !c.paused) || books.llAny(cfgL));
     let k = 0;
     for (const s of C.sort((a, b) => b.lask - a.lask)) {
       const v = await vOf(s); if (!v) continue; const left0 = (s.close - now) / 60000, zt0 = v.z * Math.sqrt(10 / left0); if (zt0 < LL.zt - 1e-9) continue;
@@ -2205,11 +2206,11 @@ export function createKalshi(state, env, keep) {
       const row = { tk: s.tk, c: s.coin, at: now, close: s.close, side: s.leader, strike: s.strike, ask, px: +a.toFixed(4), n, z: v.z, zt, oth, mg: v.margin ?? null, left: +left.toFixed(1) };
       llRows.push(row); llSave(etDay(s.close)); viewDirty = true;
       if (!llRows.some(r => r !== row && r.tk === s.tk)) say(`${s.tk} ${s.leader.toUpperCase()} at ${(ask * 100).toFixed(1)}c <- Late lock (log): cushion ${v.z} (${zt} for the time left), other coins ${oth}, ${left.toFixed(1)} min left`);
-      if (!liveOk || mpBusy) continue;
+      if (!liveOk || mpBusy) { if (llWant && llFits(cfgL, row)) { const w = SIDENM[mpBusy ? mpWho : heldBy]; await sideNote('ll', [s], c.autoPause ? 'automatic buying was paused' : w ? `${w}'s buy look was still running, so Late lock did not get its look that minute` : entryBusy ? 'the trade check was still running' : 'live was not ready to send an order', now); } continue; }
       const cn = s.coin, series = liveSeries().find(x => coin(x) === cn) || null, p = L.get(s.tk), tr = llTry.get(s.tk) || [s.close + 60000, 0]; if (tr[1] >= 2) continue;
       const okZ = (cfg, cn2, t) => llOn(cfg, cn2, t) && llFits(cfg, row);   // each account's own bars
-      const mainWants = !!series && !c.paused && okZ(cfgL, cn, now) && (!p || !!p.skipped), bkWants = books.scOpen(s.tk, cn, now, cfgL, okZ); if (!mainWants && !bkWants) continue;
-      tr[1]++; llTry.set(s.tk, tr); mpBusy = true;
+      const mainWants = !!series && !c.paused && okZ(cfgL, cn, now) && (!p || !!p.skipped), bkWants = books.scOpen(s.tk, cn, now, cfgL, okZ); if (!mainWants && !bkWants) { if (!p || p.skipped) await sideNote('ll', [s], c.paused ? 'Main was paused by hand' : !series ? `${cn} is not one of live's coins` : cfgL.llBuy !== 1 ? 'Late lock is off for live' : !llOn(cfgL, cn, now) ? 'this time is switched off in live\'s schedule' : 'it did not meet live\'s own Late lock settings', now); continue; }
+      tr[1]++; llTry.set(s.tk, tr); mpBusy = true; mpWho = 'll';
       try {
         const avgN = walk(asks, BOOK_N), ser = series || scanSeries().find(x => coin(x) === cn) || ('KX' + cn + '15M');
         const r = { lad: asks.slice(0, 10).map(([p0, q0]) => [Math.round(p0 * 1000), Math.round(q0)]), ticker: s.tk, late: 1, series: ser, at: Date.now(), close: s.close, left: +left.toFixed(2), side: s.leader, ask, depthAtAsk: asks[0][1], avgN: avgN == null ? null : +avgN.toFixed(4), strike: s.strike, title: null, ya: b.yesAsks[0]?.[0] ?? null, na: b.noAsks[0]?.[0] ?? null, depth: asks.reduce((q0, x) => q0 + x[1], 0), vol: v, src: 'cloud' };
@@ -2387,7 +2388,7 @@ export function createKalshi(state, env, keep) {
   // and every pick here sits under it by design. One try a market.
   const BCL = { id: 'bc', name: 'BTC catch-up' }, bcDone = new Map();
   const bcOk = (cfg, cn, t) => cfg.bcBuy === 1 && (!cfg.coins?.length || cfg.coins.includes(cn)) && !offAt(cfg, t, etHour);
-  async function bcLive(out, now, fast) { if (mpBusy) return; mpBusy = true; try { await bcLive1(out, now, fast); } finally { mpBusy = false; } }
+  async function bcLive(out, now, fast) { if (mpBusy) return fast ? undefined : sideBusy('bc', out, now); mpBusy = true; mpWho = 'bc'; try { await bcLive1(out, now, fast); } finally { mpBusy = false; } }
   const bcNow = (cfg, cn, t) => bcOk(cfg, cn, t) && cfg.bcWait !== 1, bcThen = (cfg, cn, t) => bcOk(cfg, cn, t) && cfg.bcWait === 1;   // MC 2026-12-28 buys at once, or waits two minutes (note at bcWok)
   async function bcLive1(out, now, fast) {
     const c = ctl(); if (!c.enabled || c.autoPause || !hasKeys() || entryBusy) return;
@@ -2546,7 +2547,7 @@ export function createKalshi(state, env, keep) {
   async function msAtCheck() { const now = Date.now(), out = [];
     for (const r of rec.values()) { if (r.result || !r.side || r.ask == null || !(r.close - now >= MS.chkL * 60000 && r.close - now <= 10.05 * 60000)) continue; out.push({ coin: coin(r.series), tk: r.ticker, close: r.close, strike: r.strike ?? null, leader: r.side, lask: r.ask }); }
     if (!out.length) return; try { await msLive(out, now); } catch (e) { say('Market sweep buy error: ' + e.message); } try { await msLook(out, Date.now()); } catch (e) { say('Market sweep log error: ' + e.message); } }
-  async function msLive(out, now) { if (mpBusy) return; mpBusy = true; try { await msLive1(out, now); } finally { mpBusy = false; } }
+  async function msLive(out, now) { if (mpBusy) return sideBusy('ms', out, now); mpBusy = true; mpWho = 'ms'; try { await msLive1(out, now); } finally { mpBusy = false; } }
   async function msLive1(out, now) {
     const c = ctl(); if (!c.enabled || c.autoPause || !hasKeys() || entryBusy) return;
     if ((cfgL.msBuy !== 1 || c.paused) && !books.msAny(cfgL)) return;
@@ -2576,7 +2577,7 @@ export function createKalshi(state, env, keep) {
     }
   }
   const scOk = (cfg, cn, t) => cfg.scBuy === 1 && (!cfg.coins?.length || cfg.coins.includes(cn)) && !offAt(cfg, t, etHour);
-  async function scLive(out, now) { if (mpBusy) return; mpBusy = true; try { await scLive1(out, now); } finally { mpBusy = false; } }
+  async function scLive(out, now) { if (mpBusy) return sideBusy('sc', out, now); mpBusy = true; mpWho = 'sc'; try { await scLive1(out, now); } finally { mpBusy = false; } }
   async function scLive1(out, now) {
     const c = ctl(); if (!c.enabled || c.autoPause || !hasKeys() || entryBusy) return;
     if ((cfgL.scBuy !== 1 || c.paused) && !books.scAny(cfgL)) return;
@@ -2654,7 +2655,18 @@ export function createKalshi(state, env, keep) {
   // tried again, and an account that already has an order in the market is left alone. Nothing here touches paper.
   const MPL = { id: 'mp', name: 'Full Signal pick' }, mpDone = new Map();
   const mpOk = (cfg, cn, now) => cfg.mpBuy === 1 && (!cfg.coins?.length || cfg.coins.includes(cn)) && !offAt(cfg, now, etHour);
-  let mpBusy = false; const mpRead = new Map();
+  let mpBusy = false, mpWho = null; const mpRead = new Map();
+  // MC 2026-12-29 Mitchell, on a BTC card at 7:15 PM: paper took it by Late lock at 98.5c, live had Late lock on with the same bars, all eight
+  // accounts bought nothing, and the card gave the trade check's reason from five minutes before. Every path that gets as far as an
+  // account writes its reason, so the live half was dropped before that. The one gate that drops it in silence is mpBusy: one buy
+  // look at a time, and a look that finds another running gives up its minute. Which one was running is not known for that
+  // market. Now each drop, and each of Late lock's own passes, is kept beside the market for the card (sideWhy: market, rule, when,
+  // why). A record only: nothing here decides a buy.
+  let sideW = null; const sideLoad = async () => { if (!sideW) { try { sideW = (await kv.get('ksidew')) || {}; } catch { sideW = {}; } } return sideW; };
+  const SIDENM = { mp: 'Full Signal', sc: 'Strong cushion', bc: 'BTC catch-up', ms: 'Market sweep', eb: 'Early pick', hl: 'Price held', ll: 'Late lock' };
+  async function sideNote(id, list, why, now) { try { const W = await sideLoad(); for (const [k, v] of Object.entries(W)) if (v.close < now - 3600000) delete W[k];
+    for (const s of list) (W[s.tk] = W[s.tk] || { close: s.close })[id] = [now, why]; await kv.put('ksidew', W); } catch { } }
+  const sideBusy = (id, out, now) => { const who = SIDENM[mpWho] || 'another rule'; say(`${SIDENM[id]} live look skipped: ${who} was still looking`); return sideNote(id, out.filter(s => s.leader && s.close > now), `${who}'s buy look was still running, so ${SIDENM[id]} did not get its look that minute`, now); };
   // MC 2026-12-15 Mitchell saw SOL glow purple at 94c with a 1.8 cushion and nothing was bought. The scanner row keeps only the last
   // answer of the Full Signal look, and a minute later that said "97.4c, outside the band", so the reason at 94c was gone. Every
   // change of answer is now kept for the window (mpLog: time, the leader's ask, the answer), saved once the window has closed
@@ -2665,7 +2677,7 @@ export function createKalshi(state, env, keep) {
     if (now - (mpLogKeep.at || 0) > 3600000) { mpLogKeep.at = now; try { const old = await state.storage.list({ prefix: 'mpl:', end: 'mpl:' + (now - 26 * 3600000), limit: 40 }); if (old.size) await state.storage.delete([...old.keys()]); } catch { } } };
   const mpLooks = async close => { const w = mpLog.get(close) || await state.storage.get('mpl:' + close).catch(() => null); return w ? { close: w.close, coins: w.coins } : { close, coins: {} }; };
   const mpWanted = () => { const c = ctl(); return !!c.enabled && !c.autoPause && hasKeys() && ((cfgL.mpBuy === 1 && !c.paused) || books.mpAny(cfgL)); };
-  async function mpLive(out, now, fast = false) { if (mpBusy) return; mpBusy = true; try { await mpLive1(out, now, fast); } finally { mpBusy = false; } }
+  async function mpLive(out, now, fast = false) { if (mpBusy) return; mpBusy = true; mpWho = 'mp'; try { await mpLive1(out, now, fast); } finally { mpBusy = false; } }
   async function mpLive1(out, now, fast) {
     const c = ctl(); if (!c.enabled || c.autoPause || !hasKeys() || entryBusy) return;
     if ((cfgL.mpBuy !== 1 || c.paused) && !books.mpAny(cfgL)) return;

@@ -2,6 +2,16 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.431 (2026-12-29)
+
+- Open trade cards: the size and price on top, the mark on the chart and paper's payout now show what was really bought. When a later rule bought, they kept the trade check's price. A market nobody bought says "at the trade check".
+- When paper buys by a side rule and live does not, the card says why, or that the rule is off for live.
+- A trade on the other side from the card is named (YES or NO) and its payout is no longer the wrong way round. A live-only trade no longer shows a paper payout.
+- A later buy that paper passed on no longer reads "Paper took it".
+- After the close, Win chance says "too close" when the card says Too close to call, and Margin uses the last-minute average.
+- Shorter reasons, and "All 8 accounts" in place of every name.
+- The tracker keeps a note when a side rule loses its live look because another rule's look was still running. Nothing about buying has changed.
+
 ## 1.3.430 (2026-12-29)
 
 - Price held has a new switch, "Skip near-straight paths", in its group on Paper settings and Live settings. On, it leaves a coin alone when its path at the trade check read 0.7 or more, as Claude's pick does. On for paper. Live starts with it off.
