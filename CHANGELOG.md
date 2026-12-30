@@ -2,6 +2,10 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.439 (2026-12-30)
+
+- Live Home on a wide screen: with After taxes picked, the line dropped to the bottom of the box and left a gap under the cash. It sits right under the cash now.
+
 ## 1.3.438 (2026-12-30)
 
 - Live Home: an "After taxes" dropdown under Kalshi cash. Pick Florida (no state income tax) or Pennsylvania (3.07%) and a federal rate, and it shows your total after an estimated tax on this year's settled profit across every account. Off until you pick a state; the choice is kept on your device. An estimate for planning, not tax advice.
