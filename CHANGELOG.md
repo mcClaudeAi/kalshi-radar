@@ -2,6 +2,10 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.437 (2026-12-30)
+
+- Home: a long rule name on a tile ("Claude's pick, late") was cut off at the tile's edge. It wraps to a second line now.
+
 ## 1.3.436 (2026-12-30)
 
 - Live Home: while trades are open, a smaller line under Kalshi cash shows the total with the open trades added back at cost, and how much is in how many markets. It disappears when nothing is open.
