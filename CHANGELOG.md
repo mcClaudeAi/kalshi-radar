@@ -2,6 +2,12 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.435 (2026-12-30)
+
+- Compare settings with a friend now covers everything. Added to the rules already compared: by hand only, the cash floor, how many sub accounts each side has, every sub account's size, daily loss stop, cash floor and playbook, the profit vault's sweep rule, and each rule a sub account sets differently from its own Main (these used to be listed as "not compared").
+- Values read plainly: holidays and coins as a list, per coin cushions as "ETH 1.4, HYPE 1.6", and "none" where a list was never saved. The early sell and lead rules have their own card instead of "Other".
+- The top line says how many settings were checked in all, so a short sheet means few differences, not few checks.
+
 ## 1.3.434 (2026-12-30)
 
 - Live Home, the chips at the top: one tidy line. "Real money on Kalshi" and the "Full Signal picks on" chip are gone, and the list of every account's name is now a count ("8 of 9 accounts trading") with the names in its tooltip.
