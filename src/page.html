@@ -1706,7 +1706,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}.kx-bkr td,.kx-bkr td *
    is dimmer, and the count and source are in the tooltip and on the rule's sheet. */
 /* MC 2026-12-30 the owner: "displa bug", a tile reading "CLAUDE'S PICK, LA". The name could not wrap and the icon added in 1.3.433 took 19px of
    its line, so the longest name was cut at the tile's edge. A long name takes a second line now, in every tile grid. */
-.lh-spw .lh-sp>span{white-space:normal;overflow:visible;align-items:flex-start;line-height:1.3;overflow-wrap:anywhere}.lh-sp>span .rico{margin-top:1px}
+.lh-spw .lh-sp>span{white-space:normal;overflow:visible;align-items:flex-start;line-height:1.3;overflow-wrap:normal;word-break:normal}.lh-sp>span .rico{margin-top:1px}
 .lh-exp b{font-weight:700;color:var(--ink2)}.lh-spw>.lh-sp{align-self:stretch;align-content:start}.lh-exp.few b{font-weight:600;color:var(--mute)}
 .lh-sp>span .rico{flex:none;width:13px;height:13px;color:var(--c);filter:drop-shadow(0 0 4px color-mix(in srgb,var(--c) 55%,transparent))}
 .lh-sp::before{content:"";position:absolute;left:0;top:9px;bottom:9px;width:3px;border-radius:0 3px 3px 0;background:linear-gradient(180deg,var(--c),color-mix(in srgb,var(--c) 35%,transparent));box-shadow:0 0 12px color-mix(in srgb,var(--c) 70%,transparent)}
@@ -1761,10 +1761,15 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}.kx-bkr td,.kx-bkr td *
     wrap inside it, so the tiles keep their columns. */
  .lh-cash>.lh-pend,.lh-cash>.lh-tax{width:0;min-width:100%;max-width:none}.lh-pend .wo small{white-space:normal;display:block;margin:1px 0 0}
  .lh-cash>.lh-accs{grid-column:2;grid-row:1/span 5;margin-top:0;grid-template-columns:repeat(auto-fill,minmax(164px,1fr))}
- .lh-today{display:grid;grid-template-columns:minmax(240px,300px) minmax(0,1fr);grid-template-rows:auto auto auto auto 1fr;column-gap:34px;align-content:start}
+ .lh-today{display:grid;grid-template-columns:minmax(200px,300px) minmax(0,1.9fr);grid-template-rows:auto auto auto auto 1fr;column-gap:34px;align-content:start}
  .lh-today>.lh-th,.lh-today>b,.lh-today>.lh-hl{grid-column:1}.lh-today>.lh-th{grid-row:1}.lh-today>b{grid-row:2}.lh-today>.lh-hl{grid-row:3}
  .lh-today>.lh-tl2{grid-column:2;grid-row:1/span 5}.lh-today>.lh-day{grid-column:1;grid-row:4}.lh-today>.kxg{grid-column:1;grid-row:5;align-self:end;margin-top:14px}.lh-today>.lh-ph{grid-column:1/-1}
- .lh-today .lh-spw{grid-template-columns:repeat(4,minmax(0,1fr))}
+ /* MC 2026-12-30 the owner: "steve is having display issue on laptop screen, need this format fixed, widescreen is fine". On a laptop the Today
+    box is the wide layout but only about 700px across (the accounts panel sits beside it), and four tiles a row came to 80px
+    each: names broke mid word ("STRON G CUSHI ON") and the count ran into the result ("11+$32.19"). Still four a row where
+    there is room, but a tile is never under 136px now, so a narrow box drops to three or two a row, and the left column
+    gives up some width first. Names break only between words (the mid word break came from the wrap added in 1.3.437). */
+ .lh-today .lh-spw{grid-template-columns:repeat(auto-fit,minmax(max(136px,(100% - 30px)/4),1fr))}
  /* MC 2026-12-28 the owner, on the wide Today box: "we have some number formatting issues on web" and "i like the layout, but make it
     look immersive". The result ("+$101.24") shared a row with the won and lost line, which cannot wrap, so in a narrow tile it
     was pushed out past the border. It sits beside the count now and the won and lost line has the row under it to itself. Same
@@ -7201,6 +7206,20 @@ function kxLiveHero(K,lv){if(lv?.hidden)return `<section class="kx-hero2"><div c
     const now=Date.now(),row=(nm,R,tot)=>{const k=R.length,w=R.filter(x=>x[6]).length,nt=tot??R.reduce((a,x)=>a+(+x[5]||0),0),r=k?w/k:0;
       return `<div class="kx-s3r"><span class="kx-s3n">${nm}</span><b class="${k?(r>=be?'pos':'neg'):''}">${k?(r*100).toFixed(1)+'%':'–'}</b><span>${k?`${n0(w)} · ${n0(k-w)}`:'none'}</span><b class="${cls(k?nt/k:0)}">${k?usd(nt/k):'–'}</b><b class="${cls(k?nt:0)}">${k?usd(nt):'–'}</b></div>`};
     return `<div class="kx-s3"><div class="kx-s3r kx-s3h"><span></span><span>Win rate <em>need ${(be*100).toFixed(1)}%</em></span><span>Won · lost</span><span>Average trade</span><span>Profit</span></div>${row('7 days',h.filter(x=>x[0]>=now-7*864e5))}${row('30 days',h.filter(x=>x[0]>=now-30*864e5))}${row('All time',h,net)}</div>`})()}
+   ${(()=>{
+    // important to see on home page for my account tracking". A row of three above them, from the same settled trades as the
+    // table (hist: close, coin, side, price, contracts, result, won). Average buy price is weighted by contracts and carries
+    // the win rate that price needs after Kalshi's fee (7% of price times one minus price), since a cent of price moves the
+    // bar by about a point. Wins in a row and the last loss, because one loss at these prices is some 19 wins. And how far
+    // the account sits under its own best settled total, with the deepest it has been, which the win rate alone hides.
+    const H=[...h].sort((x,y)=>x[0]-y[0]),now=Date.now(),avg=R=>{let a=0,q=0;for(const x of R)if(x[3]>0&&x[4]>0){a+=x[3]*x[4];q+=+x[4]}return q?a/q:null},c1=v=>v==null?'\u2013':(v*100).toFixed(1)+'\u00a2',need=v=>v+.07*v*(1-v);
+    const a7=avg(H.filter(x=>x[0]>=now-7*864e5)),a30=avg(H.filter(x=>x[0]>=now-30*864e5)),aT=avg(H.filter(x=>kxDayL(x[0])===kxToday())),aM=a7??a30;
+    let run=0;for(let i=H.length-1;i>=0&&H[i][6];i--)run++;const ll=H.length>run?H[H.length-1-run]:null;
+    let cum=0,pk=0,pkAt=null,wd=0,wdAt=null;for(const x of H){cum+=+x[5]||0;if(cum>pk){pk=cum;pkAt=x[0]}if(cum-pk<wd){wd=cum-pk;wdAt=x[0]}}const off=cum-pk;
+    return `<div class="kx-st kx-st3">
+    <div title="What you paid a contract, weighted by contracts, on Main's settled trades"><div class="kx-ml">Average buy price</div><b>${c1(aM)} <em>${aM!=null?`needs ${(need(aM)*100).toFixed(1)}% wins`:''}</em></b><small>${a7!=null?'last 7 days':'last 30 days'} \u00b7 today ${c1(aT)}${a7!=null?` \u00b7 30 days ${c1(a30)}`:''}</small></div>
+    <div title="Settled trades on Main, newest first, counted back to the last loss"><div class="kx-ml">Wins in a row</div><b class="${run?'pos':''}">${H.length?n0(run):'\u2013'}</b><small>${ll?`last loss ${dd(ll[0])}, ${esc(ll[1])} ${usd(ll[5])}`:H.length?'no loss on record':'none settled yet'}</small></div>
+    <div title="Main's settled total against the highest it has reached"><div class="kx-ml">Off the peak</div><b class="${off<-.005?'neg':H.length?'pos':''}">${!H.length?'\u2013':off<-.005?usd(off):'At a new high'}</b><small>${!H.length?'none settled yet':off<-.005?`peak was ${dd(pkAt)}`:''}${H.length&&wd<-.005?`${off<-.005?' \u00b7 ':''}deepest ${usd(wd)}, ${dd(wdAt)}`:''}</small></div></div>`})()}
    <div class="kx-st kx-st3">
     <div><div class="kx-ml">Filled</div><b>${want?Math.round(got/want*100)+'%':'–'}</b>${bar(want?got/want:0,'var(--kx)')}<small>${n0(got)} of ${n0(want)} contracts · ${nf} no fill${nf===1?'':'s'}</small></div>
     <div><div class="kx-ml">Price vs paper</div><b class="${slip==null?'':slip>.05?'neg':'pos'}">${slip==null?'–':(slip>0?'+':'')+slip.toFixed(2)+'¢'}</b><small>${lag!=null?`orders out ${lag.toFixed(2)}s after the price`:'per filled order'}</small></div>
@@ -8254,7 +8273,7 @@ function kxAutoUpd(){let repo='';try{repo=localStorage.getItem('kr-repo')||''}ca
     try{localStorage.setItem('kr-repo',r)}catch{}window.open(`https://github.com/${r}/new/main?filename=${encodeURIComponent('.github/workflows/update.yml')}&value=${encodeURIComponent(KR_WF)}`,'_blank','noopener');closeModal()}}
 // MC 2026-11-08 version and update check. Each copy updates itself once a day from the stable branch (GitHub Action in the repo);
 // this only tells the owner whether a newer release is out and when it will arrive.
-const KR_VERSION='1.3.441',KR_DATE='Dec 30, 2026';
+const KR_VERSION='1.3.442',KR_DATE='Dec 30, 2026';
 async function kxVerCheck(){const e=$('#kxver');if(!e)return;try{const r=await fetch('https://raw.githubusercontent.com/mcClaudeAi/kalshi-radar/stable/VERSION',{cache:'no-store'});if(!r.ok)return;const v=(await r.text()).trim();
   const cmp=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)-(y[i]||0)}return 0};
   e.innerHTML=cmp(v,KR_VERSION)>0?`<span class="warn">Version ${esc(v)} is out.</span> It installs on its own within the hour. <a href="#" onclick="kxUpdNow();return false">Update now</a>`:`released ${KR_DATE} · up to date`}catch{}}

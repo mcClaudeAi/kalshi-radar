@@ -2,6 +2,11 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.442 (2026-12-30)
+
+- Home on a laptop screen: the rule tiles in the Today box were squeezed to four a row, breaking names mid word and running the count into the result. A tile now keeps a minimum width and the box drops to three or two a row when it is narrow. Wide screens are unchanged.
+- Live Home, three new figures above Filled, Price vs paper and Daily stop: your average buy price (last 7 days, today and 30 days, with the win rate that price needs), wins in a row with the last loss, and how far the account is off its best settled total with the deepest it has been.
+
 ## 1.3.441 (2026-12-30)
 
 - Live Home on a wide screen: with trades open or settling, the lines under Kalshi cash pushed the account tiles into one narrow column and stretched the box. Those lines wrap under the cash now and the tiles keep their columns.
