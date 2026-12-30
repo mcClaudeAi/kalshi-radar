@@ -2,6 +2,10 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.434 (2026-12-30)
+
+- Live Home, the chips at the top: one tidy line. "Real money on Kalshi" and the "Full Signal picks on" chip are gone, and the list of every account's name is now a count ("8 of 9 accounts trading") with the names in its tooltip.
+
 ## 1.3.433 (2026-12-30)
 
 - Home, Today box: every rule now has its own colour and its own small mark, the same on its tile, the share bar, the Rule column in Trades, the rule's sheet and its settings group. Claude's pick late, Strong cushion, Market sweep and Late lock were all greens and teals before.

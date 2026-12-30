@@ -7133,8 +7133,11 @@ function kxLiveHero(K,lv){if(lv?.hidden)return `<section class="kx-hero2"><div c
   const onA=kxAccts().filter(x=>x.on),hardA=onA.filter(x=>x.stopped),goA=onA.filter(x=>!x.stopped),warnM=bk.length&&!lv.err&&hardA.length&&(onA.length>1||!hardA[0].main);
   if(warnM){const nm=L=>L.length<3?L.join(' and '):L.slice(0,-1).join(', ')+' and '+L[L.length-1];soft=goA.length>0;
     warn=`<div class="lh-wl">${goA.length?'':'<p><b>Not trading right now.</b></p>'}${hardA.map(x=>`<p><b>${esc(x.name)}</b> ${esc(kxStopShort(x.stopped))}.</p>`).join('')}${goA.length?`<p class="go"><b>Still trading:</b> ${esc(nm(goA.map(x=>x.name)))}.</p>`:''}</div>`}
+  // either". Out: "Real money on Kalshi" (the Live On pill beside it says the same, now its tooltip), the Full Signal chip (its
+  // tile below shows whether it is on) and the row of every account's name, which wrapped to a second line at nine accounts.
+  // That is a count now, "8 of 9 accounts trading", with the names on and off in the tooltip and on the account tiles below.
   return `<section class="kx-hero2 kx-hlive lh" style="--hero:${net>=0?'var(--good)':'var(--bad)'}"><div class="kx-grid"></div><div class="kx-heq" id="kxheq"></div>
-   <div class="lh-top"><div class="lh-status"><span class="lh-live ${st[0]}"><i></i>${st[1]}</span><span class="lh-chip lh-rm">Real money on Kalshi</span>${lv.on?`<span class="lh-chip"><b>$${lv.size}</b> a trade</span>`:''}${kxMpChip(lv)}${kxCmpChip()}${kxNewsChip(lv)}${bk.length?`<span class="lh-chip lh-accl">${[lv.on?'Main':null,...onB.map(b=>esc(b.name))].filter(Boolean).join(' + ')||'No account trading'}${bk.length>onB.length?` · ${bk.length-onB.length} off`:''}</span>`:''}</div>
+   <div class="lh-top"><div class="lh-status"><span class="lh-live ${st[0]}"><i></i>${st[1]}</span>${lv.on?`<span class="lh-chip" title="Real money on Kalshi"><b>$${lv.size}</b> a trade</span>`:''}${bk.length?(()=>{const on=[lv.on?'Main':null,...onB.map(b=>b.name)].filter(Boolean),off=[lv.on?null:'Main',...bk.filter(b=>!onB.includes(b)).map(b=>b.name)].filter(Boolean);return `<span class="lh-chip lh-accl" title="${esc('Trading: '+(on.join(', ')||'none')+(off.length?'. Off: '+off.join(', '):''))}">${on.length?`<b>${on.length}</b> of ${bk.length+1} accounts trading`:'No account trading'}</span>`})():''}${kxCmpChip()}${kxNewsChip(lv)}</div>
     <div class="kx-next" id="kxnext"><div class="kx-ring"><svg viewBox="0 0 64 64"><circle class="bg" cx="32" cy="32" r="28"/><circle class="fg" cx="32" cy="32" r="28" style="stroke-dashoffset:176"/></svg><b>–</b></div><div><small>Next trade check</small><span>at :05, :20, :35 and :50</span></div></div></div>
    <div class="lh-src lh-src-hero"></div>
    ${warn?`<div class="lh-warn${soft?' soft':''}${warnM?' multi':''}"><i></i>${warn}</div>`:''}
@@ -8203,7 +8206,7 @@ function kxAutoUpd(){let repo='';try{repo=localStorage.getItem('kr-repo')||''}ca
     try{localStorage.setItem('kr-repo',r)}catch{}window.open(`https://github.com/${r}/new/main?filename=${encodeURIComponent('.github/workflows/update.yml')}&value=${encodeURIComponent(KR_WF)}`,'_blank','noopener');closeModal()}}
 // MC 2026-11-08 version and update check. Each copy updates itself once a day from the stable branch (GitHub Action in the repo);
 // this only tells the owner whether a newer release is out and when it will arrive.
-const KR_VERSION='1.3.433',KR_DATE='Dec 30, 2026';
+const KR_VERSION='1.3.434',KR_DATE='Dec 30, 2026';
 async function kxVerCheck(){const e=$('#kxver');if(!e)return;try{const r=await fetch('https://raw.githubusercontent.com/mcClaudeAi/kalshi-radar/stable/VERSION',{cache:'no-store'});if(!r.ok)return;const v=(await r.text()).trim();
   const cmp=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)-(y[i]||0)}return 0};
   e.innerHTML=cmp(v,KR_VERSION)>0?`<span class="warn">Version ${esc(v)} is out.</span> It installs on its own within the hour. <a href="#" onclick="kxUpdNow();return false">Update now</a>`:`released ${KR_DATE} · up to date`}catch{}}
