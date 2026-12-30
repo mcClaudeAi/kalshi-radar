@@ -2,6 +2,10 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.436 (2026-12-30)
+
+- Live Home: while trades are open, a smaller line under Kalshi cash shows the total with the open trades added back at cost, and how much is in how many markets. It disappears when nothing is open.
+
 ## 1.3.435 (2026-12-30)
 
 - Compare settings with a friend now covers everything. Added to the rules already compared: by hand only, the cash floor, how many sub accounts each side has, every sub account's size, daily loss stop, cash floor and playbook, the profit vault's sweep rule, and each rule a sub account sets differently from its own Main (these used to be listed as "not compared").
