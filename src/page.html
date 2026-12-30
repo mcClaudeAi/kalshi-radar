@@ -1754,6 +1754,12 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}.kx-bkr td,.kx-bkr td *
     to an empty row above and one below, so the label, cash, open trades and taxes stay together in the middle. */
  .lh-cash{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:1fr auto auto auto 1fr;column-gap:36px;align-items:center}
  .lh-cash>.kx-ml{grid-column:1;grid-row:1;align-self:end}.lh-cash>.kx-bal{grid-column:1;grid-row:2}.lh-cash>.lh-pend{grid-column:1;grid-row:3;align-self:start}.lh-cash>.lh-tax{grid-column:1;grid-row:4;align-self:start;max-width:440px;margin:8px 0 0}
+ /* MC 2026-12-30 the owner, with six markets open and 40 positions settling: "somethings off here, maybe during settling". The lines under the
+    cash set the width of this column: laid end to end (open trades, settling, paying out) they asked for 690px, which left the
+    account tiles 310px, one tile wide, and a box three times its height with the cash floating in the middle. It only showed
+    with trades open, and the open trades line added today made it worse. These lines now take the width of the cash figure and
+    wrap inside it, so the tiles keep their columns. */
+ .lh-cash>.lh-pend,.lh-cash>.lh-tax{width:0;min-width:100%;max-width:none}.lh-pend .wo small{white-space:normal;display:block;margin:1px 0 0}
  .lh-cash>.lh-accs{grid-column:2;grid-row:1/span 5;margin-top:0;grid-template-columns:repeat(auto-fill,minmax(164px,1fr))}
  .lh-today{display:grid;grid-template-columns:minmax(240px,300px) minmax(0,1fr);grid-template-rows:auto auto auto auto 1fr;column-gap:34px;align-content:start}
  .lh-today>.lh-th,.lh-today>b,.lh-today>.lh-hl{grid-column:1}.lh-today>.lh-th{grid-row:1}.lh-today>b{grid-row:2}.lh-today>.lh-hl{grid-row:3}
@@ -8248,7 +8254,7 @@ function kxAutoUpd(){let repo='';try{repo=localStorage.getItem('kr-repo')||''}ca
     try{localStorage.setItem('kr-repo',r)}catch{}window.open(`https://github.com/${r}/new/main?filename=${encodeURIComponent('.github/workflows/update.yml')}&value=${encodeURIComponent(KR_WF)}`,'_blank','noopener');closeModal()}}
 // MC 2026-11-08 version and update check. Each copy updates itself once a day from the stable branch (GitHub Action in the repo);
 // this only tells the owner whether a newer release is out and when it will arrive.
-const KR_VERSION='1.3.440',KR_DATE='Dec 30, 2026';
+const KR_VERSION='1.3.441',KR_DATE='Dec 30, 2026';
 async function kxVerCheck(){const e=$('#kxver');if(!e)return;try{const r=await fetch('https://raw.githubusercontent.com/mcClaudeAi/kalshi-radar/stable/VERSION',{cache:'no-store'});if(!r.ok)return;const v=(await r.text()).trim();
   const cmp=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)-(y[i]||0)}return 0};
   e.innerHTML=cmp(v,KR_VERSION)>0?`<span class="warn">Version ${esc(v)} is out.</span> It installs on its own within the hour. <a href="#" onclick="kxUpdNow();return false">Update now</a>`:`released ${KR_DATE} · up to date`}catch{}}

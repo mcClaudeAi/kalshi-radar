@@ -2,6 +2,10 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.441 (2026-12-30)
+
+- Live Home on a wide screen: with trades open or settling, the lines under Kalshi cash pushed the account tiles into one narrow column and stretched the box. Those lines wrap under the cash now and the tiles keep their columns.
+
 ## 1.3.440 (2026-12-30)
 
 - The reading box on a coin's chart now spells out both early sells in full. Low: the cushion for the time left under your bar while Kalshi still pays your set price or more. High: Kalshi at 98.5¢+ with the cushion under your bar. A new row shows what Kalshi pays for your side right now.
