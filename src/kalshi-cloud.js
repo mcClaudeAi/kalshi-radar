@@ -2018,7 +2018,7 @@ export function createKalshi(state, env, keep) {
   // floor, window cap, schedule and the maximum price apply; the minimum price does not (these start at 85c by design). Each
   // account's own switch and bars (ebBuy, ebZ, ebMin, ebMax, ebSame). One try a market.
   const ebOk = (cfg, cn, t) => cfg.ebBuy === 1 && (!cfg.coins?.length || cfg.coins.includes(cn)) && !offAt(cfg, t, etHour);
-  async function ebLive(out, now) { if (mpBusy) return sideBusy('eb', out, now); mpBusy = true; mpWho = 'eb'; try { await ebLive1(out, now); } finally { mpBusy = false; } }
+  async function ebLive(out, now) { return sideTurn('eb', out, now, t => ebLive1(out, t)); }
   async function ebLive1(out, now) {
     const c = ctl(); if (!c.enabled || c.autoPause || !hasKeys() || entryBusy) return;
     if ((cfgL.ebBuy !== 1 || c.paused) && !books.ebAny(cfgL)) return;
@@ -2129,7 +2129,7 @@ export function createKalshi(state, env, keep) {
   const HLL = { id: 'hl', name: 'Price held' }, hlDone = new Map();
   const hlOf = cfg => ({ z: Math.max(HL.z, Number(cfg?.hlZ) || HL.zOk), cap: Math.min(HL.cap, Math.max(0.9, Number(cfg?.hlMax) || HL.cap)), z2: Math.max(0, Number(cfg?.hlZ2) || 0) });
   const hlOn = (cfg, cn, t) => cfg.hlBuy === 1 && (!cfg.coins?.length || cfg.coins.includes(cn)) && !offAt(cfg, t, etHour) && !holOff(cfg, t, etHour);
-  async function hlLive(out, now) { if (mpBusy) return sideBusy('hl', out, now); mpBusy = true; mpWho = 'hl'; try { await hlLive1(out, now); } finally { mpBusy = false; } }
+  async function hlLive(out, now) { return sideTurn('hl', out, now, t => hlLive1(out, t)); }
   async function hlLive1(out, now) {
     const c = ctl(); if (!c.enabled || c.autoPause || !hasKeys() || entryBusy) return;
     if ((cfgL.hlBuy !== 1 || c.paused) && !books.hlAny(cfgL)) return;
@@ -2194,8 +2194,8 @@ export function createKalshi(state, env, keep) {
     // MC 2026-12-27 its first live window (5:25 PM) drew "429, too many requests" from Coinbase on four of the nine readings: they went
     // out back to back. A quarter second between them now; a reading that comes back stale still counts as no reading.
     const vm = new Map(), vOf = async s => { if (!vm.has(s.coin)) { let v = null; if (vm.size) await new Promise(r => setTimeout(r, 250)); try { v = await volAt(s.coin, s.strike, s.leader); } catch { } vm.set(s.coin, v && v.z != null && v.src !== 'stale' ? v : null); } return vm.get(s.coin); };
-    const c = ctl(), llWant = c.enabled && ((cfgL.llBuy === 1 && !c.paused) || books.llAny(cfgL)), heldBy = mpBusy ? mpWho : null, liveOk = c.enabled && !c.autoPause && hasKeys() && !entryBusy && !mpBusy && ((cfgL.llBuy === 1 && !c.paused) || books.llAny(cfgL));
-    let k = 0;
+    const c = ctl(), llWant = c.enabled && ((cfgL.llBuy === 1 && !c.paused) || books.llAny(cfgL)), liveOk = c.enabled && !c.autoPause && hasKeys() && !entryBusy && ((cfgL.llBuy === 1 && !c.paused) || books.llAny(cfgL));
+    let k = 0, noTurn = false;
     for (const s of C.sort((a, b) => b.lask - a.lask)) {
       const v = await vOf(s); if (!v) continue; const left0 = (s.close - now) / 60000, zt0 = v.z * Math.sqrt(10 / left0); if (zt0 < LL.zt - 1e-9) continue;
       const O = []; for (const o of out) { if (o.coin === s.coin || !o.leader || !(o.strike > 0) || !CBPID[o.coin]) continue; const vo = await vOf(o); if (vo) O.push(o.leader === s.leader ? vo.z : -vo.z); }
@@ -2206,22 +2206,31 @@ export function createKalshi(state, env, keep) {
       const row = { tk: s.tk, c: s.coin, at: now, close: s.close, side: s.leader, strike: s.strike, ask, px: +a.toFixed(4), n, z: v.z, zt, oth, mg: v.margin ?? null, left: +left.toFixed(1) };
       llRows.push(row); llSave(etDay(s.close)); viewDirty = true;
       if (!llRows.some(r => r !== row && r.tk === s.tk)) say(`${s.tk} ${s.leader.toUpperCase()} at ${(ask * 100).toFixed(1)}c <- Late lock (log): cushion ${v.z} (${zt} for the time left), other coins ${oth}, ${left.toFixed(1)} min left`);
-      if (!liveOk || mpBusy) { if (llWant && llFits(cfgL, row)) { const w = SIDENM[mpBusy ? mpWho : heldBy]; await sideNote('ll', [s], c.autoPause ? 'automatic buying was paused' : w ? `${w}'s buy look was still running, so Late lock did not get its look that minute` : entryBusy ? 'the trade check was still running' : 'live was not ready to send an order', now); } continue; }
+      if (!liveOk) { if (llWant && llFits(cfgL, row)) await sideNote('ll', [s], c.autoPause ? 'automatic buying was paused' : entryBusy ? 'the trade check was still running' : 'live was not ready to send an order', now); continue; }
       const cn = s.coin, series = liveSeries().find(x => coin(x) === cn) || null, p = L.get(s.tk), tr = llTry.get(s.tk) || [s.close + 60000, 0]; if (tr[1] >= 2) continue;
-      const okZ = (cfg, cn2, t) => llOn(cfg, cn2, t) && llFits(cfg, row);   // each account's own bars
-      const mainWants = !!series && !c.paused && okZ(cfgL, cn, now) && (!p || !!p.skipped), bkWants = books.scOpen(s.tk, cn, now, cfgL, okZ); if (!mainWants && !bkWants) { if (!p || p.skipped) await sideNote('ll', [s], c.paused ? 'Main was paused by hand' : !series ? `${cn} is not one of live's coins` : cfgL.llBuy !== 1 ? 'Late lock is off for live' : !llOn(cfgL, cn, now) ? 'this time is switched off in live\'s schedule' : 'it did not meet live\'s own Late lock settings', now); continue; }
-      tr[1]++; llTry.set(s.tk, tr); mpBusy = true; mpWho = 'll';
+      let cur = row, B = b, AS = asks, V = v;   // what the buy goes by: the log's look, or a new read after a wait for the turn
+      const okZ = (cfg, cn2, t) => llOn(cfg, cn2, t) && llFits(cfg, cur);   // each account's own bars
+      const wants = () => [!!series && !c.paused && okZ(cfgL, cn, now) && (!p || !!p.skipped), books.scOpen(s.tk, cn, now, cfgL, okZ)];
+      let [mainWants, bkWants] = wants(); if (!mainWants && !bkWants) { if (!p || p.skipped) await sideNote('ll', [s], c.paused ? 'Main was paused by hand' : !series ? `${cn} is not one of live's coins` : cfgL.llBuy !== 1 ? 'Late lock is off for live' : !llOn(cfgL, cn, now) ? 'this time is switched off in live\'s schedule' : 'it did not meet live\'s own Late lock settings', now); continue; }
+      const w = noTurn ? -1 : await turn('ll'); if (w < 0) { noTurn = true;   /* one wait a minute: the next coin of this look does not wait another 5 seconds */ await sideNote('ll', [s], `${SIDENM[mpWho] || 'another rule'}'s buy look was still running after ${TURN_MS / 1000} seconds, so Late lock did not get its look that minute`, now); continue; }
       try {
-        const avgN = walk(asks, BOOK_N), ser = series || scanSeries().find(x => coin(x) === cn) || ('KX' + cn + '15M');
-        const r = { lad: asks.slice(0, 10).map(([p0, q0]) => [Math.round(p0 * 1000), Math.round(q0)]), ticker: s.tk, late: 1, series: ser, at: Date.now(), close: s.close, left: +left.toFixed(2), side: s.leader, ask, depthAtAsk: asks[0][1], avgN: avgN == null ? null : +avgN.toFixed(4), strike: s.strike, title: null, ya: b.yesAsks[0]?.[0] ?? null, na: b.noAsks[0]?.[0] ?? null, depth: asks.reduce((q0, x) => q0 + x[1], 0), vol: v, src: 'cloud' };
-        say(`${s.tk} ${s.leader.toUpperCase()} at ${(ask * 100).toFixed(1)}c <- Late lock: cushion ${v.z} (${zt} for the time left), other coins ${oth}, ${left.toFixed(1)} min left`);
+        if (w > 150) {   // waited: the cushion and the price are read again, and every account is held to its bars on those
+          if (entryBusy) { await sideNote('ll', [s], 'the trade check started while it waited for its turn', now); continue; }
+          let v2 = null; try { v2 = await volAt(s.coin, s.strike, s.leader); } catch { } const b2 = book(await get(`/markets/${s.tk}/orderbook`)), as2 = s.leader === 'yes' ? b2.yesAsks : b2.noAsks, ask2 = as2[0]?.[0], left2 = (s.close - Date.now()) / 60000;
+          if (!v2 || v2.z == null || v2.src === 'stale' || ask2 == null) { await sideNote('ll', [s], `after ${(w / 1000).toFixed(1)} seconds waiting for its turn there was no fresh reading, so it did not buy`, now); continue; }
+          cur = { ...row, ask: ask2, z: v2.z, zt: +(v2.z * Math.sqrt(10 / Math.max(left2, 0.5))).toFixed(2), left: +left2.toFixed(1) }; B = b2; AS = as2; V = v2; [mainWants, bkWants] = wants();
+          if (!(ask2 >= LL.lo - 1e-9 && ask2 <= LL.hi + 1e-9) || left2 < LL.l0 - 0.3 || (!mainWants && !bkWants)) { say(`${s.tk} Late lock: after a ${(w / 1000).toFixed(1)} s wait the price is ${(ask2 * 100).toFixed(1)}c and the cushion ${cur.zt} for the time left, no longer a buy`); await sideNote('ll', [s], `after ${(w / 1000).toFixed(1)} seconds waiting for its turn the price was ${(ask2 * 100).toFixed(1)}c and the cushion ${cur.zt}, which no longer met the settings`, now); continue; } }
+        tr[1]++; llTry.set(s.tk, tr);
+        const avgN = walk(AS, BOOK_N), ser = series || scanSeries().find(x => coin(x) === cn) || ('KX' + cn + '15M');
+        const r = { lad: AS.slice(0, 10).map(([p0, q0]) => [Math.round(p0 * 1000), Math.round(q0)]), ticker: s.tk, late: 1, series: ser, at: Date.now(), close: s.close, left: +((s.close - Date.now()) / 60000).toFixed(2), side: s.leader, ask: cur.ask, depthAtAsk: AS[0][1], avgN: avgN == null ? null : +avgN.toFixed(4), strike: s.strike, title: null, ya: B.yesAsks[0]?.[0] ?? null, na: B.noAsks[0]?.[0] ?? null, depth: AS.reduce((q0, x) => q0 + x[1], 0), vol: V, src: 'cloud' };
+        say(`${s.tk} ${s.leader.toUpperCase()} at ${(cur.ask * 100).toFixed(1)}c <- Late lock: cushion ${V.z} (${cur.zt} for the time left), other coins ${oth}, ${cur.left.toFixed(1)} min left`);
         const sends = [], missed = [];
         if (mainWants) { const prev = L.get(s.tk); if (prev) L.delete(s.tk);
           try { await onRule(r, LLL, sends, missed); } catch (e) { fail('Late lock order error: ' + e.message); }
           const x = L.get(s.tk); if (!x) { if (prev) L.set(s.tk, prev); } else { x.late = 1; if (prev?.skipped && !x.skipped) x.was = prev.skipped; saveL(x); } }
         await Promise.all([Promise.all(sends.map(f => f().catch(e => fail('Late lock order error: ' + e.message)))), books.onLate(r, now, LLL, cfgL, cfg => okZ(cfg, cn, now), cfg => coldSet(now, cfg), missed, '+').catch(e => say('books error: ' + e.message))]);
         try { await missCheck(missed); } catch (e) { say('miss check error: ' + e.message); }
-        { const vp = volPick(v), fl = flOf(r, v), mark = x => { if (!x || x.skipped || x.strat !== 'll') return false; x.vol = vp; if (fl) x.fl = fl; if (x.strike == null && s.strike > 0) x.strike = s.strike; return true; };
+        { const vp = volPick(V), fl = flOf(r, V), mark = x => { if (!x || x.skipped || x.strat !== 'll') return false; x.vol = vp; if (fl) x.fl = fl; if (x.strike == null && s.strike > 0) x.strike = s.strike; return true; };
           const x = L.get(s.tk); if (mark(x)) saveL(x); for (const y of books.rowsOf(s.tk)) if (mark(y)) books.saveAny(y); }
       } finally { mpBusy = false; }
     }
@@ -2388,7 +2397,7 @@ export function createKalshi(state, env, keep) {
   // and every pick here sits under it by design. One try a market.
   const BCL = { id: 'bc', name: 'BTC catch-up' }, bcDone = new Map();
   const bcOk = (cfg, cn, t) => cfg.bcBuy === 1 && (!cfg.coins?.length || cfg.coins.includes(cn)) && !offAt(cfg, t, etHour);
-  async function bcLive(out, now, fast) { if (mpBusy) return fast ? undefined : sideBusy('bc', out, now); mpBusy = true; mpWho = 'bc'; try { await bcLive1(out, now, fast); } finally { mpBusy = false; } }
+  async function bcLive(out, now, fast) { if (!fast) return sideTurn('bc', out, now, t => bcLive1(out, t, fast)); if (mpBusy) return; mpBusy = true; mpWho = 'bc'; try { await bcLive1(out, now, fast); } finally { mpBusy = false; } }   // its 10-second looks do not wait, the next is 10 seconds off
   const bcNow = (cfg, cn, t) => bcOk(cfg, cn, t) && cfg.bcWait !== 1, bcThen = (cfg, cn, t) => bcOk(cfg, cn, t) && cfg.bcWait === 1;   // MC 2026-12-28 buys at once, or waits two minutes (note at bcWok)
   async function bcLive1(out, now, fast) {
     const c = ctl(); if (!c.enabled || c.autoPause || !hasKeys() || entryBusy) return;
@@ -2547,7 +2556,7 @@ export function createKalshi(state, env, keep) {
   async function msAtCheck() { const now = Date.now(), out = [];
     for (const r of rec.values()) { if (r.result || !r.side || r.ask == null || !(r.close - now >= MS.chkL * 60000 && r.close - now <= 10.05 * 60000)) continue; out.push({ coin: coin(r.series), tk: r.ticker, close: r.close, strike: r.strike ?? null, leader: r.side, lask: r.ask }); }
     if (!out.length) return; try { await msLive(out, now); } catch (e) { say('Market sweep buy error: ' + e.message); } try { await msLook(out, Date.now()); } catch (e) { say('Market sweep log error: ' + e.message); } }
-  async function msLive(out, now) { if (mpBusy) return sideBusy('ms', out, now); mpBusy = true; mpWho = 'ms'; try { await msLive1(out, now); } finally { mpBusy = false; } }
+  async function msLive(out, now) { return sideTurn('ms', out, now, t => msLive1(out, t)); }
   async function msLive1(out, now) {
     const c = ctl(); if (!c.enabled || c.autoPause || !hasKeys() || entryBusy) return;
     if ((cfgL.msBuy !== 1 || c.paused) && !books.msAny(cfgL)) return;
@@ -2577,7 +2586,7 @@ export function createKalshi(state, env, keep) {
     }
   }
   const scOk = (cfg, cn, t) => cfg.scBuy === 1 && (!cfg.coins?.length || cfg.coins.includes(cn)) && !offAt(cfg, t, etHour);
-  async function scLive(out, now) { if (mpBusy) return sideBusy('sc', out, now); mpBusy = true; mpWho = 'sc'; try { await scLive1(out, now); } finally { mpBusy = false; } }
+  async function scLive(out, now) { return sideTurn('sc', out, now, t => scLive1(out, t)); }
   async function scLive1(out, now) {
     const c = ctl(); if (!c.enabled || c.autoPause || !hasKeys() || entryBusy) return;
     if ((cfgL.scBuy !== 1 || c.paused) && !books.scAny(cfgL)) return;
@@ -2666,7 +2675,19 @@ export function createKalshi(state, env, keep) {
   const SIDENM = { mp: 'Full Signal', sc: 'Strong cushion', bc: 'BTC catch-up', ms: 'Market sweep', eb: 'Early pick', hl: 'Price held', ll: 'Late lock' };
   async function sideNote(id, list, why, now) { try { const W = await sideLoad(); for (const [k, v] of Object.entries(W)) if (v.close < now - 3600000) delete W[k];
     for (const s of list) (W[s.tk] = W[s.tk] || { close: s.close })[id] = [now, why]; await kv.put('ksidew', W); } catch { } }
-  const sideBusy = (id, out, now) => { const who = SIDENM[mpWho] || 'another rule'; say(`${SIDENM[id]} live look skipped: ${who} was still looking`); return sideNote(id, out.filter(s => s.leader && s.close > now), `${who}'s buy look was still running, so ${SIDENM[id]} did not get its look that minute`, now); };
+  const sideBusy = (id, out, now) => { const who = SIDENM[mpWho] || 'another rule'; say(`${SIDENM[id]} live look skipped: ${who} was still looking after ${TURN_MS / 1000} s`); return sideNote(id, out.filter(s => s.leader && s.close > now), `${who}'s buy look was still running after ${TURN_MS / 1000} seconds, so ${SIDENM[id]} did not get its look that minute`, now); };
+  // MC 2026-12-29 Mitchell, asked whether a side rule should wait for its turn when another rule's look is running: "what do you recommend",
+  // then "go ahead". One buy look runs at a time (mpBusy), and a rule that found another one running gave up its minute: Late lock
+  // lost the 7:09 PM BTC buy that way with every bar met. The minute's rules run one after another, so the one in the way is nearly
+  // always Full Signal's 10-second look, which takes a second or two. A side rule now waits for it, up to TURN_MS, and then looks
+  // with the time as it is after the wait. Each of them reads the order book itself before it orders, and Early pick, BTC catch-up
+  // and Late lock read the coin again as well (Late lock in llLook, where its reading was taken before the wait), so the buy is
+  // made on what is true after the wait and only if its bars still hold. Full Signal's own looks do not wait: they come round
+  // every 10 seconds. The trade check is not waited for either (entryBusy), a look that meets it stands down as before.
+  // turn: the wait in ms once it has the look, or -1 when the other look was still running at the end.
+  const TURN_MS = 5000;
+  const turn = async id => { const t0 = Date.now(); while (mpBusy && Date.now() - t0 < TURN_MS) await sleep(100); if (mpBusy) return -1; mpBusy = true; mpWho = id; const w = Date.now() - t0; if (w > 150) say(`${SIDENM[id]} waited ${(w / 1000).toFixed(1)} s for its turn`); return w; };
+  const sideTurn = async (id, out, now, run) => { const w = await turn(id); if (w < 0) return sideBusy(id, out, now); try { await run(w > 150 ? Date.now() : now); } finally { mpBusy = false; } };
   // MC 2026-12-15 Mitchell saw SOL glow purple at 94c with a 1.8 cushion and nothing was bought. The scanner row keeps only the last
   // answer of the Full Signal look, and a minute later that said "97.4c, outside the band", so the reason at 94c was gone. Every
   // change of answer is now kept for the window (mpLog: time, the leader's ask, the answer), saved once the window has closed

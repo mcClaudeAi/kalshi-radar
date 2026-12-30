@@ -2,6 +2,11 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.432 (2026-12-29)
+
+- Live side rules wait for their turn. Only one rule can look for a live buy at a time, and Late lock, Price held, Market sweep, Strong cushion, Early pick and BTC catch-up used to give up their minute when another rule was looking. They now wait up to 5 seconds, then look with the price and time as they are after the wait, and buy only if their settings still hold.
+- If the other look is still running after 5 seconds, the rule skips that minute and the card says so.
+
 ## 1.3.431 (2026-12-29)
 
 - Open trade cards: the size and price on top, the mark on the chart and paper's payout now show what was really bought. When a later rule bought, they kept the trade check's price. A market nobody bought says "at the trade check".
