@@ -2,6 +2,14 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.433 (2026-12-30)
+
+- Home, Today box: every rule now has its own colour and its own small mark, the same on its tile, the share bar, the Rule column in Trades, the rule's sheet and its settings group. Claude's pick late, Strong cushion, Market sweep and Late lock were all greens and teals before.
+- Rule tiles: a coloured spine, a won and lost bar under the count, and a plain "No buys yet" on a rule that has not bought today.
+- The "expected" line is now just the figure. The source and count after it ("· live replay (13)", "· log (28)") are gone from the tile; they are still in the tooltip and on the rule's sheet. A figure resting on fewer than 30 trades is dimmer.
+- The day's result is drawn under the big number as it was made, one step per settled trade.
+- Display only. No change to buying or selling.
+
 ## 1.3.432 (2026-12-29)
 
 - Live side rules wait for their turn. Only one rule can look for a live buy at a time, and Late lock, Price held, Market sweep, Strong cushion, Early pick and BTC catch-up used to give up their minute when another rule was looking. They now wait up to 5 seconds, then look with the price and time as they are after the wait, and buy only if their settings still hold.
