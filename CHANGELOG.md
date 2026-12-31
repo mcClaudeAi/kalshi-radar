@@ -2,6 +2,11 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.446 (2026-12-31)
+
+- Analytics figures, reworked: four lead boxes (win rate against what your prices need, result a trade, profit factor, max drawdown), then the rest grouped as Edge, Pace, Swings and Account, most important first.
+- New figures: average buy price, what one full loss costs in wins, profit a day, trades a day, how far the total is off its peak now, the biggest single loss, and (live, all accounts) the return on the money put in.
+
 ## 1.3.445 (2026-12-31)
 
 - Analytics, the bar under the big number: it now says what it is. Your win rate on the left, the win rate you need on the tick, and the gap in points, drawn on the part of the scale that matters.
