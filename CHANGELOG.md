@@ -2,6 +2,10 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.443 (2026-12-30)
+
+- Phone: the After taxes pickers under Kalshi cash were two tall rows. They share one compact row now.
+
 ## 1.3.442 (2026-12-30)
 
 - Home on a laptop screen: the rule tiles in the Today box were squeezed to four a row, breaking names mid word and running the count into the result. A tile now keeps a minimum width and the box drops to three or two a row when it is narrow. Wide screens are unchanged.
