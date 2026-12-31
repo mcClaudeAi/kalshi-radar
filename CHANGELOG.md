@@ -2,6 +2,12 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.445 (2026-12-31)
+
+- Analytics, the bar under the big number: it now says what it is. Your win rate on the left, the win rate you need on the tick, and the gap in points, drawn on the part of the scale that matters.
+- Live break-even on Analytics was worked out from the size of the average win against the average loss, which read 72% on a week whose few losses were small early sales. It now uses the prices you paid plus Kalshi's fee, the same figure as Home.
+- Analytics on a wide screen: two bar charts in the space under it, profit by day and profit by rule.
+
 ## 1.3.444 (2026-12-31)
 
 - Paper Home: today's High could read above today's result on a day with no losses. A market that closed at exactly midnight was counted in the High and the line under it but not in the day's total. It belongs to the day before, and both now leave it there.
