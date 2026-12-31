@@ -2,6 +2,10 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.444 (2026-12-31)
+
+- Paper Home: today's High could read above today's result on a day with no losses. A market that closed at exactly midnight was counted in the High and the line under it but not in the day's total. It belongs to the day before, and both now leave it there.
+
 ## 1.3.443 (2026-12-30)
 
 - Phone: the After taxes pickers under Kalshi cash were two tall rows. They share one compact row now.
