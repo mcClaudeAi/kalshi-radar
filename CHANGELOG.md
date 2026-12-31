@@ -2,6 +2,12 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.447 (2026-12-31)
+
+- New settings group on Paper and Live settings: Yes and no buys. Two settings to start: the least cushion for a NO buy and the least cushion for a YES buy, at the trade check. Each works on top of the least cushion and the by-coin cushion.
+- Why: NO buys (a coin under its target) have lost more often than YES buys at the same cushion. Tested at 1.4 for NO. No YES bar helped.
+- Paper starts with the NO cushion at 1.4 and re-books its past trades. Live starts with both off, so nothing changes on live until you set it.
+
 ## 1.3.446 (2026-12-31)
 
 - Analytics figures, reworked: four lead boxes (win rate against what your prices need, result a trade, profit factor, max drawdown), then the rest grouped as Edge, Pace, Swings and Account, most important first.
