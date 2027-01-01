@@ -606,7 +606,11 @@ export const passCat = (x, v) => { const s = String(x.skipped || ''); v = x.fl |
 const passWhy = (c, x, v) => { if (!c || !v || v.z == null) return null; const px = x.paperPx, f = [];
   if (v.z < (Number(c.chkZ) || 1) - 1e-9 || !coinZOk(c, x.coin, v.z, x.side)) f.push('z'); if (!lkPass(c, v.lk, v.z)) f.push('lk');
   if (!swPass(c, v.sw, px, v.lk)) f.push('sw'); if (!gapOk(c, v)) f.push('gap'); if (!sprOk(c, { spr: x.fl?.spr ?? null })) f.push('spr'); if (+c.chkLone && (v.loneL || v.lone)) f.push('lone'); if (v.dp != null && v.dp <= -2) f.push('dip'); if (v.r2 != null && v.r2 >= 0.7) f.push('path');
-  if (px > 0 && px >= Math.min(0.99, Math.max(0.9, Number(c.pbMax) || 0.95)) - 1e-9) f.push('px'); return f; };
+  // MC 2026-12-31 Mitchell, of this table: "these numbers need to be incredible accurate". The price test here was only the playbook's 99c cap,
+  // so a pass over his own maximum price (96.5c, or 98.5c with a cushion of 2) that had also failed one other rule sat in that
+  // rule's row as if loosening it alone would have bought it: 3 of Main's 73 "Lead all new" passes in 30 days were over the
+  // cap. The account's real ceiling (hiTop) and its minimum price are checked now, so those go under two or more rules.
+  if (px > 0 && (px >= Math.min(0.99, Math.max(0.9, Number(c.pbMax) || 0.95)) - 1e-9 || px > hiTop(c, v.z) + 1e-9 || px < (c.minAsk ?? 0.9) - 1e-9)) f.push('px'); return f; };
 const TCK = new Set(['z', 'lk', 'sw', 'gap', 'spr', 'lone', 'dip', 'path', 'px', 'off']);
 // MC 2026-12-28 Mitchell: "two or more rules is a crappy way to see what is being skipped and why", then "maybe inside (two or more) i can
 // drop that down to see a break down". multi was one row holding most of the passes (7,511-629 over 30 days). mx splits it by the exact

@@ -2,6 +2,11 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.451 (2026-12-31)
+
+- Passed trades, One setting away: a pass priced over your maximum price that had also failed one other rule was counted under that rule alone. It now counts under Two or more rules, so each row is only what loosening that one setting would really have bought.
+- The section now says plainly that it counts passes the account made, so a row with no losses is not proof the rule never saves one.
+
 ## 1.3.450 (2026-12-31)
 
 - Home, Passed trades: in a narrow Today box the tables ran a few pixels past the edge. They scroll inside the box now.
