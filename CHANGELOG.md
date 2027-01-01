@@ -2,6 +2,10 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.450 (2026-12-31)
+
+- Home, Passed trades: in a narrow Today box the tables ran a few pixels past the edge. They scroll inside the box now.
+
 ## 1.3.449 (2026-12-31)
 
 - Home, "Passed, if taken" is now "Passed trades" and is laid out by the question it answers: One setting away (what loosening a single setting would have added), Two or more rules (no single setting would have bought these), and If every pass had been bought (every rule ignored).
