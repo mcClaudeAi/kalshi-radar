@@ -2,6 +2,10 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.455 (2027-01-01)
+
+- Claude's pick is now called Prime pick, everywhere: tiles, Trades, Analytics, Labs, rule sheets, settings, alerts and older records. Only the name changed. What it buys, your settings and your history are the same.
+
 ## 1.3.454 (2026-12-31)
 
 - The faster early sells test no longer makes any Kalshi request of its own. It rides the 10-second looks Full Signal already makes and reads the same quote, so it cannot add to Kalshi asking an account to slow down.
