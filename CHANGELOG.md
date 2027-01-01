@@ -2,6 +2,11 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.449 (2026-12-31)
+
+- Home, "Passed, if taken" is now "Passed trades" and is laid out by the question it answers: One setting away (what loosening a single setting would have added), Two or more rules (no single setting would have bought these), and If every pass had been bought (every rule ignored).
+- The fold's line reads: how many were passed today, how many were one setting away and what they were worth, and the buy-everything figure under its own name.
+
 ## 1.3.448 (2026-12-31)
 
 - Live Home, "Passed, if taken", today: now walked in order as the account could really have run it. A pass only counts if the day was not already at its daily loss stop, its profit target, the all-accounts target or the give-back stop, the window still had room, and the cash was there. The fold says how many were left out and why, and when the day stopped.
