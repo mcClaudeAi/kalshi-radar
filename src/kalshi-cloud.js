@@ -1684,7 +1684,7 @@ export function createKalshi(state, env, keep) {
         bcb: (h => ({ n: h.length, won: h.filter(wonL).length, net: +realized(h).toFixed(2) }))(done.filter(x => !x.hand && x.strat === 'bc')), ebb: (h => ({ n: h.length, won: h.filter(wonL).length, net: +realized(h).toFixed(2) }))(done.filter(x => !x.hand && x.strat === 'eb')), hlb: (h => ({ n: h.length, won: h.filter(wonL).length, net: +realized(h).toFixed(2) }))(done.filter(x => !x.hand && x.strat === 'hl')), llb: (h => ({ n: h.length, won: h.filter(wonL).length, net: +realized(h).toFixed(2) }))(done.filter(x => !x.hand && x.strat === 'll')),   // MC 2026-12-17 BTC catch-up live buys, their own tile on Home   // MC 2026-12-16 Strong cushion later buys, also inside late, for their own tile on Home
         mpe: (h => ({ n: h.length, won: h.filter(wonL).length, net: +realized(h).toFixed(2) }))(done.filter(x => !x.hand && x.strat === 'mp' && x.close - x.at > 600000)), mpl: (h => ({ n: h.length, won: h.filter(wonL).length, net: +realized(h).toFixed(2) }))(done.filter(x => !x.hand && x.strat === 'mp' && !(x.close - x.at > 600000))),
         late: (h => ({ n: h.length, won: h.filter(wonL).length, net: +realized(h).toFixed(2) }))(done.filter(x => !x.hand && x.late)),   // MC 2026-11-20 the automatic part split into trade-check buys and later buys, for Today   // MC 2026-11-18 the part of today that was bought by hand, so the page can show the two records apart
-        ...(() => { const ps = todayL().filter(x => x.skipped && x.strat && !(x.fill > 0)), rs = ps.map(x => [x, rec.get(x.tk)?.result]).filter(z => z[1] === 'yes' || z[1] === 'no'); return { passed: ps.length, pWon: rs.filter(z => z[1] === z[0].side).length, pLost: rs.filter(z => z[1] !== z[0].side).length, pNet: passNet(rs.map(z => [z[0].paperPx, z[1] === z[0].side]), ctl().sizeUsd), ph: passH() }; })() }, passRun: passR(), bench: [...coldSet(Date.now(), cfgL)], cfg: cfgL, where: 'cloud',
+        ...(() => { const ps = todayL().filter(x => x.skipped && x.strat && !(x.fill > 0)), rs = ps.map(x => [x, rec.get(x.tk)?.result]).filter(z => z[1] === 'yes' || z[1] === 'no'); return { passed: ps.length, pWon: rs.filter(z => z[1] === z[0].side).length, pLost: rs.filter(z => z[1] !== z[0].side).length, pNet: passNet(rs.map(z => [z[0].paperPx, z[1] === z[0].side]), ctl().sizeUsd), ph: passH() }; })() }, passRun: passR(), shadow: shView(), bench: [...coldSet(Date.now(), cfgL)], cfg: cfgL, where: 'cloud',
       total: { n: all.filter(x => x.result && x.fill > 0).length, won: all.filter(x => wonL(x) && x.fill > 0).length, net: +realized(all.filter(x => x.fill > 0)).toFixed(2) },
       open: all.filter(x => x.fill > 0 && !x.result).map(x => ({ tk: x.tk, coin: x.coin, side: x.side, fill: x.fill, px: x.px, cost: x.cost, paperPx: x.paperPx, close: x.close, at: x.at })),
       lock: lockView(cfgL, dayRunL()),
@@ -2919,7 +2919,43 @@ export function createKalshi(state, env, keep) {
   const fastMp = now => { if (!mpWanted() || !scan.length) return false; const s = scan.find(x => x.close > now); if (!s) return false; const left = (s.close - now) / 60000, el = now - s.open; return left <= 13.2 && left >= 1.9 && !(el > 255000 && el < 330000); };
   // MC 2026-12-29 BTC catch-up's own minute (8.5 to 7.5 left) is looked at every 10 seconds too, whoever has Full Signal on: the log keeps the 10-second pick either way (note at bcBase)
   const fastBc = now => { const s = scan.find(x => x.coin === 'BTC' && x.close > now); if (!s) return false; const left = (s.close - now) / 60000; return left <= 8.55 && left >= 7.45; };
-  const fastWant = now => fastMp(now) || fastBc(now);
+  // MC 2026-12-31 Mitchell: "i want the high end and low end sell extremely accurately and not miss because of seconds ... we could miss a sell
+  // early and take a big loss", then "go ahead" to a test that sells nothing. The low-end sell looks once a minute and the
+  // high-end sell once a market, so a move that starts just after a look waits up to a minute. Before any real sale hangs on
+  // a faster look it has to show it is worth it: the every-minute high-end look tried on 265 trades sold 46 winners for -$33
+  // and caught no loser. So this is the same two tests run every 10 seconds on the markets Main holds, written down only.
+  // Low end: the cushion for the time left (one Coinbase price, the trade's own one-minute move) under lagZ with our side
+  // still bid at lagPx or more, in the real sell's own span (55 s after the trade check to 45 s before the close). High end:
+  // our side's mid at 98.5c or more with the 10-minute cushion under exitZ, on a market 85c or more at the check, at any look
+  // in that span (the row keeps the time left, so looks outside the real sell's 5-minute slot can be told apart). Prices are
+  // the 10-second quote (bid and ask), not the full order book the real sells read before they send, and the high end's
+  // cushion uses the trade's saved one-minute move where the real one takes a new reading. The first time each test is met
+  // on a market it is kept (kshadow, last 800) with the bid; shView scores it once the market settles against holding to the
+  // close and against what the account really did. Main's settings, Main's holdings. Nothing is sold and no order is sent.
+  const SH_MAX = 800; let shRows = null, shBusy = false;
+  const shLoad = async () => { if (!shRows) { try { shRows = (await kv.get('kshadow')) || []; } catch { shRows = []; } } return shRows; };
+  const shOn = () => lagOn(cfgL) || Number(cfgL?.exitZ) > 0;
+  const shHeld = now => { const out = []; for (const x of L.values()) { if (!(x.fill > 0) || x.result || x.sold || !(x.close - now >= 45000) || x.close - now > 580000 || now - x.at < 15000) continue; const r = rec.get(x.tk); if (r && !r.result && r.side === x.side && r.strike > 0 && r.vol?.sigma > 0 && now - r.at >= 55000) out.push([r, x]); } return out; };
+  const shWant = now => { if (!shOn() || !scan.length) return false; if (!shRows) { shLoad(); return false; } return shHeld(now).some(([r]) => !(shRows.some(q => q.tk === r.ticker && q.k === 'lo') && shRows.some(q => q.tk === r.ticker && q.k === 'hi'))); };
+  async function shadowSell(now) { if (shBusy) return; shBusy = true;
+    try { const R = await shLoad(), has = (tk, k) => R.some(q => q.tk === tk && q.k === k), byCoin = {}; let ch = false;
+      for (const h of shHeld(now)) if (!(has(h[0].ticker, 'lo') && has(h[0].ticker, 'hi'))) (byCoin[coin(h[0].series)] ||= []).push(h);
+      for (const [c, list] of Object.entries(byCoin)) { const px = await lagSpot(c); if (!(px > 0)) continue;
+        for (const [r, x] of list) { const q = scan.find(z => z.tk === r.ticker), t = Date.now(); if (!q || !q.q || t - q.q > 12000) continue;   // only off a quote read in the last 12 seconds
+          const bid = r.side === 'yes' ? q.yb : q.ya == null ? null : +(1 - q.ya).toFixed(4), ask = r.side === 'yes' ? q.ya : q.yb == null ? null : +(1 - q.yb).toFixed(4); if (!(bid > 0)) continue;
+          const left = (r.close - t) / 60000; if (!(left > 0.5)) continue;
+          const m = (r.side === 'yes' ? px - r.strike : r.strike - px) / r.strike, zl = +(m / (r.vol.sigma * Math.sqrt(left))).toFixed(2), z10 = +(m / (r.vol.sigma * Math.sqrt(10))).toFixed(2), mid = ask == null ? bid : +((bid + ask) / 2).toFixed(4);
+          const add = (k, z) => { R.push({ tk: r.ticker, c, side: r.side, k, at: t, close: r.close, left: +left.toFixed(2), bid, mid, z, fill: x.fill, cost: x.cost ?? null }); ch = true; say(`test only, nothing sold: ${k === 'lo' ? 'low-end' : 'high-end'} sell met on a 10-second look, ${r.ticker} ${r.side.toUpperCase()}, our side bid ${(bid * 100).toFixed(1)}c, cushion ${z}, ${left.toFixed(1)} min left`); };
+          if (!has(r.ticker, 'lo') && lagHit(cfgL, bid, zl)) add('lo', zl);
+          if (!has(r.ticker, 'hi') && Number(cfgL.exitZ) > 0 && r.ask >= KEEP_ASK && mid >= EXIT_MID && z10 < Number(cfgL.exitZ)) add('hi', z10); } }
+      if (ch) { if (R.length > SH_MAX) R.splice(0, R.length - SH_MAX); try { await kv.put('kshadow', R); } catch { } viewDirty = true; }
+    } finally { shBusy = false; } }
+  const shView = () => { if (!shRows) { shLoad(); return null; } const one = k => { const A = shRows.filter(q => q.k === k), o = { n: A.length, done: 0, lost: 0, real: 0, vsHold: 0, vsReal: 0, in5: 0 };
+      for (const q of A) { const res = rec.get(q.tk)?.result, x = L.get(q.tk), f = q.fill || 0, sale = f * q.bid - fee(q.bid, f); if (x?.sold) o.real++; if (q.left * 60 >= 200 && q.left * 60 <= 330) o.in5++;
+        if (res !== 'yes' && res !== 'no') continue; o.done++; const won = res === q.side; if (!won) o.lost++; o.vsHold += sale - (won ? f : 0); if (x?.pnl != null && q.cost != null) o.vsReal += (sale - q.cost) - x.pnl; }
+      o.vsHold = +o.vsHold.toFixed(2); o.vsReal = +o.vsReal.toFixed(2); return o; };
+    return { on: shOn(), since: shRows[0]?.at || null, lo: one('lo'), hi: one('hi'), rows: shRows.slice(-40).reverse().map(q => { const res = rec.get(q.tk)?.result, x = L.get(q.tk); return { ...q, res: res === 'yes' || res === 'no' ? (res === q.side ? 1 : 0) : null, real: x?.sold ? (x.sold.why || 'sold') : null }; }) }; };
+  const fastWant = now => fastMp(now) || fastBc(now) || shWant(now);
   let fastBusy = false, coreAt = 0, preMark = 0, preRan = 0;
   async function fastLook(now) {
     if (fastBusy || entryBusy || !fastWant(now)) return; fastBusy = true;
@@ -2931,6 +2967,7 @@ export function createKalshi(state, env, keep) {
         try { await fsPaper(scan, Date.now(), true); } catch (e) { say('Full Signal paper log error: ' + e.message); } }
       if (fastBc(now)) { try { await bcLook(scan, Date.now(), true); } catch (e) { say('BTC catch-up log error: ' + e.message); }
         try { await bcLive(scan, Date.now(), true); } catch (e) { say('BTC catch-up buy error: ' + e.message); } }
+      if (shWant(now)) { try { await shadowSell(Date.now()); } catch (e) { say('sell test error: ' + e.message); } }
     } finally { fastBusy = false; }
   }
   // ---------- every minute: scanner, price paths, settlement ----------

@@ -2,6 +2,11 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.453 (2026-12-31)
+
+- A test of faster early sells, with nothing sold. While Main holds a trade, the low-end and high-end sells are also checked every 10 seconds, and each time the faster look would have sold it is written down with the price. Home (Live) has a new fold, "Faster early sells", that scores them once the market settles: how many would have lost if held, and the money against holding and against what the account really did.
+- The real sells are unchanged. This is to find out whether looking faster would save money before any sale depends on it.
+
 ## 1.3.452 (2026-12-31)
 
 - New setting right under the holiday cushion: "On a holiday you trade, side rules need that cushion too". On, Market sweep, BTC catch-up and a Price held near miss need the holiday cushion on a holiday you have chosen to trade. The other side rules already ask for 1.8 or more.
