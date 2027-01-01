@@ -2955,7 +2955,12 @@ export function createKalshi(state, env, keep) {
         if (res !== 'yes' && res !== 'no') continue; o.done++; const won = res === q.side; if (!won) o.lost++; o.vsHold += sale - (won ? f : 0); if (x?.pnl != null && q.cost != null) o.vsReal += (sale - q.cost) - x.pnl; }
       o.vsHold = +o.vsHold.toFixed(2); o.vsReal = +o.vsReal.toFixed(2); return o; };
     return { on: shOn(), since: shRows[0]?.at || null, lo: one('lo'), hi: one('hi'), rows: shRows.slice(-40).reverse().map(q => { const res = rec.get(q.tk)?.result, x = L.get(q.tk); return { ...q, res: res === 'yes' || res === 'no' ? (res === q.side ? 1 : 0) : null, real: x?.sold ? (x.sold.why || 'sold') : null }; }) }; };
-  const fastWant = now => fastMp(now) || fastBc(now) || shWant(now);
+  // MC 2026-12-31 the test asked for 10-second looks of its own for an hour: every one was another Kalshi price read, and two sub accounts had
+  // been told to slow down on balance reads that morning. Mitchell: "yeah i dont want to cause issues with kalshi asking to slow
+  // down". It no longer wakes the tracker. It rides the 10-second looks Full Signal and BTC catch-up already make (with Full
+  // Signal on that is most of a window, bar the 75 seconds around the trade check) and reads the quote they fetched, so it adds
+  // no Kalshi request at all: one Coinbase price a held coin a look is all it costs.
+  const fastWant = now => fastMp(now) || fastBc(now);
   let fastBusy = false, coreAt = 0, preMark = 0, preRan = 0;
   async function fastLook(now) {
     if (fastBusy || entryBusy || !fastWant(now)) return; fastBusy = true;

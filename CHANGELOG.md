@@ -2,6 +2,10 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.454 (2026-12-31)
+
+- The faster early sells test no longer makes any Kalshi request of its own. It rides the 10-second looks Full Signal already makes and reads the same quote, so it cannot add to Kalshi asking an account to slow down.
+
 ## 1.3.453 (2026-12-31)
 
 - A test of faster early sells, with nothing sold. While Main holds a trade, the low-end and high-end sells are also checked every 10 seconds, and each time the faster look would have sold it is written down with the price. Home (Live) has a new fold, "Faster early sells", that scores them once the market settles: how many would have lost if held, and the money against holding and against what the account really did.
