@@ -2,6 +2,11 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.452 (2026-12-31)
+
+- New setting right under the holiday cushion: "On a holiday you trade, side rules need that cushion too". On, Market sweep, BTC catch-up and a Price held near miss need the holiday cushion on a holiday you have chosen to trade. The other side rules already ask for 1.8 or more.
+- Paper starts with it on. Live starts with it off, and on a holiday you sit out nothing changes: side rules still do not buy.
+
 ## 1.3.451 (2026-12-31)
 
 - Passed trades, One setting away: a pass priced over your maximum price that had also failed one other rule was counted under that rule alone. It now counts under Two or more rules, so each row is only what loosening that one setting would really have bought.
