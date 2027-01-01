@@ -621,6 +621,38 @@ export const passHist = (rows, size, resOf, volOf, now = Date.now(), cfg = null)
   for (const [k, days] of [['d1', 0], ['d7', 7], ['d30', 30]]) { const g = {}, h = {}, all = []; for (const x of X) { if (days ? x.at <= now - days * 864e5 : etDay(x.at) !== dNow) continue; all.push(x.z); (g[x.c] ||= []).push(x.z); if (x.m) (h[top.has(x.m) ? x.m : 'more'] ||= []).push(x.z); }
     const S = A => [A.filter(z => z[1]).length, A.filter(z => !z[1]).length, passNet(A, size) ?? 0], M = o => Object.fromEntries(Object.entries(o).map(([c, A]) => [c, S(A)])); out[k] = { t: S(all), by: M(g), mx: M(h) }; }
   out.d30.mi = mi; return out; };
+// MC 2026-12-31 Mitchell, of "Passed, if taken, today +$2244.85 562-10" with every account picked: "passed if taken today should be account
+// progressive meaning if we had 600 in our account and took a loss at 600 it would stop trading", and "i also doubt our account
+// would be this on the day if taken". He was right to doubt it. The sum above adds every pass as if each account had endless
+// cash and no stops (and the 10 losses were two markets, SOL 7:30 AM and BNB 4:00 PM, once for each of five accounts). passRun
+// walks today's passes in the order they came and takes one only if the account could have: its day (real trades settled by
+// then plus the passes already taken) is not at its daily loss stop, its own profit target, the all-accounts target or the
+// give-back stop, the window still has room under Most trades a window, and the cash is there over the floor with the stakes
+// still open taken off. A pass it could not take is counted by why, and the time the day stopped is kept. Cash at the start
+// of the day is today's balance less today's settled result plus what is still out, so a deposit made today counts from
+// midnight. Protect profit's steps and the bank drawdown stop are not walked (the first is dormant at these sizes). Today
+// only: the 7 and 30 day columns are still every pass added up, since each past day's opening cash is not kept.
+export const passRun = (A, o = {}) => { const allWin = Math.max(0, +o.allWinUsd || 0), S = {}, ev = [];
+  for (const a of A) { const real = a.rows.filter(x => x.fill > 0), cost = x => x.cost > 0 ? +x.cost : (+x.fill || 0) * (+x.px || 0);
+    S[a.id] = { a, real, cost, took: [], skip: { stop: 0, cap: 0, cash: 0 }, stopAt: null, stopWhy: null, n: 0,
+      start: (+a.bal || 0) - real.reduce((q, x) => q + (x.pnl ?? 0), 0) + real.filter(x => x.pnl == null).reduce((q, x) => q + cost(x), 0) };
+    for (const x of a.rows) if (x.skipped && x.strat && !(x.fill > 0) && x.paperPx > 0 && x.paperPx < 1) ev.push([x.at, a.id, x]); }
+  const done = (s, t) => [...s.real.filter(x => x.pnl != null && x.close <= t).map(x => [x.close, x.pnl]), ...s.took.filter(x => x.pnl != null && x.close <= t).map(x => [x.close, x.pnl])];
+  const net = (s, t) => done(s, t).reduce((q, x) => q + x[1], 0);
+  for (const [t, id, x] of ev.sort((p, q) => p[0] - q[0])) { const s = S[id], a = s.a; s.n++;
+    const n = net(s, t), why = a.loss > 0 && n <= -a.loss ? 'loss' : a.win > 0 && n >= a.win ? 'target' : allWin > 0 && Object.values(S).reduce((q, z) => q + net(z, t), 0) >= allWin ? 'all'
+      : a.gbPct > 0 && (() => { let run = 0, pk = 0; for (const e of done(s, t).sort((p, q) => p[0] - q[0])) { run += e[1]; pk = Math.max(pk, run); } return pk >= (a.gbMin ?? 25) && run <= pk * a.gbPct / 100; })() ? 'giveback' : null;
+    if (why) { s.skip.stop++; if (!s.stopAt) { s.stopAt = t; s.stopWhy = why; } continue; }
+    if (s.real.filter(r => r.close === x.close).length + s.took.filter(r => r.close === x.close).length >= a.cap) { s.skip.cap++; continue; }
+    const px = x.paperPx, c = Math.floor(a.size / px), stake = c * px; if (c < 1) { s.skip.cash++; continue; }
+    const cash = s.start + n - s.real.filter(r => r.at <= t && r.close > t).reduce((q, r) => q + s.cost(r), 0) - s.took.filter(r => r.close > t).reduce((q, r) => q + r.stake, 0);
+    if (cash - stake < (a.floor || 0) - 1e-9) { s.skip.cash++; continue; }
+    const r = o.resOf?.(x.tk) || x.mr, won = r === 'yes' || r === 'no' ? r === x.side : null;
+    s.took.push({ close: x.close, stake, won, pnl: won == null ? null : +((won ? c * (1 - px) : -c * px) - fee(px, c)).toFixed(2) }); }
+  const by = {}, all = { t: [0, 0, 0], n: 0, took: 0, open: 0, skip: { stop: 0, cap: 0, cash: 0 }, stopAt: null, stopWhy: null };
+  for (const [id, s] of Object.entries(S)) { const w = s.took.filter(x => x.won === true).length, l = s.took.filter(x => x.won === false).length, v = { t: [w, l, +s.took.reduce((q, x) => q + (x.pnl || 0), 0).toFixed(2)], n: s.n, took: s.took.length, open: s.took.length - w - l, skip: s.skip, stopAt: s.stopAt, stopWhy: s.stopWhy };
+    by[id] = v; for (let i = 0; i < 3; i++) all.t[i] += v.t[i]; all.n += v.n; all.took += v.took; all.open += v.open; for (const k in all.skip) all.skip[k] += v.skip[k]; if (v.stopAt && (!all.stopAt || v.stopAt < all.stopAt)) { all.stopAt = v.stopAt; all.stopWhy = v.stopWhy; } }
+  all.t[2] = +all.t[2].toFixed(2); return { by, all }; };
 const passNet = (rows, size) => { let net = 0, n = 0; for (const [px, won] of rows) { if (!(px > 0 && px < 1) || !(size > 0)) continue; const c = Math.floor(size / px); if (c < 1) continue; net += (won ? c * (1 - px) : -c * px) - fee(px, c); n++; } return n ? +net.toFixed(2) : null; };
 // MC 2026-11-25 Mitchell asked for paper to buy as four accounts at once, $50 each, the way live does (Main and three
 // subaccounts send the same order in the same second, and the later ones pay more). paperAccts (1 to 10, 1 unless changed)
@@ -1198,6 +1230,11 @@ export function createKalshi(state, env, keep) {
   }
 
   // ---------- live account ----------
+  // today's passes walked as the accounts could have taken them (passRun), Main and every book together, kept a minute
+  let prC = null; const passR = () => { const now = Date.now(); if (prC && now - prC.at < 60000) return prC.v; let v = null;
+    try { const c = ctl(), cap = Math.min(HARD.maxPerWindow, cfgL.winCap ?? 9), acc = [{ id: 'main', bal: st.bal, size: c.sizeUsd, loss: c.dailyLossUsd, win: +cfgL.dailyWinUsd || 0, gbPct: +cfgL.giveBackPct || 0, gbMin: cfgL.giveBackMin, cap, floor: c.minBank ?? HARD.minBank, rows: todayL() }, ...(books.passIn?.(cfgL) || [])];
+      v = passRun(acc, { allWinUsd: c.allWinUsd, resOf: tk => rec.get(tk)?.result }); } catch (e) { say('passRun: ' + (e?.message || e)); }
+    prC = { at: now, v }; return v; };
   let phC = null; const passH = () => { const now = Date.now(); if (!phC || now - phC.at > 120000) phC = { at: now, v: passHist([...L.values()], ctl().sizeUsd, tk => rec.get(tk)?.result, tk => rec.get(tk)?.vol, now, cfgL) }; return phC.v; };   // passHist above
   const todayL = () => { const d = etDay(Date.now()); return [...L.values()].filter(x => etDay(x.at) === d); };
   const realized = l => l.reduce((a, x) => a + (x.pnl ?? 0), 0);
@@ -1643,7 +1680,7 @@ export function createKalshi(state, env, keep) {
         bcb: (h => ({ n: h.length, won: h.filter(wonL).length, net: +realized(h).toFixed(2) }))(done.filter(x => !x.hand && x.strat === 'bc')), ebb: (h => ({ n: h.length, won: h.filter(wonL).length, net: +realized(h).toFixed(2) }))(done.filter(x => !x.hand && x.strat === 'eb')), hlb: (h => ({ n: h.length, won: h.filter(wonL).length, net: +realized(h).toFixed(2) }))(done.filter(x => !x.hand && x.strat === 'hl')), llb: (h => ({ n: h.length, won: h.filter(wonL).length, net: +realized(h).toFixed(2) }))(done.filter(x => !x.hand && x.strat === 'll')),   // MC 2026-12-17 BTC catch-up live buys, their own tile on Home   // MC 2026-12-16 Strong cushion later buys, also inside late, for their own tile on Home
         mpe: (h => ({ n: h.length, won: h.filter(wonL).length, net: +realized(h).toFixed(2) }))(done.filter(x => !x.hand && x.strat === 'mp' && x.close - x.at > 600000)), mpl: (h => ({ n: h.length, won: h.filter(wonL).length, net: +realized(h).toFixed(2) }))(done.filter(x => !x.hand && x.strat === 'mp' && !(x.close - x.at > 600000))),
         late: (h => ({ n: h.length, won: h.filter(wonL).length, net: +realized(h).toFixed(2) }))(done.filter(x => !x.hand && x.late)),   // MC 2026-11-20 the automatic part split into trade-check buys and later buys, for Today   // MC 2026-11-18 the part of today that was bought by hand, so the page can show the two records apart
-        ...(() => { const ps = todayL().filter(x => x.skipped && x.strat && !(x.fill > 0)), rs = ps.map(x => [x, rec.get(x.tk)?.result]).filter(z => z[1] === 'yes' || z[1] === 'no'); return { passed: ps.length, pWon: rs.filter(z => z[1] === z[0].side).length, pLost: rs.filter(z => z[1] !== z[0].side).length, pNet: passNet(rs.map(z => [z[0].paperPx, z[1] === z[0].side]), ctl().sizeUsd), ph: passH() }; })() }, bench: [...coldSet(Date.now(), cfgL)], cfg: cfgL, where: 'cloud',
+        ...(() => { const ps = todayL().filter(x => x.skipped && x.strat && !(x.fill > 0)), rs = ps.map(x => [x, rec.get(x.tk)?.result]).filter(z => z[1] === 'yes' || z[1] === 'no'); return { passed: ps.length, pWon: rs.filter(z => z[1] === z[0].side).length, pLost: rs.filter(z => z[1] !== z[0].side).length, pNet: passNet(rs.map(z => [z[0].paperPx, z[1] === z[0].side]), ctl().sizeUsd), ph: passH() }; })() }, passRun: passR(), bench: [...coldSet(Date.now(), cfgL)], cfg: cfgL, where: 'cloud',
       total: { n: all.filter(x => x.result && x.fill > 0).length, won: all.filter(x => wonL(x) && x.fill > 0).length, net: +realized(all.filter(x => x.fill > 0)).toFixed(2) },
       open: all.filter(x => x.fill > 0 && !x.result).map(x => ({ tk: x.tk, coin: x.coin, side: x.side, fill: x.fill, px: x.px, cost: x.cost, paperPx: x.paperPx, close: x.close, at: x.at })),
       lock: lockView(cfgL, dayRunL()),

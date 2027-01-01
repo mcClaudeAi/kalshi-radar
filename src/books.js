@@ -946,6 +946,8 @@ export function createBooks(D) {
   // the engine checks and bounds the values (the same checks as the main account's live rules) before handing them over
   async function setCfg(id, cfg, note, lockWas = null) { await load(); const b = list.find(x => x.id === id); if (!b) return false; if (lockWas && !lockLevel(lockWas, dayRun(today(b), b).pk)?.on) b.lockFrom = Date.now(); b.cfg = cfg; await saveList(); D.say(`BOOK ${b.name} own live rules: ${note}`); return true; }
   // today's result on every sub account added up, for the target across all accounts
+  // MC 2026-12-31 each book's settings and today's rows for the pass walk (passRun in kalshi-cloud.js)
+  const passIn = main => (list || []).filter(b => L[b.id]).map(b => { const c = cfgOf(b, main || {}); return { id: b.id, bal: S[b.id]?.bal, size: b.size, loss: +b.loss || 0, win: +c.dailyWinUsd || 0, gbPct: +c.giveBackPct || 0, gbMin: c.giveBackMin, cap: Math.min(LIMITS.maxPerWindow, c.winCap ?? 9), floor: +b.floor || 0, rows: today(b) }; });
   const dayNet = () => (list || []).reduce((a, b) => a + (L[b.id] ? realized(today(b)) : 0), 0);
   // Main's steps changed: every account that follows Main's rules gets the same treatment, each judged on its own day
   async function lockMark(was) { await load(); let n = 0; for (const b of list) if (!b.cfg && !lockLevel(was, dayRun(today(b), b).pk)?.on) { b.lockFrom = Date.now(); n++; } if (n) await saveList(); }
@@ -967,5 +969,5 @@ export function createBooks(D) {
   const nameOf = x => { for (const b of list || []) if (L[b.id]?.get(x.tk) === x) return b.name; return 'Book'; };
   const saveAny = x => { for (const b of list || []) if (L[b.id]?.get(x.tk) === x) { saveRow(b, x); return; } };
   const dueTks = now => { const o = []; for (const b of list || []) for (const x of L[b.id]?.values() || []) if (x.fill > 0 && !x.result && x.close <= now && x.close > now - 86400000 && !(x.sold && !x.sold.cash)) o.push(x.tk); return o; };
-  return { sizesOn, load, onMark, onLate, lateOpen, mpAny, mpOpen, scAny, bcAny, ebAny, hlAny, hlZ2Any, hlNearAny, lagZTop, llAny, msAny, scOpen, mpMiss, mpMissAny, mpFull, preZ20, onSettle, upkeep, afterSettle, payWait, view, command, pause, anyOn, warm, cashOut, anyCfg, setCfg, dayNet, lockMark, lockFix, lockUnder, get, ownCoins, handList, heldList, handBuy, handSell, dueTks, rowsOf, allRows, saveAny, nameOf, jobView, jobBusy, _t: { L: id => L[id], S: id => S[id] } };
+  return { sizesOn, load, onMark, onLate, lateOpen, mpAny, mpOpen, scAny, bcAny, ebAny, hlAny, hlZ2Any, hlNearAny, lagZTop, llAny, msAny, scOpen, mpMiss, mpMissAny, mpFull, preZ20, onSettle, upkeep, afterSettle, payWait, view, command, pause, anyOn, warm, cashOut, anyCfg, setCfg, dayNet, passIn, lockMark, lockFix, lockUnder, get, ownCoins, handList, heldList, handBuy, handSell, dueTks, rowsOf, allRows, saveAny, nameOf, jobView, jobBusy, _t: { L: id => L[id], S: id => S[id] } };
 }

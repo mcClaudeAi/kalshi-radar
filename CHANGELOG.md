@@ -2,6 +2,11 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.448 (2026-12-31)
+
+- Live Home, "Passed, if taken", today: now walked in order as the account could really have run it. A pass only counts if the day was not already at its daily loss stop, its profit target, the all-accounts target or the give-back stop, the window still had room, and the cash was there. The fold says how many were left out and why, and when the day stopped.
+- The 7 and 30 day columns and the rows by rule still add up every pass.
+
 ## 1.3.447 (2026-12-31)
 
 - New settings group on Paper and Live settings: Yes and no buys. Two settings to start: the least cushion for a NO buy and the least cushion for a YES buy, at the trade check. Each works on top of the least cushion and the by-coin cushion.
