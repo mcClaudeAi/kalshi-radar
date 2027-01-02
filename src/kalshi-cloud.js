@@ -3223,7 +3223,9 @@ export function createKalshi(state, env, keep) {
     ix.until = Math.max(ix.until, until); if (ix.ws || ix.busy || !hasKeys() || Date.now() < ix.retryAt) return; ix.busy = true; const seen = [];
     try {
       for (let i = 0; i < IDXW.length && !ix.ws; i++) { const [url, path] = IDXW[(ix.cand + i) % IDXW.length];
-        try { const r = await fetch(url, { headers: { Upgrade: 'websocket', ...(await sign('GET', path)) }, signal: AbortSignal.timeout(4000) }), w = r.webSocket;
+        // MC 2027-01-02 AbortSignal.timeout also cut the open feed 4 seconds after it connected (found on the stream test), so it was off and on
+        // through the last minute. The timer is cleared once Kalshi has answered.
+        try { const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 4000); let r; try { r = await fetch(url, { headers: { Upgrade: 'websocket', ...(await sign('GET', path)) }, signal: ac.signal }); } finally { clearTimeout(tm); } const w = r.webSocket;
           if (!w) { seen.push(r.status); continue; }
           const t0 = Date.now(); w.accept(); ix.ws = w; ix.cand = (ix.cand + i) % IDXW.length; ix.st = 'waiting';
           w.addEventListener('message', idxMsg); w.addEventListener('close', () => { if (ix.ws === w) { ix.ws = null; if (ix.st !== 'refused') ix.st = 'off'; } }); w.addEventListener('error', () => { if (ix.ws === w) { ix.ws = null; ix.st = 'off'; } });
