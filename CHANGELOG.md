@@ -2,6 +2,11 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.456 (2027-01-02)
+
+- New setting on Paper and Live settings, right under "Strong pick: size up by": "Strongest pick (cushion 2 and up): size up by". It gives the best group its own percent, in place of the one above. At 0 those picks keep using the one above.
+- Paper starts at 50. Live starts at 0, so live sizes do not change until you set it.
+
 ## 1.3.455 (2027-01-01)
 
 - Claude's pick is now called Prime pick, everywhere: tiles, Trades, Analytics, Labs, rule sheets, settings, alerts and older records. Only the name changed. What it buys, your settings and your history are the same.

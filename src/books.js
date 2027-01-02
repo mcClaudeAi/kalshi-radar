@@ -47,7 +47,17 @@ export const STRONG_Z = 1.8;
 // the cheaper trades get the room under winCap first, as in the test. Not for later buys, Full Signal, sweep or hand buys.
 export const hiTop = (cfg, z) => { const mx = cfg?.maxAsk ?? 0.99, h = Number(cfg?.hiPx) || 0; return h > mx && z != null && z >= (Number(cfg.hiZ) || 2) - 1e-9 ? h : mx; };
 export const hiOver = (cfg, r) => Number(cfg?.hiPx) > 0 && (r?.ask ?? 0) > (cfg.maxAsk ?? 0.99) + 1e-9;
-export const strongUp = (cfg, r, chk) => { const p = Number(cfg?.strongUp); return chk && p > 0 && !hiOver(cfg, r) && (r?.vol?.z ?? -9) >= STRONG_Z - 1e-9 ? Math.min(100, p) : 0; };
+// MC 2027-01-02 Mitchell: "are there any bets where i should go higher than my 35% increase on?", then "add it to live and paper". The 1.8 and up
+// group is two groups. Four months of minute prices to Dec 19 (no likely line): a cushion of 1.8 to 2 went 434 with 14 lost (96.8%,
+// and 95.1% against the 94.5% it needed in the later half), 2 and up 533 with 8 lost (98.5%). At his bars since Nov 17: 61 and
+// 113, none lost. His own fills: 48 with 3 that lost money, and 61 with none. strongTop (0 off, to 100) is the percent for a
+// trade-check buy at a cushion of 2 or more, used in place of strongUp there; 0 leaves those on strongUp. Kept to the trade check,
+// which is where the record is. Looked at and left alone: YES picks under 1.8 (132 with 1 lost since Nov 17, but 94 to 96% over
+// the four months), Early pick, Market sweep and Late lock (a win is too small to carry a bigger loss). Paper starts at 50, live
+// and an account with its own rules at 0. Past 50 the book is the limit: on 71 of 169 strong picks there was under $891, what 11
+// accounts ask for at 35%, for sale within a cent of the price.
+export const TOP_Z = 2;
+export const strongUp = (cfg, r, chk) => { const z = r?.vol?.z ?? -9, t = Number(cfg?.strongTop) || 0, p = t > 0 && z >= TOP_Z - 1e-9 ? t : Number(cfg?.strongUp); return chk && p > 0 && !hiOver(cfg, r) && z >= STRONG_Z - 1e-9 ? Math.min(100, p) : 0; };
 // MC 2026-12-23 Mitchell, on an ETH later buy at cushion 2.4 that went in at the flat size: "seems like strong picks aren't increasing
 // full signal buys", then "yes separate setting off by default". strongUp was held to trade-check buys because its 108-of-108
 // record is all trade-check buys. strongLate (0 off, to 100) is the same size-up for the tracker's later buys: a later Claude's
@@ -58,7 +68,7 @@ export const strongLate = (cfg, r, late) => { const p = Number(cfg?.strongLate);
 // setting of its own. Early pick keeps the plain size unless ebUp (0 off, to 100) says how many percent bigger, each account its own.
 // It is kept apart from strongUp and strongLate because its record is 95 to 99 tested buys and no real ones.
 export const ebUp = (cfg, on) => { const p = Number(cfg?.ebUp); return on && p > 0 ? Math.min(100, p) : 0; };
-export const OWN_NEW = { holSide: 0, chkZy: 0, chkZn: 0, bcWait: 0, bcFast: 0, bcZ2: 0.7, bcLow: 0.8, llBuy: 0, llZ: 3, llOth: 1.5, llMin: 0.95, llMax: 0.99, llFrom: 7, llTo: 4, hlBuy: 0, hlZ: 2, hlMax: 0.99, hlZ2: 0, hlNear: 0, hlPath: 0, ebBuy: 0, ebZ: 2.8, ebMin: 0.85, ebMax: 0.95, ebSame: 6, ebUp: 0, chkSpr: 0, holOn: null, coinZ: null, holZ: 0, hiPx: 0, hiZ: 2, lagPx: 0, lagZ: 0.75, strongLate: 0, swPx: 0, swLk: 0, lkSkipZ: 0, strongUp: 0, exitZ: 0, hol: 0, mpZ: 1.3, mpDp: 2.5, mpLk: 0.6, mpMin: 0.85, mpMax: 0.96, mpBuy: 0, scBuy: 0, bcBuy: 0, msBuy: 0, msMin: 0.85, msSw: 2, msUsd: 0, msNoLate: 0, msLateMin: 0, mpPreZ: 2, mpNoPre: 0, mpNews: 1, mpCap: 2, mpEdge: 2, mpEnd: 4, mpAfter: 8, lockOff: 0, lockAt2: 0, lockKeep2: 0, lockAt3: 0, lockKeep3: 0, lossTaper: 0, skipSlots: null, skipDays: null };
+export const OWN_NEW = { strongTop: 0, holSide: 0, chkZy: 0, chkZn: 0, bcWait: 0, bcFast: 0, bcZ2: 0.7, bcLow: 0.8, llBuy: 0, llZ: 3, llOth: 1.5, llMin: 0.95, llMax: 0.99, llFrom: 7, llTo: 4, hlBuy: 0, hlZ: 2, hlMax: 0.99, hlZ2: 0, hlNear: 0, hlPath: 0, ebBuy: 0, ebZ: 2.8, ebMin: 0.85, ebMax: 0.95, ebSame: 6, ebUp: 0, chkSpr: 0, holOn: null, coinZ: null, holZ: 0, hiPx: 0, hiZ: 2, lagPx: 0, lagZ: 0.75, strongLate: 0, swPx: 0, swLk: 0, lkSkipZ: 0, strongUp: 0, exitZ: 0, hol: 0, mpZ: 1.3, mpDp: 2.5, mpLk: 0.6, mpMin: 0.85, mpMax: 0.96, mpBuy: 0, scBuy: 0, bcBuy: 0, msBuy: 0, msMin: 0.85, msSw: 2, msUsd: 0, msNoLate: 0, msLateMin: 0, mpPreZ: 2, mpNoPre: 0, mpNews: 1, mpCap: 2, mpEdge: 2, mpEnd: 4, mpAfter: 8, lockOff: 0, lockAt2: 0, lockKeep2: 0, lockAt3: 0, lockKeep3: 0, lossTaper: 0, skipSlots: null, skipDays: null };
 // MC 2026-11-22 Steven asked to be able to turn protect profit off. lockOff 1 switches every step off and leaves the numbers
 // saved, so turning it back on brings the same steps back. It is off (0) unless chosen, so nothing changes for anyone else.
 export const lockTiers = c => c?.lockOff === 1 ? [] : [[c?.lockAt, c?.lockKeep], [c?.lockAt2, c?.lockKeep2], [c?.lockAt3, c?.lockKeep3]].map(([a, k]) => [+a || 0, Math.min(90, Math.max(0, +k || 0))]).filter(([a]) => a > 0).sort((x, y) => x[0] - y[0]);
