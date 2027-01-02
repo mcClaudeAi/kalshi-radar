@@ -1684,7 +1684,7 @@ export function createKalshi(state, env, keep) {
         bcb: (h => ({ n: h.length, won: h.filter(wonL).length, net: +realized(h).toFixed(2) }))(done.filter(x => !x.hand && x.strat === 'bc')), ebb: (h => ({ n: h.length, won: h.filter(wonL).length, net: +realized(h).toFixed(2) }))(done.filter(x => !x.hand && x.strat === 'eb')), hlb: (h => ({ n: h.length, won: h.filter(wonL).length, net: +realized(h).toFixed(2) }))(done.filter(x => !x.hand && x.strat === 'hl')), llb: (h => ({ n: h.length, won: h.filter(wonL).length, net: +realized(h).toFixed(2) }))(done.filter(x => !x.hand && x.strat === 'll')),   // MC 2026-12-17 BTC catch-up live buys, their own tile on Home   // MC 2026-12-16 Strong cushion later buys, also inside late, for their own tile on Home
         mpe: (h => ({ n: h.length, won: h.filter(wonL).length, net: +realized(h).toFixed(2) }))(done.filter(x => !x.hand && x.strat === 'mp' && x.close - x.at > 600000)), mpl: (h => ({ n: h.length, won: h.filter(wonL).length, net: +realized(h).toFixed(2) }))(done.filter(x => !x.hand && x.strat === 'mp' && !(x.close - x.at > 600000))),
         late: (h => ({ n: h.length, won: h.filter(wonL).length, net: +realized(h).toFixed(2) }))(done.filter(x => !x.hand && x.late)),   // MC 2026-11-20 the automatic part split into trade-check buys and later buys, for Today   // MC 2026-11-18 the part of today that was bought by hand, so the page can show the two records apart
-        ...(() => { const ps = todayL().filter(x => x.skipped && x.strat && !(x.fill > 0)), rs = ps.map(x => [x, rec.get(x.tk)?.result]).filter(z => z[1] === 'yes' || z[1] === 'no'); return { passed: ps.length, pWon: rs.filter(z => z[1] === z[0].side).length, pLost: rs.filter(z => z[1] !== z[0].side).length, pNet: passNet(rs.map(z => [z[0].paperPx, z[1] === z[0].side]), ctl().sizeUsd), ph: passH() }; })() }, passRun: passR(), shadow: shView(), bench: [...coldSet(Date.now(), cfgL)], cfg: cfgL, where: 'cloud',
+        ...(() => { const ps = todayL().filter(x => x.skipped && x.strat && !(x.fill > 0)), rs = ps.map(x => [x, rec.get(x.tk)?.result]).filter(z => z[1] === 'yes' || z[1] === 'no'); return { passed: ps.length, pWon: rs.filter(z => z[1] === z[0].side).length, pLost: rs.filter(z => z[1] !== z[0].side).length, pNet: passNet(rs.map(z => [z[0].paperPx, z[1] === z[0].side]), ctl().sizeUsd), ph: passH() }; })() }, passRun: passR(), shadow: shView(), stream: sxView(), bench: [...coldSet(Date.now(), cfgL)], cfg: cfgL, where: 'cloud',
       total: { n: all.filter(x => x.result && x.fill > 0).length, won: all.filter(x => wonL(x) && x.fill > 0).length, net: +realized(all.filter(x => x.fill > 0)).toFixed(2) },
       open: all.filter(x => x.fill > 0 && !x.result).map(x => ({ tk: x.tk, coin: x.coin, side: x.side, fill: x.fill, px: x.px, cost: x.cost, paperPx: x.paperPx, close: x.close, at: x.at })),
       lock: lockView(cfgL, dayRunL()),
@@ -2961,6 +2961,23 @@ export function createKalshi(state, env, keep) {
   // Signal on that is most of a window, bar the 75 seconds around the trade check) and reads the quote they fetched, so it adds
   // no Kalshi request at all: one Coinbase price a held coin a look is all it costs.
   const fastWant = now => fastMp(now) || fastBc(now);
+  // MC 2027-01-02 Mitchell: "lets do a test build of the stream to see if this could work". The stream runs in its own object (stream.js, all
+  // the notes are there); this end only tells it what is on and keeps its last answer for the page. Nothing here waits on it,
+  // no buy or sell reads it, and a copy without the STREAM binding skips all of it.
+  let sxV = null, sxAt = 0, sxBusy = false;
+  function sxPing() { const now = Date.now(); if (!env.STREAM || sxBusy || now - sxAt < 8000 || !scan.length) return; sxBusy = true; sxAt = now;
+    (async () => { const h = [];
+      for (const x of L.values()) { if (!(x.fill > 0) || x.result || x.sold || !(x.close > now)) continue; const r = rec.get(x.tk); if (!r || r.side !== x.side || !(r.strike > 0) || !(r.vol?.sigma > 0)) continue;
+        h.push({ tk: x.tk, side: x.side, close: x.close, strike: r.strike, sigma: r.vol.sigma, ask: r.ask, at: r.at, n: x.fill, px: x.px, tot: x.fill + books.rowsOf(x.tk).reduce((q, y) => q + (y.side === x.side && !y.sold && y.fill > 0 ? y.fill : 0), 0) }); }
+      const r = await env.STREAM.get(env.STREAM.idFromName('s')).fetch('https://do/', { method: 'POST', body: JSON.stringify({ cfg: { lagPx: cfgL.lagPx || 0, lagZ: cfgL.lagZ ?? 0.75, exitZ: cfgL.exitZ || 0 }, m: scan.filter(x => x.close > now).map(x => ({ tk: x.tk, coin: x.coin, close: x.close, strike: x.strike, yb: x.yb, ya: x.ya, q: x.q || 0 })), h }), signal: AbortSignal.timeout(6000) });
+      sxV = await r.json(); })().catch(e => { if (sxV) sxV.why = 'not answering: ' + String(e.message || e).slice(0, 60); }).finally(() => { sxBusy = false; }); }
+  // the stream's answer with each market's ending joined on: what its sales would have made against holding, and of the trades
+  // held to a loss while it was listening, how many it, the 10-second test and the real sells would have got out of
+  const sxView = () => { if (!env.STREAM || !sxV) return null; const resOf = tk => { const r = rec.get(tk)?.result; return r === 'yes' || r === 'no' ? r : null; }, rows = (sxV.rows || []).map(q => { const res = resOf(q.tk), won = res == null ? null : res === q.side ? 1 : 0, v = (px, got, n) => won == null || px == null ? null : +(got * px - fee(px, got) + (won ? n - got : 0) - (won ? n : 0)).toFixed(2), s10 = (shRows || []).find(x => x.tk === q.tk && x.k === q.k);
+      return { ...q, res: won, d1: v(q.px, q.got, q.n), dA: v(q.pxAll, q.gotAll, q.tot), s10: s10 ? Math.round((s10.at - q.at) / 1000) : null }; });
+    const one = k => { const A = rows.filter(r => r.k === k), D = A.filter(r => r.res != null); return { n: A.length, done: D.length, lost: D.filter(r => !r.res).length, d1: +D.reduce((q, r) => q + (r.d1 || 0), 0).toFixed(2), dA: +D.reduce((q, r) => q + (r.dA || 0), 0).toFixed(2), s10: A.filter(r => r.s10 != null).length }; };
+    const H = Object.entries(sxV.held || {}).filter(([tk, t]) => t.sec >= 240 && resOf(tk)), lost = H.filter(([tk, t]) => resOf(tk) !== t.side), { held, rows: _, ...rest } = sxV;
+    return { ...rest, lo: one('lo'), hi: one('hi'), rows: rows.slice(-30).reverse(), watched: H.length, lost: lost.length, lostS: lost.filter(([tk]) => rows.some(r => r.tk === tk)).length, lost10: lost.filter(([tk]) => (shRows || []).some(x => x.tk === tk)).length, lostR: lost.filter(([tk]) => L.get(tk)?.sold).length }; };
   let fastBusy = false, coreAt = 0, preMark = 0, preRan = 0;
   async function fastLook(now) {
     if (fastBusy || entryBusy || !fastWant(now)) return; fastBusy = true;
@@ -2973,6 +2990,7 @@ export function createKalshi(state, env, keep) {
       if (fastBc(now)) { try { await bcLook(scan, Date.now(), true); } catch (e) { say('BTC catch-up log error: ' + e.message); }
         try { await bcLive(scan, Date.now(), true); } catch (e) { say('BTC catch-up buy error: ' + e.message); } }
       if (shWant(now)) { try { await shadowSell(Date.now()); } catch (e) { say('sell test error: ' + e.message); } }
+      sxPing();
     } finally { fastBusy = false; }
   }
   // ---------- every minute: scanner, price paths, settlement ----------
@@ -3008,7 +3026,7 @@ export function createKalshi(state, env, keep) {
     // the last answer is carried over.
     try { await scanPbRead(out, now); } catch (e) { say('scanner playbook read error: ' + e.message); }
     { const was = new Map(scan.map(x => [x.tk, x])); for (const x of out) { const o = was.get(x.tk); if (o?.mpWhy && x.mpWhy == null) { x.mpWhy = o.mpWhy; x.mpAt = o.mpAt; } } }   // keep the Full Signal pick look's last answer on the row
-    scan = out; scanAt = now;
+    scan = out; scanAt = now; sxPing();
     try { await mpLive(out, now); } catch (e) { say('Full Signal pick buy error: ' + e.message); }
     try { await fsPaper(out, now); } catch (e) { say('Full Signal paper log error: ' + e.message); }
     try { await bcLook(out, now); } catch (e) { say('BTC catch-up log error: ' + e.message); }
