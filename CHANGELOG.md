@@ -2,6 +2,10 @@
 
 <!-- Format, read by the Release notes page: "## version (date): title", one summary line, then bullets tagged [new], [improved] or [fixed]. -->
 
+## 1.3.459 (2027-01-02)
+
+- Wording on the price stream test. Nothing changes on your copy.
+
 ## 1.3.458 (2027-01-02)
 
 - The settlement index shown in the last minute before a close was cut off 4 seconds after each connect and had to start again. It now stays connected.
